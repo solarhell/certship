@@ -5,8 +5,8 @@
 # 两者必须同步升级，否则 core 会去找版本对不上的原生二进制而启动失败，
 # 所以版本锁在 catalog 这一处，package.json 只写 "catalog:"。
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@1.1.0
-  vite-plus: 1.5.1
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vite-plus: 1.9.0
 
 overrides:
   # 依赖树里任何版本的 vite 都指向 catalog 里的同一份 core
