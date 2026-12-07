@@ -131,7 +131,7 @@ func TestManagementAndDeploymentRetry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer admin.Close(ctx)
+	defer func() { _ = admin.Close(ctx) }()
 	name := fmt.Sprintf("certship_test_%d", os.Getpid())
 	if _, err := admin.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{name}.Sanitize()); err != nil {
 		t.Fatal(err)
@@ -139,7 +139,7 @@ func TestManagementAndDeploymentRetry(t *testing.T) {
 	t.Cleanup(func() { _, _ = admin.Exec(ctx, "DROP DATABASE "+pgx.Identifier{name}.Sanitize()+" WITH (FORCE)") })
 	database.Setup(config.DatabaseConfig{Host: cfg.Host, Port: uint(cfg.Port), Username: cfg.User, Password: cfg.Password, DB: name})
 	db := database.GetClient()
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	snapshot := discovery.Result{Domains: []discovery.DomainInfo{{Domain: "test.example.com", Bucket: "cloud-bucket", Account: &ent.CloudAccount{Name: "cloud-account"}}}}
 	states, err := management.Load(ctx, snapshot)
 	if err != nil {

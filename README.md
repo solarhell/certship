@@ -11,12 +11,14 @@
 - **自动部署**：签发后自动上传到阿里云 OSS 自定义域名 / CDN（域名出现在 CDN 上就部署到 CDN，bucket 视为回源源站）
 - **自动续期**：内置调度器定时扫描临期证书并续期
 - **云端资源为准**：每次刷新都从阿里云获取当前资源，已删除的 bucket / 域名自动退出列表和续期范围
-- **失败退避**：按错误类型区分可重试与需人工介入，避免无意义地反复消耗 Let's Encrypt 配额
+- **三平面账号归属与错配诊断**：同步扫描 OSS、CDN 与 AliDNS 托管 Zone，对照公网权威 NS 自动识别跨账号混配（`cross_account_dns`、`cross_account_cdn_oss`）和未接入/外部 DNS（`dns_external`、`dns_account_missing` 等），跨账号时自动选用持有 Zone 的云账号执行 DNS-01
+- **结构化错误码与只读预检**：将云侧与 ACME 错误归类为机器可读 `errorCode`（如 `oss_cas_permission_denied`），并通过 `DiagnoseDomain` 提供无副作用预检与公网 443 TLS 指纹对比
 - **并发续期**：DNS-01 挑战等待 TXT 传播的时间可以重叠，批量续期不再是串行等待
-- **多账号**：支持配置多个阿里云 AccessKey，管理多套独立的 OSS / CDN 资源
-- **Web UI**：管理证书、续期任务、云账号、通知渠道与系统设置
-- **通知**：续期成功/失败推送到飞书（Lark），按状态变化去噪
-- **审计**：登录令牌、操作记录入库
+- **多账号**：支持配置多个阿里云 AccessKey，管理多套独立的 OSS / CDN / AliDNS 资源
+- **Agent 优先 API 与自描述文档**：内置分权 `cs_` Bearer API Key（`read` / `renew` / `admin`）、带鉴权且按权限动态裁剪的 `GET /llms.txt` 与 `GET /openapi.json`、健康检查 `GET /healthz`，外部 Agent 无需登录浏览器即可读取文档并闭环排障
+- **Web UI**：仪表盘、证书管理（含诊断与归属筛选）、续期任务、云账号、通知渠道、API 密钥、API 与管理活动审计日志、系统设置
+- **通知**：续期成功/失败推送到飞书（Lark），按状态变化去噪并附带错误码与任务 ID 锚点
+- **审计**：自动记录全部 API Key 读写调用（含 `X-Audit-Reason` 与敏感字段脱敏）及管理员写操作，定时清理 90 天以前记录
 
 ## 数据来源与托管状态
 
@@ -188,6 +190,18 @@ db = "certship"
 
 完整字段见 [`backend/configs/config.example.toml`](backend/configs/config.example.toml)。
 
+## Agent API 访问与活动审计
+
+除了 Web 管理界面，CertShip 原生支持外部 AI Agent 通过 Connect RPC JSON（`POST /certship.v1.<Service>/<Method>`）直接接入：
+
+1. 在控制台「API 密钥」页面创建密钥（`cs_...` 前缀，库内仅存前缀与 SHA-256 哈希，支持设置过期时间或显式永不过期，支持编辑、重置、撤销与删除）。
+2. 按需授予 `read`（查询、预检、状态）、`renew`（续期、托管开关、重扫）、`admin`（云账号、通知、配置管理、审计查看）；API Key 禁止管理密钥自身或修改密码。
+3. 将密钥通过 `Authorization: Bearer <API_KEY>` 传入，Agent 可先拉取自描述文档再开始操作（文档按当前密钥 Scope 动态过滤）：
+   - `GET /llms.txt`：面向 Agent 的 Markdown 接口手册与调用示例
+   - `GET /openapi.json`：基于 Protobuf 反射实时生成的 OpenAPI 3.1.0 规范
+   - `GET /healthz`：服务版本与健康状态检查
+4. 支持在请求头附带 `X-Audit-Reason` 记录调用意图，所有 API Key 调用与网页管理员写操作均保存在「API 活动」审计流中并自动脱敏密钥与密码（保留 90 天）。
+
 ## 项目结构
 
 ```
@@ -195,20 +209,25 @@ backend/
   cmd/certship/        # 入口
   internal/
     apiserver/         # HTTP/Connect-RPC server
-    daemon/            # 续期调度 daemon
+    daemon/            # 续期调度 daemon 与审计日志清理
+    discovery/         # OSS / CDN / AliDNS 跨账号扫描与归属错配判定
+    renewerr/          # 结构化错误码与退避分流
     acme/              # Let's Encrypt 集成
-    alidns/            # 阿里云 DNS 操作
+    alidns/            # 阿里云 DNS 操作与权威 NS 探测
     oss/, cdn/         # 阿里云 OSS / CDN 部署
     notify/            # 飞书通知
     config/            # 配置加载
   pkg/
     api/, ent/         # 自动生成（buf、ent）
+    apidocs/           # 按 Scope 动态裁剪的 /llms.txt 与 /openapi.json 文档服务
+    audit/             # 审计日志入库与请求摘要脱敏
     entschema/         # ent schema 定义
-    logic/             # RPC handler 实现
-    module/            # 通用模块（password, jwt 等）
+    logic/             # RPC handler 实现（auth/apikey/auditlog/certificate/cloudaccount/renewtask/system/...）
+    module/            # 通用模块（apikey, password, jwt 等）
+    server/middleware/ # 统一鉴权、RPC Scope 策略与审计拦截器
   proto/               # protobuf 定义（同步到 buf.build/certship/api）
 frontend/
-  src/                 # React 应用
+  src/                 # React 应用（Vite+ / Ant Design 6 / ConnectRPC）
 ```
 
 ## ACME 账号与 DNS 校验

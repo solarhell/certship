@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import {
   App,
   Button,
@@ -57,34 +57,31 @@ export default function AuditLogTable({ apiKeyId, apiKeys }: AuditLogTableProps)
   const [failuresOnly, setFailuresOnly] = useState(false);
   const [resourceQuery, setResourceQuery] = useState("");
   const [detailItem, setDetailItem] = useState<AuditLogItem | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   const effectiveKeyId = apiKeyId ?? selectedKeyId;
 
-  const loadPage = useCallback(
-    async (cursor?: string, append = false) => {
-      const client = createClient(AuditLogService, transport);
-      const res = await client.listAuditLogs(
+  useEffect(() => {
+    let active = true;
+    const client = createClient(AuditLogService, transport);
+    client
+      .listAuditLogs(
         create(ListAuditLogsRequestSchema, {
           limit: BigInt(50),
-          ...(cursor ? { cursor } : {}),
           ...(actorType && !effectiveKeyId ? { actorType } : {}),
           ...(effectiveKeyId ? { apiKeyId: effectiveKeyId } : {}),
           ...(writesOnly ? { writesOnly: true } : {}),
           ...(failuresOnly ? { failuresOnly: true } : {}),
           ...(resourceQuery.trim() ? { resource: resourceQuery.trim() } : {}),
         }),
-      );
-      setLogs((prev) => (append ? [...prev, ...res.logs] : [...res.logs]));
-      setNextCursor(res.nextCursor);
-      setHasMore(res.hasMore);
-      setTotalCount(res.totalCount);
-    },
-    [actorType, effectiveKeyId, writesOnly, failuresOnly, resourceQuery],
-  );
-
-  useEffect(() => {
-    let active = true;
-    void loadPage(undefined, false)
+      )
+      .then((res) => {
+        if (!active) return;
+        setLogs([...res.logs]);
+        setNextCursor(res.nextCursor);
+        setHasMore(res.hasMore);
+        setTotalCount(res.totalCount);
+      })
       .catch((err) => {
         if (active) message.error(`加载活动日志失败: ${formatError(err)}`);
       })
@@ -94,19 +91,35 @@ export default function AuditLogTable({ apiKeyId, apiKeys }: AuditLogTableProps)
     return () => {
       active = false;
     };
-  }, [loadPage, message]);
+  }, [actorType, effectiveKeyId, writesOnly, failuresOnly, resourceQuery, refreshTick, message]);
 
   const handleRefresh = () => {
     setLoading(true);
-    void loadPage(undefined, false)
-      .catch((err) => message.error(`刷新活动日志失败: ${formatError(err)}`))
-      .finally(() => setLoading(false));
+    setRefreshTick((n) => n + 1);
   };
 
   const handleLoadMore = () => {
     if (!nextCursor) return;
     setLoading(true);
-    void loadPage(nextCursor, true)
+    const client = createClient(AuditLogService, transport);
+    client
+      .listAuditLogs(
+        create(ListAuditLogsRequestSchema, {
+          limit: BigInt(50),
+          cursor: nextCursor,
+          ...(actorType && !effectiveKeyId ? { actorType } : {}),
+          ...(effectiveKeyId ? { apiKeyId: effectiveKeyId } : {}),
+          ...(writesOnly ? { writesOnly: true } : {}),
+          ...(failuresOnly ? { failuresOnly: true } : {}),
+          ...(resourceQuery.trim() ? { resource: resourceQuery.trim() } : {}),
+        }),
+      )
+      .then((res) => {
+        setLogs((prev) => [...prev, ...res.logs]);
+        setNextCursor(res.nextCursor);
+        setHasMore(res.hasMore);
+        setTotalCount(res.totalCount);
+      })
       .catch((err) => message.error(`加载更多日志失败: ${formatError(err)}`))
       .finally(() => setLoading(false));
   };

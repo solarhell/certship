@@ -1,16 +1,9 @@
-import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
+import { useState, useCallback, type ReactNode } from "react";
 import { createClient } from "@connectrpc/connect";
 import { create } from "@bufbuild/protobuf";
 import { AuthService, LoginRequestSchema } from "@buf/certship_api.bufbuild_es/certship/v1/auth_pb";
 import { transport } from "@/api/transport";
-
-interface AuthContextType {
-  token: string | null;
-  login: (username: string, password: string) => Promise<void>;
-  logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextType>(null!);
+import { AuthContext } from "@/auth/useAuth";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem("token"));
@@ -28,8 +21,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return <AuthContext value={{ token, login, logout }}>{children}</AuthContext>;
-}
-
-export function useAuth() {
-  return useContext(AuthContext);
 }

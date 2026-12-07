@@ -23,21 +23,32 @@ export default function Notifications() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<NotificationChannelItem | null>(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
   const [form] = Form.useForm();
 
-  const client = createClient(NotificationChannelService, transport);
-
-  const fetchData = () => {
+  const triggerRefresh = () => {
     setLoading(true);
+    setRefreshTick((n) => n + 1);
+  };
+
+  useEffect(() => {
+    let active = true;
+    const client = createClient(NotificationChannelService, transport);
     client
       .listNotificationChannels(create(ListNotificationChannelsRequestSchema, {}))
-      .then((res) => setData([...res.channels]))
-      .catch((err) => message.error(`加载通知渠道失败:${formatError(err)}`))
-      .finally(() => setLoading(false));
-  };
-  useEffect(() => {
-    fetchData();
-  }, []);
+      .then((res) => {
+        if (active) setData([...res.channels]);
+      })
+      .catch((err) => {
+        if (active) message.error(`加载通知渠道失败:${formatError(err)}`);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshTick, message]);
 
   const openModal = (record?: NotificationChannelItem) => {
     setEditing(record ?? null);
@@ -53,6 +64,7 @@ export default function Notifications() {
     try {
       const values = await form.validateFields();
       setConfirmLoading(true);
+      const client = createClient(NotificationChannelService, transport);
       if (editing) {
         await client.updateNotificationChannel(
           create(UpdateNotificationChannelRequestSchema, { id: editing.id, ...values }),
@@ -67,7 +79,7 @@ export default function Notifications() {
       setModalOpen(false);
       setEditing(null);
       form.resetFields();
-      fetchData();
+      triggerRefresh();
     } catch {
       /* validation */
     } finally {
@@ -76,9 +88,10 @@ export default function Notifications() {
   };
 
   const handleDelete = async (id: string) => {
+    const client = createClient(NotificationChannelService, transport);
     await client.deleteNotificationChannel(create(DeleteNotificationChannelRequestSchema, { id }));
     message.success("删除成功");
-    fetchData();
+    triggerRefresh();
   };
 
   const columns: ColumnsType<NotificationChannelItem> = [
@@ -122,7 +135,7 @@ export default function Notifications() {
       title="通知渠道管理"
       extra={
         <>
-          <Button icon={<ReloadOutlined />} onClick={fetchData} style={{ marginRight: 8 }}>
+          <Button icon={<ReloadOutlined />} onClick={triggerRefresh} style={{ marginRight: 8 }}>
             刷新
           </Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={() => openModal()}>

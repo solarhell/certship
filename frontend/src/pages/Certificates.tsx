@@ -86,6 +86,7 @@ export default function Certificates() {
   const [diagDomain, setDiagDomain] = useState<string | null>(null);
   const [diagLoading, setDiagLoading] = useState(false);
   const [diagResult, setDiagResult] = useState<DiagnoseDomainResponse | null>(null);
+  const [refreshReq, setRefreshReq] = useState({ tick: 0, force: false });
 
   const rawOwnership = searchParams.get("ownership");
   const ownershipFilter: OwnershipFilter | null =
@@ -106,29 +107,41 @@ export default function Certificates() {
     setSearchParams(next, { replace: true });
   };
 
-  const fetchData = useCallback((forceRefresh = false) => {
+  const triggerRefresh = useCallback((force = false) => {
     setLoading(true);
     setLoadError("");
+    setRefreshReq((prev) => ({ tick: prev.tick + 1, force }));
+  }, []);
+
+  const triggerAutoRefresh = useCallback(() => {
+    triggerRefresh(true);
+  }, [triggerRefresh]);
+
+  const { interval: refreshInterval, setInterval: setRefreshInterval } =
+    useAutoRefresh(triggerAutoRefresh);
+  useEffect(() => {
+    let active = true;
     const client = createClient(CertificateService, transport);
-    fetchCertificatesSnapshot(client, forceRefresh)
+    fetchCertificatesSnapshot(client, refreshReq.force)
       .then((snap) => {
+        if (!active) return;
+        setLoadError("");
         setData(snap.items);
         setObservedAt(snap.observedAt);
         setFromCache(snap.fromCache);
       })
       .catch((err) => {
+        if (!active) return;
         setData([]);
         setLoadError(formatError(err));
       })
-      .finally(() => setLoading(false));
-  }, []);
-
-  const { interval: refreshInterval, setInterval: setRefreshInterval } = useAutoRefresh(() =>
-    fetchData(true),
-  );
-  useEffect(() => {
-    fetchData(false);
-  }, [fetchData]);
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshReq]);
 
   const handleDiagnose = async (domain: string) => {
     setDiagDomain(domain);
@@ -165,7 +178,7 @@ export default function Certificates() {
       message.warning(`创建 ${ok} 个,失败 ${failed} 个`);
     }
     setSelectedRowKeys([]);
-    fetchData();
+    triggerRefresh(false);
   };
 
   const handleSetManaged = async (ids: string[], managed: boolean) => {
@@ -185,7 +198,7 @@ export default function Certificates() {
       message.warning(`${action} ${ok} 个,失败 ${results.length - ok} 个`);
     }
     setSelectedRowKeys([]);
-    fetchData();
+    triggerRefresh(false);
   };
 
   const accountOptions = useMemo(() => {
@@ -417,7 +430,7 @@ export default function Certificates() {
               style={{ width: 140 }}
               options={REFRESH_OPTIONS}
             />
-            <Button icon={<ReloadOutlined />} onClick={() => fetchData(true)}>
+            <Button icon={<ReloadOutlined />} onClick={() => triggerRefresh(true)}>
               刷新
             </Button>
             {selectedRowKeys.length > 0 && (

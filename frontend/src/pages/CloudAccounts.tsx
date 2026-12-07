@@ -25,13 +25,18 @@ export default function CloudAccounts() {
   const [editing, setEditing] = useState<CloudAccountItem | null>(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
   const [rescanningIds, setRescanningIds] = useState<Set<string>>(new Set());
+  const [refreshTick, setRefreshTick] = useState(0);
   const [form] = Form.useForm();
 
-  const client = createClient(CloudAccountService, transport);
+  const triggerRefresh = () => {
+    setLoading(true);
+    setRefreshTick((n) => n + 1);
+  };
 
   const rescan = async (id: string, name: string) => {
     setRescanningIds((prev) => new Set(prev).add(id));
     try {
+      const client = createClient(CloudAccountService, transport);
       const res = await client.rescanCloudAccount(create(RescanCloudAccountRequestSchema, { id }));
       message.success(`${name}:已从阿里云获取 ${res.total} 个当前域名`);
     } catch (err) {
@@ -45,17 +50,24 @@ export default function CloudAccounts() {
     }
   };
 
-  const fetchData = () => {
-    setLoading(true);
+  useEffect(() => {
+    let active = true;
+    const client = createClient(CloudAccountService, transport);
     client
       .listCloudAccounts(create(ListCloudAccountsRequestSchema, {}))
-      .then((res) => setData([...res.accounts]))
-      .catch((err) => message.error(`加载云账号失败:${formatError(err)}`))
-      .finally(() => setLoading(false));
-  };
-  useEffect(() => {
-    fetchData();
-  }, []);
+      .then((res) => {
+        if (active) setData([...res.accounts]);
+      })
+      .catch((err) => {
+        if (active) message.error(`加载云账号失败:${formatError(err)}`);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshTick, message]);
 
   const openModal = (record?: CloudAccountItem) => {
     setEditing(record ?? null);
@@ -76,6 +88,7 @@ export default function CloudAccounts() {
     try {
       const values = await form.validateFields();
       setConfirmLoading(true);
+      const client = createClient(CloudAccountService, transport);
       if (editing) {
         await client.updateCloudAccount(
           create(UpdateCloudAccountRequestSchema, { id: editing.id, ...values }),
@@ -84,7 +97,7 @@ export default function CloudAccounts() {
         setModalOpen(false);
         setEditing(null);
         form.resetFields();
-        fetchData();
+        triggerRefresh();
       } else {
         const res = await client.createCloudAccount(
           create(CreateCloudAccountRequestSchema, values),
@@ -93,7 +106,7 @@ export default function CloudAccounts() {
         setModalOpen(false);
         setEditing(null);
         form.resetFields();
-        fetchData();
+        triggerRefresh();
         if (values.enabled) {
           // rescan 内部已处理错误并提示,这里不阻塞创建流程
           void rescan(res.id, values.name);
@@ -107,9 +120,10 @@ export default function CloudAccounts() {
   };
 
   const handleDelete = async (id: string) => {
+    const client = createClient(CloudAccountService, transport);
     await client.deleteCloudAccount(create(DeleteCloudAccountRequestSchema, { id }));
     message.success("删除成功");
-    fetchData();
+    triggerRefresh();
   };
 
   const columns: ColumnsType<CloudAccountItem> = [
@@ -156,7 +170,7 @@ export default function CloudAccounts() {
       title="云账号管理"
       extra={
         <>
-          <Button icon={<ReloadOutlined />} onClick={fetchData} style={{ marginRight: 8 }}>
+          <Button icon={<ReloadOutlined />} onClick={triggerRefresh} style={{ marginRight: 8 }}>
             刷新
           </Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={() => openModal()}>

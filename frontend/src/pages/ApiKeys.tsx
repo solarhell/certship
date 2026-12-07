@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   App,
@@ -91,16 +91,16 @@ export default function ApiKeys() {
   const [docsLoading, setDocsLoading] = useState(false);
   const [docsMarkdown, setDocsMarkdown] = useState("");
   const [docsOpenAPI, setDocsOpenAPI] = useState("");
-
-  const loadKeys = useCallback(async () => {
-    const client = createClient(ApiKeyService, transport);
-    const res = await client.listApiKeys(create(ListApiKeysRequestSchema, {}));
-    setKeys([...res.apiKeys]);
-  }, []);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
     let active = true;
-    void loadKeys()
+    const client = createClient(ApiKeyService, transport);
+    client
+      .listApiKeys(create(ListApiKeysRequestSchema, {}))
+      .then((res) => {
+        if (active) setKeys([...res.apiKeys]);
+      })
       .catch((err) => {
         if (active) message.error(`加载 API Key 列表失败: ${formatError(err)}`);
       })
@@ -110,13 +110,11 @@ export default function ApiKeys() {
     return () => {
       active = false;
     };
-  }, [loadKeys, message]);
+  }, [refreshTick, message]);
 
   const refresh = () => {
     setLoading(true);
-    void loadKeys()
-      .catch((err) => message.error(`刷新失败: ${formatError(err)}`))
-      .finally(() => setLoading(false));
+    setRefreshTick((n) => n + 1);
   };
 
   const openCreateModal = () => {

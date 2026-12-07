@@ -29,7 +29,7 @@ func TestScanAccountCompleteness(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/xml")
 				if strings.Trim(r.URL.Path, "/") == "" {
-					fmt.Fprint(w, `<ListAllMyBucketsResult><Buckets><Bucket><Name>bucket</Name><Location>oss-cn-hangzhou</Location></Bucket></Buckets><IsTruncated>false</IsTruncated></ListAllMyBucketsResult>`)
+					_, _ = fmt.Fprint(w, `<ListAllMyBucketsResult><Buckets><Bucket><Name>bucket</Name><Location>oss-cn-hangzhou</Location></Bucket></Buckets><IsTruncated>false</IsTruncated></ListAllMyBucketsResult>`)
 					return
 				}
 				status := http.StatusForbidden
@@ -37,7 +37,7 @@ func TestScanAccountCompleteness(t *testing.T) {
 					status = http.StatusNotFound
 				}
 				w.WriteHeader(status)
-				fmt.Fprintf(w, `<Error><Code>%s</Code><Message>fixture</Message><RequestId>test</RequestId></Error>`, code)
+				_, _ = fmt.Fprintf(w, `<Error><Code>%s</Code><Message>fixture</Message><RequestId>test</RequestId></Error>`, code)
 			}))
 			defer server.Close()
 			result, err := scannerAt(server.URL).ScanAccount(context.Background(), &ent.CloudAccount{})
@@ -58,15 +58,15 @@ func TestLastBucketPageFailureDiscardsPartialInventory(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/xml")
 		if strings.Trim(r.URL.Path, "/") != "" {
-			fmt.Fprint(w, `<ListCnameResult><Cname><Domain>live.example.com</Domain><Status>Enabled</Status></Cname></ListCnameResult>`)
+			_, _ = fmt.Fprint(w, `<ListCnameResult><Cname><Domain>live.example.com</Domain><Status>Enabled</Status></Cname></ListCnameResult>`)
 			return
 		}
 		if r.URL.Query().Get("marker") == "next" {
 			w.WriteHeader(http.StatusForbidden)
-			fmt.Fprint(w, `<Error><Code>AccessDenied</Code><Message>fixture</Message><RequestId>test</RequestId></Error>`)
+			_, _ = fmt.Fprint(w, `<Error><Code>AccessDenied</Code><Message>fixture</Message><RequestId>test</RequestId></Error>`)
 			return
 		}
-		fmt.Fprint(w, `<ListAllMyBucketsResult><Buckets><Bucket><Name>first</Name><Location>oss-cn-hangzhou</Location></Bucket></Buckets><IsTruncated>true</IsTruncated><NextMarker>next</NextMarker></ListAllMyBucketsResult>`)
+		_, _ = fmt.Fprint(w, `<ListAllMyBucketsResult><Buckets><Bucket><Name>first</Name><Location>oss-cn-hangzhou</Location></Bucket></Buckets><IsTruncated>true</IsTruncated><NextMarker>next</NextMarker></ListAllMyBucketsResult>`)
 	}))
 	defer server.Close()
 	result, err := scannerAt(server.URL).ScanAccount(context.Background(), &ent.CloudAccount{})
@@ -80,7 +80,7 @@ func TestCertificateObservationDistinguishesUnknownAndDisabled(t *testing.T) {
 		t.Run(status, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.Header().Set("Content-Type", "application/xml")
-				fmt.Fprintf(w, `<ListCnameResult><Cname><Domain>test.example.com</Domain><Status>Enabled</Status><Certificate><Status>%s</Status><ValidEndDate>bad-date</ValidEndDate></Certificate></Cname></ListCnameResult>`, status)
+				_, _ = fmt.Fprintf(w, `<ListCnameResult><Cname><Domain>test.example.com</Domain><Status>Enabled</Status><Certificate><Status>%s</Status><ValidEndDate>bad-date</ValidEndDate></Certificate></Cname></ListCnameResult>`, status)
 			}))
 			defer server.Close()
 			result, err := scannerAt(server.URL).listBucketCnames(context.Background(), &ent.CloudAccount{}, "bucket", "cn-hangzhou")

@@ -46,9 +46,17 @@ export default function RenewTasks() {
   const [domainFilter, setDomainFilter] = useState("");
   const [logTask, setLogTask] = useState<RenewTaskItem | null>(null);
   const [logLoading, setLogLoading] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
 
-  const fetchData = useCallback(() => {
+  const triggerRefresh = useCallback(() => {
     setLoading(true);
+    setRefreshTick((n) => n + 1);
+  }, []);
+
+  const { interval: refreshInterval, setInterval: setRefreshInterval } =
+    useAutoRefresh(triggerRefresh);
+  useEffect(() => {
+    let active = true;
     const client = createClient(RenewTaskService, transport);
     client
       .listRenewTasks(
@@ -59,15 +67,19 @@ export default function RenewTasks() {
           ...(domainFilter.trim() ? { domain: domainFilter.trim() } : {}),
         }),
       )
-      .then((res) => setData([...res.tasks]))
-      .catch((err) => message.error(`加载续期任务失败:${formatError(err)}`))
-      .finally(() => setLoading(false));
-  }, [message, statusFilter, domainFilter]);
-
-  const { interval: refreshInterval, setInterval: setRefreshInterval } = useAutoRefresh(fetchData);
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+      .then((res) => {
+        if (active) setData([...res.tasks]);
+      })
+      .catch((err) => {
+        if (active) message.error(`加载续期任务失败:${formatError(err)}`);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshTick, statusFilter, domainFilter, message]);
 
   const openLogs = async (record: RenewTaskItem) => {
     setLogTask(record);
@@ -173,14 +185,20 @@ export default function RenewTasks() {
               placeholder="按域名筛选"
               allowClear
               value={domainFilter}
-              onChange={(e) => setDomainFilter(e.target.value)}
+              onChange={(e) => {
+                setLoading(true);
+                setDomainFilter(e.target.value);
+              }}
               style={{ width: 180 }}
             />
             <Select
               placeholder="状态"
               allowClear
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(v) => {
+                setLoading(true);
+                setStatusFilter(v);
+              }}
               style={{ width: 100 }}
               options={[
                 { value: "pending", label: "待执行" },
@@ -195,7 +213,7 @@ export default function RenewTasks() {
               style={{ width: 140 }}
               options={REFRESH_OPTIONS}
             />
-            <Button icon={<ReloadOutlined />} onClick={fetchData}>
+            <Button icon={<ReloadOutlined />} onClick={triggerRefresh}>
               刷新
             </Button>
           </Space>

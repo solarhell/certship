@@ -23,7 +23,7 @@ import {
   ChangePasswordRequestSchema,
 } from "@buf/certship_api.bufbuild_es/certship/v1/auth_pb";
 import { transport } from "@/api/transport";
-import { useAuth } from "@/auth/AuthContext";
+import { useAuth } from "@/auth/useAuth";
 
 const { Header, Sider, Content } = Layout;
 

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Card, Form, Input, Button, Typography, App } from "antd";
 import { SafetyCertificateOutlined, UserOutlined, LockOutlined } from "@ant-design/icons";
-import { useAuth } from "@/auth/AuthContext";
+import { useAuth } from "@/auth/useAuth";
 
 export default function Login() {
   const { login } = useAuth();
