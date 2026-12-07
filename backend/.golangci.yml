@@ -1,0 +1,44 @@
+version: "2"
+
+linters:
+  enable:
+    - depguard
+    - forbidigo
+    - modernize
+    - thelper
+    - tparallel
+    - usetesting
+  settings:
+    depguard:
+      rules:
+        no-json-v1:
+          list-mode: lax
+          files:
+            - "$all"
+            - "!**/pkg/ent/**"
+          deny:
+            - pkg: "encoding/json$"
+              desc: "Use stdlib encoding/json/v2 or encoding/json/jsontext instead of v1 encoding/json."
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: '^time\.Sleep$'
+          msg: "Use synctest.Test and synctest.Sleep for test time."
+    usetesting:
+      context-background: true
+      context-todo: true
+      os-chdir: true
+      os-mkdir-temp: true
+      os-setenv: true
+      os-temp-dir: true
+      os-create-temp: true
+  exclusions:
+    generated: lax
+    rules:
+      - path-except: '_test\.go$'
+        linters:
+          - forbidigo
+
+run:
+  modules-download-mode: readonly
+  timeout: 5m

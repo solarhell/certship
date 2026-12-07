@@ -18,7 +18,7 @@ func TestRefreshCoalescesAndInvalidates(t *testing.T) {
 	var group sync.WaitGroup
 	for range 20 {
 		group.Go(func() {
-			if _, err := c.refresh(context.Background(), [32]byte{1}, false, load); err != nil {
+			if _, err := c.refresh(t.Context(), [32]byte{1}, false, load); err != nil {
 				t.Error(err)
 			}
 		})
@@ -27,13 +27,13 @@ func TestRefreshCoalescesAndInvalidates(t *testing.T) {
 	if calls.Load() != 1 {
 		t.Fatalf("concurrent refreshes called cloud %d times", calls.Load())
 	}
-	if _, err := c.refresh(context.Background(), [32]byte{2}, false, load); err != nil {
+	if _, err := c.refresh(t.Context(), [32]byte{2}, false, load); err != nil {
 		t.Fatal(err)
 	}
 	if calls.Load() != 2 {
 		t.Fatal("account/config change reused previous inventory")
 	}
-	if _, err := c.refresh(context.Background(), [32]byte{2}, true, load); err != nil {
+	if _, err := c.refresh(t.Context(), [32]byte{2}, true, load); err != nil {
 		t.Fatal(err)
 	}
 	if calls.Load() != 3 {
@@ -45,9 +45,9 @@ func TestRefreshFailureDoesNotReturnOldInventory(t *testing.T) {
 	c := newCache()
 	key := [32]byte{1}
 	old := discovery.Result{ObservedAt: time.Now()}
-	_, _ = c.refresh(context.Background(), key, true, func() (discovery.Result, error) { return old, nil })
+	_, _ = c.refresh(t.Context(), key, true, func() (discovery.Result, error) { return old, nil })
 	failure := errors.New("cloud unavailable")
-	result, err := c.refresh(context.Background(), key, true, func() (discovery.Result, error) { return discovery.Result{}, failure })
+	result, err := c.refresh(t.Context(), key, true, func() (discovery.Result, error) { return discovery.Result{}, failure })
 	if !errors.Is(err, failure) || !result.Result.ObservedAt.IsZero() {
 		t.Fatal("failed explicit refresh returned stale cloud state")
 	}
@@ -56,7 +56,7 @@ func TestRefreshFailureDoesNotReturnOldInventory(t *testing.T) {
 func TestRefreshWaitIsCancellable(t *testing.T) {
 	c := newCache()
 	c.gate <- struct{}{}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	_, err := c.refresh(ctx, [32]byte{}, false, func() (discovery.Result, error) {
 		t.Fatal("cancelled waiter scanned cloud")
@@ -73,7 +73,7 @@ func TestRefreshSinceRejectsStaleAndCoalescesConcurrentWaiters(t *testing.T) {
 	t0 := time.Now()
 
 	// Seed cache with an older observation.
-	first, err := c.refreshAt(context.Background(), key, false, time.Time{}, func() (discovery.Result, error) {
+	first, err := c.refreshAt(t.Context(), key, false, time.Time{}, func() (discovery.Result, error) {
 		return discovery.Result{ObservedAt: t0}, nil
 	})
 	if err != nil {
@@ -85,7 +85,7 @@ func TestRefreshSinceRejectsStaleAndCoalescesConcurrentWaiters(t *testing.T) {
 
 	// Reusing with a requirement older than t0 should hit cache without calling load.
 	var calls atomic.Int32
-	cached, err := c.refreshAt(context.Background(), key, false, t0.Add(-time.Second), func() (discovery.Result, error) {
+	cached, err := c.refreshAt(t.Context(), key, false, t0.Add(-time.Second), func() (discovery.Result, error) {
 		calls.Add(1)
 		return discovery.Result{}, nil
 	})
@@ -116,7 +116,7 @@ func TestRefreshSinceRejectsStaleAndCoalescesConcurrentWaiters(t *testing.T) {
 	firstStarted := make(chan struct{})
 	group.Go(func() {
 		close(firstStarted)
-		res, err := c.refreshAt(context.Background(), key, false, t1, slowLoad)
+		res, err := c.refreshAt(t.Context(), key, false, t1, slowLoad)
 		if err != nil {
 			t.Error(err)
 			return
@@ -130,7 +130,7 @@ func TestRefreshSinceRejectsStaleAndCoalescesConcurrentWaiters(t *testing.T) {
 
 	for _, minObs := range []time.Time{t1, t2, t3} {
 		group.Go(func() {
-			res, err := c.refreshAt(context.Background(), key, false, minObs, slowLoad)
+			res, err := c.refreshAt(t.Context(), key, false, minObs, slowLoad)
 			if err != nil {
 				t.Error(err)
 				return

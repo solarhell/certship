@@ -1,7 +1,6 @@
 package daemon
 
 import (
-	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -122,7 +121,7 @@ func TestManagementAndDeploymentRetry(t *testing.T) {
 	if dsn == "" {
 		t.Skip("CERTSHIP_TEST_POSTGRES_DSN not set")
 	}
-	ctx := context.Background()
+	ctx := t.Context()
 	cfg, err := pgx.ParseConfig(dsn)
 	if err != nil {
 		t.Fatal(err)

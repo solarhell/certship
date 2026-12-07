@@ -22,7 +22,7 @@ func TestCloudInventory(t *testing.T) {
 		}
 	}
 	t.Run("successful empty inventory contains no deleted resources", func(t *testing.T) {
-		result := run(context.Background(), zap.NewNop(), []*ent.CloudAccount{a}, base())
+		result := run(t.Context(), zap.NewNop(), []*ent.CloudAccount{a}, base())
 		if !result.Complete() || result.Coverage.IsEmpty() || len(result.Domains) != 0 {
 			t.Fatalf("empty successful inventory: %+v", result)
 		}
@@ -31,7 +31,7 @@ func TestCloudInventory(t *testing.T) {
 		}
 	})
 	t.Run("empty enabled account list", func(t *testing.T) {
-		if r := run(context.Background(), zap.NewNop(), nil, base()); !r.Complete() || len(r.Domains) != 0 {
+		if r := run(t.Context(), zap.NewNop(), nil, base()); !r.Complete() || len(r.Domains) != 0 {
 			t.Fatal("disabled accounts must produce an empty resource list")
 		}
 	})
@@ -40,7 +40,7 @@ func TestCloudInventory(t *testing.T) {
 		source.scanOSS = func(context.Context, *ent.CloudAccount) (oss.ScanResult, error) {
 			return oss.ScanResult{}, errors.New("access denied")
 		}
-		result := run(context.Background(), zap.NewNop(), []*ent.CloudAccount{a}, source)
+		result := run(t.Context(), zap.NewNop(), []*ent.CloudAccount{a}, source)
 		if result.Complete() {
 			t.Fatal("failed listing reported as complete empty inventory")
 		}
@@ -50,7 +50,7 @@ func TestCloudInventory(t *testing.T) {
 		source.scanOSS = func(context.Context, *ent.CloudAccount) (oss.ScanResult, error) {
 			return oss.ScanResult{Buckets: []string{"private"}}, nil
 		}
-		if result := run(context.Background(), zap.NewNop(), []*ent.CloudAccount{a}, source); result.Complete() {
+		if result := run(t.Context(), zap.NewNop(), []*ent.CloudAccount{a}, source); result.Complete() {
 			t.Fatal("CNAME failure was silently omitted")
 		}
 	})
@@ -60,7 +60,7 @@ func TestCloudInventory(t *testing.T) {
 			return oss.ScanResult{Buckets: []string{"live"}, CoveredBuckets: []string{"live"}, Domains: []oss.DomainInfo{{Domain: "test.example.com", Bucket: "live", Account: acct, CertKnown: true}}}, nil
 		}
 		source.listCDN = func(string, string) ([]cdn.DomainInfo, error) { return nil, errors.New("timeout") }
-		result := run(context.Background(), zap.NewNop(), []*ent.CloudAccount{a}, source)
+		result := run(t.Context(), zap.NewNop(), []*ent.CloudAccount{a}, source)
 		info, ok := result.Lookup("test.example.com")
 		if !ok || result.Deployable(info) || result.Complete() {
 			t.Fatal("partial scan incorrectly authorized OSS deployment")
@@ -72,7 +72,7 @@ func TestCloudInventory(t *testing.T) {
 			return []cdn.DomainInfo{{Domain: "test.example.com", SSLOn: true}}, nil
 		}
 		source.describeCert = func(string, string, string) (*cdn.CertInfo, error) { return nil, errors.New("throttled") }
-		result := run(context.Background(), zap.NewNop(), []*ent.CloudAccount{a}, source)
+		result := run(t.Context(), zap.NewNop(), []*ent.CloudAccount{a}, source)
 		info, _ := result.Lookup("test.example.com")
 		if info.CertKnown || result.Complete() {
 			t.Fatal("certificate read failure was interpreted as missing certificate")
@@ -96,7 +96,7 @@ func TestCloudInventory(t *testing.T) {
 			source.describeCert = func(string, string, string) (*cdn.CertInfo, error) {
 				return &cdn.CertInfo{ValidEndDate: time.Now().Add(90 * 24 * time.Hour)}, nil
 			}
-			result := run(context.Background(), zap.NewNop(), accounts, source)
+			result := run(t.Context(), zap.NewNop(), accounts, source)
 			info, ok := result.Lookup("test.example.com")
 			if !ok || !result.Complete() || info.Account.ID != "b" || info.OSSAccount.ID != "a" || info.OSSBucket != "origin" || info.Origin != OriginBoth || info.DeployTarget() != DeployTargetCDN || info.CloudCert() == nil {
 				t.Fatalf("wrong deployment ownership: %+v", info)
