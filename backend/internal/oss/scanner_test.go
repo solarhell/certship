@@ -1,7 +1,6 @@
 package oss
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -40,7 +39,7 @@ func TestScanAccountCompleteness(t *testing.T) {
 				_, _ = fmt.Fprintf(w, `<Error><Code>%s</Code><Message>fixture</Message><RequestId>test</RequestId></Error>`, code)
 			}))
 			defer server.Close()
-			result, err := scannerAt(server.URL).ScanAccount(context.Background(), &ent.CloudAccount{})
+			result, err := scannerAt(server.URL).ScanAccount(t.Context(), &ent.CloudAccount{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -69,7 +68,7 @@ func TestLastBucketPageFailureDiscardsPartialInventory(t *testing.T) {
 		_, _ = fmt.Fprint(w, `<ListAllMyBucketsResult><Buckets><Bucket><Name>first</Name><Location>oss-cn-hangzhou</Location></Bucket></Buckets><IsTruncated>true</IsTruncated><NextMarker>next</NextMarker></ListAllMyBucketsResult>`)
 	}))
 	defer server.Close()
-	result, err := scannerAt(server.URL).ScanAccount(context.Background(), &ent.CloudAccount{})
+	result, err := scannerAt(server.URL).ScanAccount(t.Context(), &ent.CloudAccount{})
 	if err == nil || len(result.Buckets) != 0 || len(result.Domains) != 0 {
 		t.Fatalf("partial page accepted: %+v %v", result, err)
 	}
@@ -83,7 +82,7 @@ func TestCertificateObservationDistinguishesUnknownAndDisabled(t *testing.T) {
 				_, _ = fmt.Fprintf(w, `<ListCnameResult><Cname><Domain>test.example.com</Domain><Status>Enabled</Status><Certificate><Status>%s</Status><ValidEndDate>bad-date</ValidEndDate></Certificate></Cname></ListCnameResult>`, status)
 			}))
 			defer server.Close()
-			result, err := scannerAt(server.URL).listBucketCnames(context.Background(), &ent.CloudAccount{}, "bucket", "cn-hangzhou")
+			result, err := scannerAt(server.URL).listBucketCnames(t.Context(), &ent.CloudAccount{}, "bucket", "cn-hangzhou")
 			if err != nil || len(result) != 1 {
 				t.Fatalf("read cname: %v %v", result, err)
 			}

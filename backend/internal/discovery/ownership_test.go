@@ -52,7 +52,7 @@ func TestOwnershipDiscoveryAndMismatches(t *testing.T) {
 			},
 		}
 
-		res := run(context.Background(), zap.NewNop(), accounts, src)
+		res := run(t.Context(), zap.NewNop(), accounts, src)
 		if !res.Complete() {
 			t.Fatal("expected complete result")
 		}
@@ -122,7 +122,7 @@ func TestOwnershipDiscoveryAndMismatches(t *testing.T) {
 			},
 		}
 
-		res := run(context.Background(), zap.NewNop(), accounts, src)
+		res := run(t.Context(), zap.NewNop(), accounts, src)
 
 		check := func(domain string, wantOSS, wantCDN, wantDNS string, wantIssues []OwnershipIssue, wantOSSBucket string) {
 			t.Helper()
@@ -200,7 +200,7 @@ func TestOwnershipDiscoveryAndMismatches(t *testing.T) {
 			},
 		}
 
-		res := run(context.Background(), zap.NewNop(), accounts, src)
+		res := run(t.Context(), zap.NewNop(), accounts, src)
 
 		woloData, _ := res.Lookup("wolodata.com")
 		if woloData.DNSStatus != DNSStatusExternalDNS || woloData.DNSAccount != nil || !slices.Equal(woloData.OwnershipIssues, []OwnershipIssue{IssueDNSExternal}) {
@@ -248,7 +248,7 @@ func TestOwnershipDiscoveryAndMismatches(t *testing.T) {
 			},
 		}
 
-		res := run(context.Background(), zap.NewNop(), accounts, src)
+		res := run(t.Context(), zap.NewNop(), accounts, src)
 		if !res.Complete() {
 			t.Fatal("partial DNS failure must not mark OSS/CDN inventory incomplete")
 		}
