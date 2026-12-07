@@ -1,6 +1,7 @@
 package certificate
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -15,7 +16,25 @@ func TestCurrentCertificatesUsesCloudFactsOnly(t *testing.T) {
 		"live.example.com":    {ID: "live", Domain: "live.example.com", ExpiresAt: &future, Managed: false, RetryCount: 2},
 		"deleted.example.com": {ID: "deleted", Domain: "deleted.example.com", Managed: true},
 	}
-	snapshot := discovery.Result{ObservedAt: now, Domains: []discovery.DomainInfo{{Domain: "live.example.com", Bucket: "new-origin", Region: "cn-hangzhou", Account: &ent.CloudAccount{Name: "current-account"}, Origin: discovery.OriginCDN, CertKnown: true, CDNCert: &discovery.CertInfo{ValidStartDate: now.Add(-24 * time.Hour), ValidEndDate: now.Add(12 * time.Hour)}}}}
+	cdnAccount := &ent.CloudAccount{Name: "current-account"}
+	ossAccount := &ent.CloudAccount{Name: "oss-account"}
+	dnsAccount := &ent.CloudAccount{Name: "dns-account"}
+	snapshot := discovery.Result{ObservedAt: now, Domains: []discovery.DomainInfo{{
+		Domain:          "live.example.com",
+		Bucket:          "new-origin",
+		Region:          "cn-hangzhou",
+		Account:         cdnAccount,
+		CDNAccount:      cdnAccount,
+		OSSAccount:      ossAccount,
+		DNSAccount:      dnsAccount,
+		DNSZone:         "example.com",
+		DNSStatus:       discovery.DNSStatusManaged,
+		DNSNameservers:  []string{"dns10.hichina.com", "dns9.hichina.com"},
+		OwnershipIssues: []discovery.OwnershipIssue{discovery.IssueCrossAccountCDNOSS, discovery.IssueCrossAccountDNS},
+		Origin:          discovery.OriginCDN,
+		CertKnown:       true,
+		CDNCert:         &discovery.CertInfo{ValidStartDate: now.Add(-24 * time.Hour), ValidEndDate: now.Add(12 * time.Hour)},
+	}}}
 	items := currentCertificates(snapshot, states)
 	if len(items) != 1 {
 		t.Fatal("historical DB resources leaked into cloud list")
@@ -26,6 +45,12 @@ func TestCurrentCertificatesUsesCloudFactsOnly(t *testing.T) {
 	}
 	if item.Managed || item.RetryCount != 2 || item.Id != "live" {
 		t.Fatal("local intent/state was lost")
+	}
+	if item.OssAccountName != "oss-account" || item.CdnAccountName != "current-account" || item.DnsAccountName != "dns-account" ||
+		item.DnsZone != "example.com" || item.DnsStatus != "managed" ||
+		!slices.Equal(item.DnsNameservers, []string{"dns10.hichina.com", "dns9.hichina.com"}) ||
+		!slices.Equal(item.OwnershipIssues, []string{"cross_account_cdn_oss", "cross_account_dns"}) {
+		t.Fatalf("ownership fields not mapped correctly: %+v", item)
 	}
 	if len(currentCertificates(discovery.Result{}, states)) != 0 {
 		t.Fatal("empty cloud list fell back to DB")

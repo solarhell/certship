@@ -1,4 +1,5 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
+import { useSearchParams } from "react-router";
 import {
   Table,
   Tag,
@@ -26,7 +27,6 @@ import { createClient } from "@connectrpc/connect";
 import { create } from "@bufbuild/protobuf";
 import {
   CertificateService,
-  ListCertificatesRequestSchema,
   SetCertificateManagedRequestSchema,
   type CertificateItem,
 } from "@buf/certship_api.bufbuild_es/certship/v1/certificate_pb";
@@ -36,7 +36,17 @@ import {
 } from "@buf/certship_api.bufbuild_es/certship/v1/renew_task_pb";
 import { transport } from "@/api/transport";
 import { useAutoRefresh, REFRESH_OPTIONS } from "@/hooks/useAutoRefresh";
+import OwnershipCell from "@/components/OwnershipCell";
+import { fetchAllCertificates } from "@/utils/certificates";
 import { formatError } from "@/utils/error";
+import {
+  getInvolvedAccounts,
+  hasOwnershipMismatch,
+  isCrossAccountMismatch,
+  isDNSProblem,
+  matchesOwnershipFilter,
+  type OwnershipFilter,
+} from "@/utils/ownership";
 
 const statusMap = {
   active: { color: "success" as const, text: "正常" },
@@ -52,20 +62,40 @@ const errorKindMap: Record<string, string> = {
 
 export default function Certificates() {
   const { message } = App.useApp();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [data, setData] = useState<CertificateItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [accountFilter, setAccountFilter] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
+
+  const rawOwnership = searchParams.get("ownership");
+  const ownershipFilter: OwnershipFilter | null =
+    rawOwnership === "aligned" ||
+    rawOwnership === "mismatch" ||
+    rawOwnership === "cross_account" ||
+    rawOwnership === "dns_unmanaged"
+      ? rawOwnership
+      : null;
+
+  const setOwnershipFilter = (value: OwnershipFilter | null) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) {
+      next.set("ownership", value);
+    } else {
+      next.delete("ownership");
+    }
+    setSearchParams(next, { replace: true });
+  };
 
   const fetchData = useCallback(() => {
     setLoading(true);
     setLoadError("");
     const client = createClient(CertificateService, transport);
-    client
-      .listCertificates(create(ListCertificatesRequestSchema, { limit: BigInt(100) }))
-      .then((res) => setData([...res.certificates]))
+    fetchAllCertificates(client)
+      .then((items) => setData(items))
       .catch((err) => {
         setData([]);
         setLoadError(formatError(err));
@@ -120,15 +150,41 @@ export default function Certificates() {
     fetchData();
   };
 
+  const accountOptions = useMemo(() => {
+    const names = new Set<string>();
+    for (const c of data) {
+      for (const name of getInvolvedAccounts(c)) {
+        names.add(name);
+      }
+    }
+    return Array.from(names)
+      .sort()
+      .map((name) => ({ value: name, label: name }));
+  }, [data]);
+
+  const mismatchCount = useMemo(() => data.filter(hasOwnershipMismatch).length, [data]);
+  const crossAccountCount = useMemo(() => data.filter(isCrossAccountMismatch).length, [data]);
+  const dnsProblemCount = useMemo(() => data.filter(isDNSProblem).length, [data]);
+
   const filtered = data.filter((c) => {
     if (statusFilter && c.status !== statusFilter) return false;
-    if (
-      search &&
-      !c.domain.includes(search) &&
-      !c.bucket.includes(search) &&
-      !c.accountName.includes(search)
-    )
-      return false;
+    if (accountFilter && !getInvolvedAccounts(c).includes(accountFilter)) return false;
+    if (!matchesOwnershipFilter(c, ownershipFilter)) return false;
+    if (search) {
+      const q = search.toLowerCase();
+      const haystack = [
+        c.domain,
+        c.bucket,
+        c.dnsZone,
+        c.accountName,
+        c.ossAccountName,
+        c.cdnAccountName,
+        c.dnsAccountName,
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
     return true;
   });
 
@@ -160,9 +216,15 @@ export default function Certificates() {
     {
       title: "Bucket",
       dataIndex: "bucket",
-      width: 190,
+      width: 170,
       ellipsis: true,
       render: (v: string) => v || <span style={{ color: "#999" }}>-</span>,
+    },
+    {
+      title: "账号归属",
+      key: "ownership",
+      width: 240,
+      render: (_: unknown, record: CertificateItem) => <OwnershipCell record={record} />,
     },
     {
       title: "部署",
@@ -268,11 +330,32 @@ export default function Certificates() {
             allowClear
             value={statusFilter}
             onChange={setStatusFilter}
-            style={{ width: 100 }}
+            style={{ width: 96 }}
             options={[
               { value: "active", label: "正常" },
               { value: "pending", label: "待处理" },
               { value: "error", label: "异常" },
+            ]}
+          />
+          <Select
+            placeholder="云账号"
+            allowClear
+            value={accountFilter}
+            onChange={setAccountFilter}
+            style={{ width: 140 }}
+            options={accountOptions}
+          />
+          <Select
+            placeholder="归属"
+            allowClear
+            value={ownershipFilter}
+            onChange={(v) => setOwnershipFilter((v as OwnershipFilter | undefined) ?? null)}
+            style={{ width: 130 }}
+            options={[
+              { value: "aligned", label: "归属一致" },
+              { value: "mismatch", label: "存在错配" },
+              { value: "cross_account", label: "跨账号混配" },
+              { value: "dns_unmanaged", label: "DNS 异常/未接入" },
             ]}
           />
           <Select
@@ -313,6 +396,25 @@ export default function Certificates() {
           style={{ marginBottom: 16 }}
         />
       )}
+      {!loadError && mismatchCount > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title={`检测到 ${mismatchCount} 个域名存在账号归属错配（跨账号混配 ${crossAccountCount} 个，DNS 异常/未接入 ${dnsProblemCount} 个）`}
+          action={
+            ownershipFilter !== "mismatch" ? (
+              <Button size="small" onClick={() => setOwnershipFilter("mismatch")}>
+                只看错配
+              </Button>
+            ) : (
+              <Button size="small" onClick={() => setOwnershipFilter(null)}>
+                显示全部
+              </Button>
+            )
+          }
+        />
+      )}
       <Table<CertificateItem>
         rowKey="id"
         columns={columns}
@@ -321,7 +423,7 @@ export default function Certificates() {
         pagination={{ pageSize: 20, showTotal: (t) => `共 ${t} 条` }}
         size="middle"
         rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
-        scroll={{ x: 1040 }}
+        scroll={{ x: 1260 }}
       />
     </Card>
   );

@@ -81,13 +81,17 @@ func RefreshAccounts(ctx context.Context, logger *zap.Logger, accounts []*ent.Cl
 }
 
 func refreshAccountsWith(ctx context.Context, logger *zap.Logger, accounts []*ent.CloudAccount, force bool, minObservedAt time.Time) (discovery.Result, error) {
-	encoded, err := json.Marshal(accounts)
+	resolvers := database.DNSResolvers(ctx)
+	encoded, err := json.Marshal(struct {
+		Accounts  []*ent.CloudAccount
+		Resolvers []string
+	}{Accounts: accounts, Resolvers: resolvers})
 	if err != nil {
 		return discovery.Result{}, fmt.Errorf("identify cloud accounts: %w", err)
 	}
 	key := sha256.Sum256(encoded)
 	return observations.refreshAt(ctx, key, force, minObservedAt, func() (discovery.Result, error) {
-		result := discovery.Run(ctx, logger, accounts)
+		result := discovery.Run(ctx, logger, accounts, resolvers)
 		if err := ctx.Err(); err != nil {
 			return discovery.Result{}, err
 		}

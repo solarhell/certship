@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 import { App, Card, Col, Row, Statistic, Table, Tag, Typography, Alert } from "antd";
 import {
   SafetyCertificateOutlined,
@@ -7,18 +8,20 @@ import {
   ExclamationCircleOutlined,
   CloudOutlined,
   DatabaseOutlined,
+  WarningOutlined,
 } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import { createClient } from "@connectrpc/connect";
-import { create } from "@bufbuild/protobuf";
 import {
   CertificateService,
-  ListCertificatesRequestSchema,
   type CertificateItem,
 } from "@buf/certship_api.bufbuild_es/certship/v1/certificate_pb";
 import { transport } from "@/api/transport";
+import OwnershipCell from "@/components/OwnershipCell";
+import { fetchAllCertificates } from "@/utils/certificates";
 import { formatError } from "@/utils/error";
+import { hasOwnershipMismatch } from "@/utils/ownership";
 
 const statusMap = {
   active: { color: "success" as const, text: "正常" },
@@ -28,15 +31,15 @@ const statusMap = {
 
 export default function Dashboard() {
   const { message } = App.useApp();
+  const navigate = useNavigate();
   const [certs, setCerts] = useState<CertificateItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     const client = createClient(CertificateService, transport);
-    client
-      .listCertificates(create(ListCertificatesRequestSchema, { limit: BigInt(100) }))
-      .then((res) => setCerts([...res.certificates]))
+    fetchAllCertificates(client)
+      .then((items) => setCerts(items))
       .catch((err) => {
         setCerts([]);
         setLoadError(formatError(err));
@@ -52,6 +55,8 @@ export default function Dashboard() {
   const error = live.filter((c) => c.status === "error").length;
   const cdnCount = live.filter((c) => c.deployTarget === "cdn").length;
   const ossCount = live.filter((c) => c.deployTarget !== "cdn").length;
+  const mismatched = live.filter(hasOwnershipMismatch);
+  const mismatchCount = mismatched.length;
 
   const expiringSoon = live
     .filter((c) => c.managed && c.status === "active" && c.expiresAt)
@@ -69,7 +74,11 @@ export default function Dashboard() {
       ),
     },
     { title: "Bucket", dataIndex: "bucket" },
-    { title: "云账号", dataIndex: "accountName" },
+    {
+      title: "账号归属",
+      key: "ownership",
+      render: (_: unknown, record: CertificateItem) => <OwnershipCell record={record} compact />,
+    },
     {
       title: "过期时间",
       dataIndex: "expiresAt",
@@ -159,7 +168,68 @@ export default function Dashboard() {
             />
           </Card>
         </Col>
+        <Col xs={12} sm={6}>
+          <Card
+            hoverable
+            onClick={() => navigate("/certificates?ownership=mismatch")}
+            style={{ cursor: "pointer" }}
+          >
+            <Statistic
+              title="归属错配"
+              value={mismatchCount}
+              prefix={<WarningOutlined />}
+              valueStyle={{ color: mismatchCount > 0 ? "#fa8c16" : "#52c41a" }}
+            />
+          </Card>
+        </Col>
       </Row>
+      {mismatchCount > 0 && (
+        <Card
+          style={{ marginTop: 16 }}
+          title={<Typography.Text strong>账号归属错配（{mismatchCount}）</Typography.Text>}
+          extra={<a onClick={() => navigate("/certificates?ownership=mismatch")}>在证书列表查看</a>}
+          loading={loading}
+        >
+          <Table<CertificateItem>
+            rowKey="id"
+            dataSource={mismatched}
+            columns={[
+              { title: "域名", dataIndex: "domain", width: 240, ellipsis: true },
+              {
+                title: "部署",
+                dataIndex: "deployTarget",
+                width: 80,
+                render: (v: string) => (
+                  <Tag color={v === "cdn" ? "orange" : "blue"}>{v === "cdn" ? "CDN" : "OSS"}</Tag>
+                ),
+              },
+              {
+                title: "Bucket",
+                dataIndex: "bucket",
+                width: 170,
+                ellipsis: true,
+                render: (v: string) => v || "-",
+              },
+              {
+                title: "账号归属",
+                key: "ownership",
+                render: (_: unknown, record: CertificateItem) => <OwnershipCell record={record} />,
+              },
+              {
+                title: "状态",
+                dataIndex: "status",
+                width: 80,
+                render: (s: string) => {
+                  const m = statusMap[s as keyof typeof statusMap];
+                  return m ? <Tag color={m.color}>{m.text}</Tag> : s;
+                },
+              },
+            ]}
+            pagination={{ pageSize: 10, hideOnSinglePage: true }}
+            size="small"
+          />
+        </Card>
+      )}
       <Card
         style={{ marginTop: 16 }}
         title={<Typography.Text strong>即将过期证书（30 天内）</Typography.Text>}

@@ -88,7 +88,29 @@ func currentCertificates(snapshot discovery.Result, states map[string]*ent.Domai
 	items := make([]*certshipv1.CertificateItem, 0, len(infos))
 	for _, info := range infos {
 		state := states[info.Domain]
-		item := &certshipv1.CertificateItem{Id: state.ID, Domain: info.Domain, Bucket: info.Bucket, Region: info.Region, AccountName: info.Account.Name, DeployTarget: string(info.DeployTarget()), Origin: string(info.Origin), Managed: state.Managed, RetryCount: uint32(state.RetryCount), ErrorKind: string(state.ErrorKind), ErrorMessage: state.ErrorMessage, BlockedReason: state.BlockedReason, NextRetryAt: formatTime(state.NextRetryAt), Status: "pending"}
+		item := &certshipv1.CertificateItem{
+			Id:              state.ID,
+			Domain:          info.Domain,
+			Bucket:          info.Bucket,
+			Region:          info.Region,
+			AccountName:     accountName(info.Account),
+			DeployTarget:    string(info.DeployTarget()),
+			Origin:          string(info.Origin),
+			Managed:         state.Managed,
+			RetryCount:      uint32(state.RetryCount),
+			ErrorKind:       string(state.ErrorKind),
+			ErrorMessage:    state.ErrorMessage,
+			BlockedReason:   state.BlockedReason,
+			NextRetryAt:     formatTime(state.NextRetryAt),
+			Status:          "pending",
+			OssAccountName:  accountName(info.OSSAccount),
+			CdnAccountName:  accountName(info.CDNAccount),
+			DnsAccountName:  accountName(info.DNSAccount),
+			DnsZone:         info.DNSZone,
+			DnsStatus:       string(info.DNSStatus),
+			DnsNameservers:  append([]string(nil), info.DNSNameservers...),
+			OwnershipIssues: issueStrings(info.OwnershipIssues),
+		}
 		if cert := info.CloudCert(); cert != nil {
 			item.IssuedAt = cert.ValidStartDate.UTC().Format(time.RFC3339)
 			item.ExpiresAt = cert.ValidEndDate.UTC().Format(time.RFC3339)
@@ -100,6 +122,24 @@ func currentCertificates(snapshot discovery.Result, states map[string]*ent.Domai
 		items = append(items, item)
 	}
 	return items
+}
+
+func accountName(acc *ent.CloudAccount) string {
+	if acc == nil {
+		return ""
+	}
+	return acc.Name
+}
+
+func issueStrings(issues []discovery.OwnershipIssue) []string {
+	if len(issues) == 0 {
+		return nil
+	}
+	out := make([]string, len(issues))
+	for i, issue := range issues {
+		out[i] = string(issue)
+	}
+	return out
 }
 
 // SetCertificateManaged 暂停或恢复 certship 对该域名的托管。

@@ -94,9 +94,26 @@ type CertificateItem struct {
 	RetryCount  uint32 `protobuf:"varint,16,opt,name=retry_count,json=retryCount,proto3" json:"retry_count,omitempty"`
 	NextRetryAt string `protobuf:"bytes,17,opt,name=next_retry_at,json=nextRetryAt,proto3" json:"next_retry_at,omitempty"`
 	// none / transient / permanent / rate_limited
-	ErrorKind     string `protobuf:"bytes,18,opt,name=error_kind,json=errorKind,proto3" json:"error_kind,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ErrorKind string `protobuf:"bytes,18,opt,name=error_kind,json=errorKind,proto3" json:"error_kind,omitempty"`
+	// ---- 多云账号归属与错配诊断 ----
+	// OSS 所在云账号名称（有 OSS 绑定或 CDN 源站 bucket 归属已接入账号时非空）
+	OssAccountName string `protobuf:"bytes,19,opt,name=oss_account_name,json=ossAccountName,proto3" json:"oss_account_name,omitempty"`
+	// CDN 所在云账号名称（部署目标为 CDN 时非空）
+	CdnAccountName string `protobuf:"bytes,20,opt,name=cdn_account_name,json=cdnAccountName,proto3" json:"cdn_account_name,omitempty"`
+	// DNS 托管云账号名称（仅当 dns_status == "managed" 时非空）
+	DnsAccountName string `protobuf:"bytes,21,opt,name=dns_account_name,json=dnsAccountName,proto3" json:"dns_account_name,omitempty"`
+	// 权威 DNS zone（如 "enjoysee.com"，不含末尾点）
+	DnsZone string `protobuf:"bytes,22,opt,name=dns_zone,json=dnsZone,proto3" json:"dns_zone,omitempty"`
+	// DNS 归属状态：managed / external_dns / unmanaged_account / ambiguous / unknown
+	DnsStatus string `protobuf:"bytes,23,opt,name=dns_status,json=dnsStatus,proto3" json:"dns_status,omitempty"`
+	// 权威 NS 主机列表（小写、去末尾点、排序，便于诊断外部 DNS）
+	DnsNameservers []string `protobuf:"bytes,24,rep,name=dns_nameservers,json=dnsNameservers,proto3" json:"dns_nameservers,omitempty"`
+	// 结构化账号/配置错配问题列表（空表示各平面归属完全一致）：
+	// cross_account_dns / cross_account_cdn_oss / dns_external /
+	// dns_account_missing / dns_ambiguous / dns_unknown / oss_account_missing
+	OwnershipIssues []string `protobuf:"bytes,25,rep,name=ownership_issues,json=ownershipIssues,proto3" json:"ownership_issues,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *CertificateItem) Reset() {
@@ -239,6 +256,55 @@ func (x *CertificateItem) GetErrorKind() string {
 		return x.ErrorKind
 	}
 	return ""
+}
+
+func (x *CertificateItem) GetOssAccountName() string {
+	if x != nil {
+		return x.OssAccountName
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetCdnAccountName() string {
+	if x != nil {
+		return x.CdnAccountName
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetDnsAccountName() string {
+	if x != nil {
+		return x.DnsAccountName
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetDnsZone() string {
+	if x != nil {
+		return x.DnsZone
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetDnsStatus() string {
+	if x != nil {
+		return x.DnsStatus
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetDnsNameservers() []string {
+	if x != nil {
+		return x.DnsNameservers
+	}
+	return nil
+}
+
+func (x *CertificateItem) GetOwnershipIssues() []string {
+	if x != nil {
+		return x.OwnershipIssues
+	}
+	return nil
 }
 
 type SetCertificateManagedRequest struct {
@@ -405,7 +471,7 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\x17ListCertificatesRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x04R\x05limit\x12\x1b\n" +
 	"\x06cursor\x18\x02 \x01(\tH\x00R\x06cursor\x88\x01\x01B\t\n" +
-	"\a_cursor\"\x8b\x04\n" +
+	"\a_cursor\"\x97\x06\n" +
 	"\x0fCertificateItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06domain\x18\x02 \x01(\tR\x06domain\x12\x16\n" +
@@ -426,7 +492,15 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"retryCount\x12\"\n" +
 	"\rnext_retry_at\x18\x11 \x01(\tR\vnextRetryAt\x12\x1d\n" +
 	"\n" +
-	"error_kind\x18\x12 \x01(\tR\terrorKindJ\x04\b\f\x10\rJ\x04\b\x0e\x10\x0fR\bpresenceR\flast_seen_at\"H\n" +
+	"error_kind\x18\x12 \x01(\tR\terrorKind\x12(\n" +
+	"\x10oss_account_name\x18\x13 \x01(\tR\x0eossAccountName\x12(\n" +
+	"\x10cdn_account_name\x18\x14 \x01(\tR\x0ecdnAccountName\x12(\n" +
+	"\x10dns_account_name\x18\x15 \x01(\tR\x0ednsAccountName\x12\x19\n" +
+	"\bdns_zone\x18\x16 \x01(\tR\adnsZone\x12\x1d\n" +
+	"\n" +
+	"dns_status\x18\x17 \x01(\tR\tdnsStatus\x12'\n" +
+	"\x0fdns_nameservers\x18\x18 \x03(\tR\x0ednsNameservers\x12)\n" +
+	"\x10ownership_issues\x18\x19 \x03(\tR\x0fownershipIssuesJ\x04\b\f\x10\rJ\x04\b\x0e\x10\x0fR\bpresenceR\flast_seen_at\"H\n" +
 	"\x1cSetCertificateManagedRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\amanaged\x18\x02 \x01(\bR\amanaged\"\x1f\n" +

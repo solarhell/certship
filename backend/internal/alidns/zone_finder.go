@@ -4,6 +4,7 @@ package alidns
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -23,6 +24,13 @@ var aliyunNSSuffixes = []string{".hichina.com.", ".alidns.com."}
 
 // dnsQueryTimeout 单次 DNS 查询的超时
 const dnsQueryTimeout = 10 * time.Second
+
+// ZoneInfo 描述一个域名所在权威 zone 的公开 DNS 归属线索。
+type ZoneInfo struct {
+	Zone        string
+	AliyunNS    bool
+	Nameservers []string
+}
 
 // FindAccountForDomain 在 accounts 里找到一个 AliDNS 真正托管 domain 所在 zone 的账号。
 //
@@ -82,6 +90,12 @@ func FindAccountForDomain(
 // 单独导出是因为"这个域名被判到了哪个 zone"是排查签发失败时最先要问的问题,
 // 而它只依赖 DNS,不需要任何云账号。
 func InspectZone(ctx context.Context, domain string, resolvers []string) (zone string, aliyunNS bool, err error) {
+	info, err := InspectZoneDetails(ctx, domain, resolvers)
+	return info.Zone, info.AliyunNS, err
+}
+
+// InspectZoneDetails 找出 domain 所属权威 zone、规范化后的权威 NS 列表以及是否由阿里云托管 DNS。
+func InspectZoneDetails(ctx context.Context, domain string, resolvers []string) (ZoneInfo, error) {
 	fqdn := dns.Fqdn(domain)
 
 	opts := dns01.NewOptions()
@@ -91,38 +105,95 @@ func InspectZone(ctx context.Context, domain string, resolvers []string) (zone s
 	client := dns01.NewClient(opts)
 	authZone, err := client.FindZoneByFqdn(ctx, fqdn)
 	if err != nil {
-		return "", false, err
+		return ZoneInfo{}, err
 	}
 
-	zone = dns01.UnFqdn(authZone)
-	aliyunNS, err = isAliyunNS(ctx, zone, resolvers)
-	return zone, aliyunNS, err
-}
-
-// isAliyunNS 查 zone 的 NS 记录,判断是否指向阿里云 DNS。
-//
-// 用指定的 resolver 直接发查询,而不是 net.LookupNS——后者走系统解析器,
-// 会和 zone 探测用的解析器不一致,两处结论对不上时排查起来非常费劲。
-func isAliyunNS(ctx context.Context, zone string, resolvers []string) (bool, error) {
+	zone := strings.ToLower(dns01.UnFqdn(authZone))
 	nss, err := lookupNS(ctx, zone, resolvers)
 	if err != nil {
-		return false, err
+		return ZoneInfo{Zone: zone}, err
 	}
 	if len(nss) == 0 {
-		return false, fmt.Errorf("zone %s 没有查到 NS 记录", zone)
+		return ZoneInfo{Zone: zone}, fmt.Errorf("zone %s 没有查到 NS 记录", zone)
 	}
-	for _, host := range nss {
-		host = strings.ToLower(host)
-		if !strings.HasSuffix(host, ".") {
-			host += "."
+
+	normalized := normalizeNameservers(nss)
+	return ZoneInfo{
+		Zone:        zone,
+		AliyunNS:    hasAliyunNS(normalized),
+		Nameservers: normalized,
+	}, nil
+}
+
+// ListZones 列举指定阿里云账号下 AliDNS 托管的全部顶级 zone（小写、不含末尾点）。
+func ListZones(ctx context.Context, accessKeyID, accessKeySecret string) ([]string, error) {
+	client, err := newClient(accessKeyID, accessKeySecret)
+	if err != nil {
+		return nil, err
+	}
+
+	const pageSize int64 = 100
+	var zones []string
+	for page := int64(1); ; page++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
+		req := new(alidnssdk.DescribeDomainsRequest).
+			SetPageNumber(page).
+			SetPageSize(pageSize)
+		resp, err := alidnssdk.DescribeDomainsWithContext(ctx, client, req, &dara.RuntimeOptions{})
+		if err != nil {
+			return nil, fmt.Errorf("describe domains page %d: %w", page, err)
+		}
+		var pageZones []string
+		if resp.Body != nil && resp.Body.Domains != nil {
+			for _, item := range resp.Body.Domains.Domain {
+				if item == nil || item.DomainName == nil {
+					continue
+				}
+				name := strings.ToLower(dns01.UnFqdn(strings.TrimSpace(*item.DomainName)))
+				if name != "" {
+					pageZones = append(pageZones, name)
+				}
+			}
+		}
+		zones = append(zones, pageZones...)
+
+		var total int64
+		if resp.Body != nil && resp.Body.TotalCount != nil {
+			total = *resp.Body.TotalCount
+		}
+		if len(pageZones) == 0 || int64(len(zones)) >= total || int64(len(pageZones)) < pageSize {
+			break
+		}
+	}
+
+	slices.Sort(zones)
+	return slices.Compact(zones), nil
+}
+
+func normalizeNameservers(hosts []string) []string {
+	out := make([]string, 0, len(hosts))
+	for _, host := range hosts {
+		h := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(host), "."))
+		if h != "" {
+			out = append(out, h)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+func hasAliyunNS(hosts []string) bool {
+	for _, host := range hosts {
+		fqdn := host + "."
 		for _, suffix := range aliyunNSSuffixes {
-			if strings.HasSuffix(host, suffix) {
-				return true, nil
+			if strings.HasSuffix(fqdn, suffix) {
+				return true
 			}
 		}
 	}
-	return false, nil
+	return false
 }
 
 // lookupNS 依次向 resolvers 查询 zone 的 NS 记录,返回第一个成功的结果

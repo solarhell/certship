@@ -40,6 +40,24 @@ message CertificateItem {
   string next_retry_at = 17;
   // none / transient / permanent / rate_limited
   string error_kind = 18;
+
+  // ---- 多云账号归属与错配诊断 ----
+  // OSS 所在云账号名称（有 OSS 绑定或 CDN 源站 bucket 归属已接入账号时非空）
+  string oss_account_name = 19;
+  // CDN 所在云账号名称（部署目标为 CDN 时非空）
+  string cdn_account_name = 20;
+  // DNS 托管云账号名称（仅当 dns_status == "managed" 时非空）
+  string dns_account_name = 21;
+  // 权威 DNS zone（如 "enjoysee.com"，不含末尾点）
+  string dns_zone = 22;
+  // DNS 归属状态：managed / external_dns / unmanaged_account / ambiguous / unknown
+  string dns_status = 23;
+  // 权威 NS 主机列表（小写、去末尾点、排序，便于诊断外部 DNS）
+  repeated string dns_nameservers = 24;
+  // 结构化账号/配置错配问题列表（空表示各平面归属完全一致）：
+  // cross_account_dns / cross_account_cdn_oss / dns_external /
+  // dns_account_missing / dns_ambiguous / dns_unknown / oss_account_missing
+  repeated string ownership_issues = 25;
 }
 
 message SetCertificateManagedRequest {
