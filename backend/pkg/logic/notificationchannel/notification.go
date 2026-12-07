@@ -73,7 +73,9 @@ func (s *Server) UpdateNotificationChannel(ctx context.Context, req *certshipv1.
 	if req.WebhookUrl != "" {
 		updater = updater.SetWebhookURL(req.WebhookUrl)
 	}
-	updater = updater.SetEnabled(req.Enabled)
+	if req.Enabled != nil {
+		updater = updater.SetEnabled(*req.Enabled)
+	}
 
 	if err := updater.Exec(ctx); err != nil {
 		if ent.IsNotFound(err) {

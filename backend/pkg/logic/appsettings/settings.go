@@ -47,6 +47,9 @@ func (s *Server) UpdateAppSettings(ctx context.Context, req *certshipv1.UpdateAp
 		}
 		updater = updater.SetScanInterval(req.ScanInterval)
 	}
+	if req.RenewBeforeDays < 0 || req.RenewBeforeDays > 60 {
+		return nil, connect.Errorf(connect.CodeInvalidArgument, "renew_before_days 必须在 1 到 60 之间")
+	}
 	if req.RenewBeforeDays > 0 {
 		updater = updater.SetRenewBeforeDays(int(req.RenewBeforeDays))
 	}

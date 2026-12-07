@@ -77,6 +77,7 @@ func TestFilterCertificates(t *testing.T) {
 		{
 			Id:              "1",
 			Domain:          "enjoysee.com",
+			Status:          "active",
 			AccountName:     "阿里云 葛泽华",
 			CdnAccountName:  "阿里云 葛泽华",
 			DnsAccountName:  "阿里云 卧龙科技",
@@ -88,6 +89,7 @@ func TestFilterCertificates(t *testing.T) {
 		{
 			Id:             "2",
 			Domain:         "wolo.work",
+			Status:         "active",
 			AccountName:    "阿里云 卧龙科技",
 			OssAccountName: "阿里云 卧龙科技",
 			DnsAccountName: "阿里云 卧龙科技",
@@ -95,10 +97,20 @@ func TestFilterCertificates(t *testing.T) {
 			Managed:        false,
 			ExpiresAt:      now.Add(60 * 24 * time.Hour).Format(time.RFC3339),
 		},
+		{
+			Id:              "3",
+			Domain:          "sightup.cn",
+			Status:          "pending",
+			AccountName:     "阿里云 葛泽华",
+			OssAccountName:  "阿里云 葛泽华",
+			Managed:         true,
+			BlockedReason:   "zone sightup.cn 不在已添加云账号下",
+			OwnershipIssues: []string{"dns_account_missing"},
+		},
 	}
 
 	issuesOnly := true
-	if got := filterCertificates(items, &certshipv1.ListCertificatesRequest{IssuesOnly: &issuesOnly}, now); len(got) != 1 || got[0].Domain != "enjoysee.com" {
+	if got := filterCertificates(items, &certshipv1.ListCertificatesRequest{IssuesOnly: &issuesOnly}, now); len(got) != 2 {
 		t.Fatalf("IssuesOnly failed: %+v", got)
 	}
 
@@ -109,12 +121,27 @@ func TestFilterCertificates(t *testing.T) {
 
 	days := int32(14)
 	if got := filterCertificates(items, &certshipv1.ListCertificatesRequest{ExpiringWithinDays: &days}, now); len(got) != 1 || got[0].Domain != "enjoysee.com" {
-		t.Fatalf("ExpiringWithinDays failed: %+v", got)
+		t.Fatalf("ExpiringWithinDays should exclude unissued domains, got %+v", got)
 	}
 
 	managedFalse := false
 	if got := filterCertificates(items, &certshipv1.ListCertificatesRequest{Managed: &managedFalse}, now); len(got) != 1 || got[0].Domain != "wolo.work" {
 		t.Fatalf("Managed filter failed: %+v", got)
+	}
+
+	statusPending := "pending"
+	if got := filterCertificates(items, &certshipv1.ListCertificatesRequest{Status: &statusPending}, now); len(got) != 1 || got[0].Domain != "sightup.cn" {
+		t.Fatalf("Status filter failed: %+v", got)
+	}
+
+	blockedOnly := true
+	if got := filterCertificates(items, &certshipv1.ListCertificatesRequest{BlockedOnly: &blockedOnly}, now); len(got) != 1 || got[0].Domain != "sightup.cn" {
+		t.Fatalf("BlockedOnly filter failed: %+v", got)
+	}
+
+	unissuedOnly := true
+	if got := filterCertificates(items, &certshipv1.ListCertificatesRequest{UnissuedOnly: &unissuedOnly}, now); len(got) != 1 || got[0].Domain != "sightup.cn" {
+		t.Fatalf("UnissuedOnly filter failed: %+v", got)
 	}
 }
 

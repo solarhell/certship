@@ -79,7 +79,9 @@ func (s *Server) UpdateCloudAccount(ctx context.Context, req *certshipv1.UpdateC
 	if req.AccessKeySecret != "" {
 		updater = updater.SetAccessKeySecret(req.AccessKeySecret)
 	}
-	updater = updater.SetEnabled(req.Enabled)
+	if req.Enabled != nil {
+		updater = updater.SetEnabled(*req.Enabled)
+	}
 
 	if err := updater.Exec(ctx); err != nil {
 		if ent.IsNotFound(err) {

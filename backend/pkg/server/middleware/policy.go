@@ -144,8 +144,8 @@ var policies = []ProcedurePolicy{
 		Access:             AccessRead,
 		IsWrite:            false,
 		Summary:            "按条件筛选并分页列出证书与多云账号归属状态",
-		Description:        "支持按 accountName、query、issuesOnly、ownershipIssues、expiringWithinDays、managed 筛选，返回 observedAt/fromCache/coverageComplete。",
-		ExampleRequestJSON: `{"limit":50,"issuesOnly":true}`,
+		Description:        "支持按 accountName、query、status（active/pending/error）、blockedOnly、unissuedOnly、issuesOnly、ownershipIssues、expiringWithinDays（仅统计已签发证书）、managed 筛选，返回 observedAt/fromCache/coverageComplete。",
+		ExampleRequestJSON: `{"limit":50,"blockedOnly":true}`,
 	},
 	{
 		Procedure:          certshipv1connect.CertificateServiceGetCertificateProcedure,

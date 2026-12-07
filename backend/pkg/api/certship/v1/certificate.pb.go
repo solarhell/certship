@@ -32,6 +32,9 @@ type ListCertificatesRequest struct {
 	ExpiringWithinDays *int32                 `protobuf:"varint,7,opt,name=expiring_within_days,json=expiringWithinDays,proto3,oneof" json:"expiring_within_days,omitempty"`
 	Managed            *bool                  `protobuf:"varint,8,opt,name=managed,proto3,oneof" json:"managed,omitempty"`
 	ForceRefresh       *bool                  `protobuf:"varint,9,opt,name=force_refresh,json=forceRefresh,proto3,oneof" json:"force_refresh,omitempty"`
+	Status             *string                `protobuf:"bytes,10,opt,name=status,proto3,oneof" json:"status,omitempty"`
+	BlockedOnly        *bool                  `protobuf:"varint,11,opt,name=blocked_only,json=blockedOnly,proto3,oneof" json:"blocked_only,omitempty"`
+	UnissuedOnly       *bool                  `protobuf:"varint,12,opt,name=unissued_only,json=unissuedOnly,proto3,oneof" json:"unissued_only,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -125,6 +128,27 @@ func (x *ListCertificatesRequest) GetManaged() bool {
 func (x *ListCertificatesRequest) GetForceRefresh() bool {
 	if x != nil && x.ForceRefresh != nil {
 		return *x.ForceRefresh
+	}
+	return false
+}
+
+func (x *ListCertificatesRequest) GetStatus() string {
+	if x != nil && x.Status != nil {
+		return *x.Status
+	}
+	return ""
+}
+
+func (x *ListCertificatesRequest) GetBlockedOnly() bool {
+	if x != nil && x.BlockedOnly != nil {
+		return *x.BlockedOnly
+	}
+	return false
+}
+
+func (x *ListCertificatesRequest) GetUnissuedOnly() bool {
+	if x != nil && x.UnissuedOnly != nil {
+		return *x.UnissuedOnly
 	}
 	return false
 }
@@ -1088,7 +1112,7 @@ var File_certship_v1_certificate_proto protoreflect.FileDescriptor
 
 const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\n" +
-	"\x1dcertship/v1/certificate.proto\x12\vcertship.v1\"\xcd\x03\n" +
+	"\x1dcertship/v1/certificate.proto\x12\vcertship.v1\"\xea\x04\n" +
 	"\x17ListCertificatesRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x04R\x05limit\x12\x1b\n" +
 	"\x06cursor\x18\x02 \x01(\tH\x00R\x06cursor\x88\x01\x01\x12&\n" +
@@ -1099,7 +1123,11 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\x10ownership_issues\x18\x06 \x03(\tR\x0fownershipIssues\x125\n" +
 	"\x14expiring_within_days\x18\a \x01(\x05H\x04R\x12expiringWithinDays\x88\x01\x01\x12\x1d\n" +
 	"\amanaged\x18\b \x01(\bH\x05R\amanaged\x88\x01\x01\x12(\n" +
-	"\rforce_refresh\x18\t \x01(\bH\x06R\fforceRefresh\x88\x01\x01B\t\n" +
+	"\rforce_refresh\x18\t \x01(\bH\x06R\fforceRefresh\x88\x01\x01\x12\x1b\n" +
+	"\x06status\x18\n" +
+	" \x01(\tH\aR\x06status\x88\x01\x01\x12&\n" +
+	"\fblocked_only\x18\v \x01(\bH\bR\vblockedOnly\x88\x01\x01\x12(\n" +
+	"\runissued_only\x18\f \x01(\bH\tR\funissuedOnly\x88\x01\x01B\t\n" +
 	"\a_cursorB\x0f\n" +
 	"\r_account_nameB\b\n" +
 	"\x06_queryB\x0e\n" +
@@ -1107,7 +1135,10 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\x15_expiring_within_daysB\n" +
 	"\n" +
 	"\b_managedB\x10\n" +
-	"\x0e_force_refresh\"\xdd\x06\n" +
+	"\x0e_force_refreshB\t\n" +
+	"\a_statusB\x0f\n" +
+	"\r_blocked_onlyB\x10\n" +
+	"\x0e_unissued_only\"\xdd\x06\n" +
 	"\x0fCertificateItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06domain\x18\x02 \x01(\tR\x06domain\x12\x16\n" +

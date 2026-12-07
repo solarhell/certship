@@ -41,7 +41,7 @@ message UpdateNotificationChannelRequest {
   string id = 1;
   string name = 2;
   string webhook_url = 3;
-  bool enabled = 4;
+  optional bool enabled = 4;
 }
 
 message UpdateNotificationChannelResponse {}

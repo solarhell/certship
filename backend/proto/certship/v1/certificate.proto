@@ -23,6 +23,9 @@ message ListCertificatesRequest {
   optional int32 expiring_within_days = 7;
   optional bool managed = 8;
   optional bool force_refresh = 9;
+  optional string status = 10;
+  optional bool blocked_only = 11;
+  optional bool unissued_only = 12;
 }
 
 message CertificateItem {

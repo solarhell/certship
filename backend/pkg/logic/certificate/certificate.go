@@ -40,6 +40,14 @@ type Server struct {
 }
 
 func (s *Server) ListCertificates(ctx context.Context, req *certshipv1.ListCertificatesRequest) (*certshipv1.ListCertificatesResponse, error) {
+	if req.Status != nil && strings.TrimSpace(*req.Status) != "" {
+		switch strings.TrimSpace(*req.Status) {
+		case "active", "pending", "error":
+		default:
+			return nil, connect.Errorf(connect.CodeInvalidArgument, "status 无效，仅支持 active / pending / error")
+		}
+	}
+
 	obs, err := cloudstate.RefreshWithMeta(ctx, s.logger, req.GetForceRefresh())
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, err.Error()).WithCause(err)
@@ -526,7 +534,10 @@ func filterCertificates(items []*certshipv1.CertificateItem, req *certshipv1.Lis
 	}
 	accountFilter := strings.TrimSpace(req.GetAccountName())
 	queryFilter := strings.ToLower(strings.TrimSpace(req.GetQuery()))
+	statusFilter := strings.TrimSpace(req.GetStatus())
 	issuesOnly := req.GetIssuesOnly()
+	blockedOnly := req.GetBlockedOnly()
+	unissuedOnly := req.GetUnissuedOnly()
 	issueSet := make(map[string]struct{}, len(req.OwnershipIssues))
 	for _, iss := range req.OwnershipIssues {
 		if trimmed := strings.TrimSpace(iss); trimmed != "" {
@@ -541,7 +552,7 @@ func filterCertificates(items []*certshipv1.CertificateItem, req *certshipv1.Lis
 	hasManagedFilter := req.Managed != nil
 	wantManaged := req.GetManaged()
 
-	if accountFilter == "" && queryFilter == "" && !issuesOnly && len(issueSet) == 0 && !hasExpiryFilter && !hasManagedFilter {
+	if accountFilter == "" && queryFilter == "" && statusFilter == "" && !issuesOnly && !blockedOnly && !unissuedOnly && len(issueSet) == 0 && !hasExpiryFilter && !hasManagedFilter {
 		return items
 	}
 
@@ -550,7 +561,16 @@ func filterCertificates(items []*certshipv1.CertificateItem, req *certshipv1.Lis
 		if accountFilter != "" && !itemInvolvesAccount(item, accountFilter) {
 			continue
 		}
+		if statusFilter != "" && item.Status != statusFilter {
+			continue
+		}
 		if issuesOnly && len(item.OwnershipIssues) == 0 {
+			continue
+		}
+		if blockedOnly && item.BlockedReason == "" {
+			continue
+		}
+		if unissuedOnly && item.ExpiresAt != "" {
 			continue
 		}
 		if len(issueSet) > 0 && !itemHasAnyIssue(item, issueSet) {
@@ -588,7 +608,7 @@ func itemHasAnyIssue(item *certshipv1.CertificateItem, want map[string]struct{})
 
 func itemExpiresBefore(item *certshipv1.CertificateItem, cutoff time.Time) bool {
 	if item.ExpiresAt == "" {
-		return true
+		return false
 	}
 	t, err := time.Parse(time.RFC3339, item.ExpiresAt)
 	if err != nil {

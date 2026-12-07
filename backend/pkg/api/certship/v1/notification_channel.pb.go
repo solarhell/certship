@@ -302,7 +302,7 @@ type UpdateNotificationChannelRequest struct {
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	WebhookUrl    string                 `protobuf:"bytes,3,opt,name=webhook_url,json=webhookUrl,proto3" json:"webhook_url,omitempty"`
-	Enabled       bool                   `protobuf:"varint,4,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Enabled       *bool                  `protobuf:"varint,4,opt,name=enabled,proto3,oneof" json:"enabled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -359,8 +359,8 @@ func (x *UpdateNotificationChannelRequest) GetWebhookUrl() string {
 }
 
 func (x *UpdateNotificationChannelRequest) GetEnabled() bool {
-	if x != nil {
-		return x.Enabled
+	if x != nil && x.Enabled != nil {
+		return *x.Enabled
 	}
 	return false
 }
@@ -505,13 +505,15 @@ const file_certship_v1_notification_channel_proto_rawDesc = "" +
 	"webhookUrl\x12\x18\n" +
 	"\aenabled\x18\x04 \x01(\bR\aenabled\"3\n" +
 	"!CreateNotificationChannelResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\x81\x01\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x92\x01\n" +
 	" UpdateNotificationChannelRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1f\n" +
 	"\vwebhook_url\x18\x03 \x01(\tR\n" +
-	"webhookUrl\x12\x18\n" +
-	"\aenabled\x18\x04 \x01(\bR\aenabled\"#\n" +
+	"webhookUrl\x12\x1d\n" +
+	"\aenabled\x18\x04 \x01(\bH\x00R\aenabled\x88\x01\x01B\n" +
+	"\n" +
+	"\b_enabled\"#\n" +
 	"!UpdateNotificationChannelResponse\"2\n" +
 	" DeleteNotificationChannelRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"#\n" +
@@ -568,6 +570,7 @@ func file_certship_v1_notification_channel_proto_init() {
 	if File_certship_v1_notification_channel_proto != nil {
 		return
 	}
+	file_certship_v1_notification_channel_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -42,7 +42,7 @@ message UpdateCloudAccountRequest {
   string name = 2;
   string access_key_id = 3;
   string access_key_secret = 4;
-  bool enabled = 5;
+  optional bool enabled = 5;
 }
 
 message UpdateCloudAccountResponse {}

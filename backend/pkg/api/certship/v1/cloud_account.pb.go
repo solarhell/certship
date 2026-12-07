@@ -295,7 +295,7 @@ type UpdateCloudAccountRequest struct {
 	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	AccessKeyId     string                 `protobuf:"bytes,3,opt,name=access_key_id,json=accessKeyId,proto3" json:"access_key_id,omitempty"`
 	AccessKeySecret string                 `protobuf:"bytes,4,opt,name=access_key_secret,json=accessKeySecret,proto3" json:"access_key_secret,omitempty"`
-	Enabled         bool                   `protobuf:"varint,5,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Enabled         *bool                  `protobuf:"varint,5,opt,name=enabled,proto3,oneof" json:"enabled,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -359,8 +359,8 @@ func (x *UpdateCloudAccountRequest) GetAccessKeySecret() string {
 }
 
 func (x *UpdateCloudAccountRequest) GetEnabled() bool {
-	if x != nil {
-		return x.Enabled
+	if x != nil && x.Enabled != nil {
+		return *x.Enabled
 	}
 	return false
 }
@@ -590,13 +590,15 @@ const file_certship_v1_cloud_account_proto_rawDesc = "" +
 	"\x11access_key_secret\x18\x03 \x01(\tR\x0faccessKeySecret\x12\x18\n" +
 	"\aenabled\x18\x04 \x01(\bR\aenabled\",\n" +
 	"\x1aCreateCloudAccountResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xa9\x01\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xba\x01\n" +
 	"\x19UpdateCloudAccountRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
 	"\raccess_key_id\x18\x03 \x01(\tR\vaccessKeyId\x12*\n" +
-	"\x11access_key_secret\x18\x04 \x01(\tR\x0faccessKeySecret\x12\x18\n" +
-	"\aenabled\x18\x05 \x01(\bR\aenabled\"\x1c\n" +
+	"\x11access_key_secret\x18\x04 \x01(\tR\x0faccessKeySecret\x12\x1d\n" +
+	"\aenabled\x18\x05 \x01(\bH\x00R\aenabled\x88\x01\x01B\n" +
+	"\n" +
+	"\b_enabled\"\x1c\n" +
 	"\x1aUpdateCloudAccountResponse\"+\n" +
 	"\x19DeleteCloudAccountRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x1c\n" +
@@ -662,6 +664,7 @@ func file_certship_v1_cloud_account_proto_init() {
 	if File_certship_v1_cloud_account_proto != nil {
 		return
 	}
+	file_certship_v1_cloud_account_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
