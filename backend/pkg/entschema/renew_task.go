@@ -49,6 +49,16 @@ func (RenewTask) Fields() []ent.Field {
 			Optional().
 			Comment("失败原因"),
 
+		field.String("error_code").
+			Optional().
+			Default("").
+			Comment("结构化失败错误码"),
+
+		field.String("failed_account").
+			Optional().
+			Default("").
+			Comment("失败关联的云账号名称"),
+
 		field.Time("started_at").Optional().Nillable().Comment("开始执行时间"),
 		field.Time("finished_at").Optional().Nillable().Comment("完成时间"),
 
@@ -60,5 +70,7 @@ func (RenewTask) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("status"),
 		index.Fields("created_at"),
+		index.Fields("domain", "created_at"),
+		index.Fields("status", "created_at"),
 	}
 }

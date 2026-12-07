@@ -6,12 +6,25 @@ option go_package = "github.com/solarhell/certship/pkg/api/certship/v1;certshipv
 
 service RenewTaskService {
   rpc ListRenewTasks(ListRenewTasksRequest) returns (ListRenewTasksResponse);
+  rpc GetRenewTask(GetRenewTaskRequest) returns (GetRenewTaskResponse);
   rpc CreateRenewTask(CreateRenewTaskRequest) returns (CreateRenewTaskResponse);
 }
 
 message ListRenewTasksRequest {
   uint64 limit = 1;
   optional string cursor = 2;
+  optional string domain = 3;
+  optional string status = 4;
+  optional string since = 5;
+  optional bool include_logs = 6;
+}
+
+message GetRenewTaskRequest {
+  string id = 1;
+}
+
+message GetRenewTaskResponse {
+  RenewTaskItem task = 1;
 }
 
 message RenewTaskItem {
@@ -24,6 +37,9 @@ message RenewTaskItem {
   string finished_at = 7;
   string created_at = 8;
   repeated TaskLogEntry log = 9;
+  string error_code = 10;
+  string failed_account = 11;
+  uint32 log_count = 12;
 }
 
 message TaskLogEntry {
@@ -40,8 +56,10 @@ message ListRenewTasksResponse {
 
 message CreateRenewTaskRequest {
   string domain = 1;
+  optional string reason = 2;
 }
 
 message CreateRenewTaskResponse {
   string id = 1;
+  bool reused = 2;
 }

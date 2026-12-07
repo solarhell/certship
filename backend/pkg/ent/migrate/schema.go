@@ -9,6 +9,106 @@ import (
 )
 
 var (
+	// TAPIAuditLogColumns holds the columns for the "t_api_audit_log" table.
+	TAPIAuditLogColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Unique: true, Comment: "主键 UUID"},
+		{Name: "actor_type", Type: field.TypeEnum, Comment: "调用方类型：api_key / user", Enums: []string{"api_key", "user"}},
+		{Name: "actor_id", Type: field.TypeString, Comment: "API Key ID 或 User ID"},
+		{Name: "actor_name", Type: field.TypeString, Comment: "调用方名称快照"},
+		{Name: "key_prefix", Type: field.TypeString, Nullable: true, Comment: "API Key 前缀快照", Default: ""},
+		{Name: "method", Type: field.TypeString, Comment: "RPC Procedure 或 HTTP 方法路径"},
+		{Name: "action", Type: field.TypeString, Comment: "业务动作名称"},
+		{Name: "is_write", Type: field.TypeBool, Comment: "是否为写操作", Default: false},
+		{Name: "resource", Type: field.TypeString, Nullable: true, Comment: "目标资源（域名/Key/账号/任务 ID）", Default: ""},
+		{Name: "request_summary", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "脱敏后的请求摘要 JSON", Default: ""},
+		{Name: "reason", Type: field.TypeString, Nullable: true, Comment: "调用原因（X-Audit-Reason 或请求 reason）", Default: ""},
+		{Name: "status_code", Type: field.TypeString, Comment: "结果状态码（ok / permission_denied / invalid_argument 等）"},
+		{Name: "error_message", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "错误摘要", Default: ""},
+		{Name: "duration_ms", Type: field.TypeInt64, Comment: "请求耗时（毫秒）", Default: 0},
+		{Name: "client_ip", Type: field.TypeString, Nullable: true, Comment: "来源 IP", Default: ""},
+		{Name: "user_agent", Type: field.TypeString, Nullable: true, Comment: "User-Agent", Default: ""},
+		{Name: "created_at", Type: field.TypeTime, Comment: "创建时间", Default: "CURRENT_TIMESTAMP"},
+	}
+	// TAPIAuditLogTable holds the schema information for the "t_api_audit_log" table.
+	TAPIAuditLogTable = &schema.Table{
+		Name:       "t_api_audit_log",
+		Columns:    TAPIAuditLogColumns,
+		PrimaryKey: []*schema.Column{TAPIAuditLogColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "apiauditlog_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{TAPIAuditLogColumns[16]},
+			},
+			{
+				Name:    "apiauditlog_actor_type_actor_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{TAPIAuditLogColumns[1], TAPIAuditLogColumns[2], TAPIAuditLogColumns[16]},
+			},
+			{
+				Name:    "apiauditlog_is_write",
+				Unique:  false,
+				Columns: []*schema.Column{TAPIAuditLogColumns[7]},
+			},
+			{
+				Name:    "apiauditlog_status_code",
+				Unique:  false,
+				Columns: []*schema.Column{TAPIAuditLogColumns[11]},
+			},
+			{
+				Name:    "apiauditlog_resource",
+				Unique:  false,
+				Columns: []*schema.Column{TAPIAuditLogColumns[8]},
+			},
+			{
+				Name:    "apiauditlog_action",
+				Unique:  false,
+				Columns: []*schema.Column{TAPIAuditLogColumns[6]},
+			},
+		},
+	}
+	// TAPIKeyColumns holds the columns for the "t_api_key" table.
+	TAPIKeyColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Unique: true, Comment: "主键 UUID"},
+		{Name: "name", Type: field.TypeString, Comment: "API Key 名称"},
+		{Name: "description", Type: field.TypeString, Nullable: true, Comment: "用途说明", Default: ""},
+		{Name: "key_prefix", Type: field.TypeString, Comment: "脱敏前缀，如 cs_xxxxxxxxx"},
+		{Name: "key_hash", Type: field.TypeString, Unique: true, Comment: "完整明文 Key 的 SHA-256 十六进制哈希"},
+		{Name: "scopes", Type: field.TypeJSON, Comment: "授权范围列表：read / renew / admin"},
+		{Name: "never_expires", Type: field.TypeBool, Comment: "是否永不过期", Default: false},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true, Comment: "UTC 过期时间"},
+		{Name: "status", Type: field.TypeEnum, Comment: "密钥状态：active / revoked", Enums: []string{"active", "revoked"}, Default: "active"},
+		{Name: "revoked_at", Type: field.TypeTime, Nullable: true, Comment: "撤销时间"},
+		{Name: "last_used_at", Type: field.TypeTime, Nullable: true, Comment: "最近使用时间"},
+		{Name: "last_used_ip", Type: field.TypeString, Nullable: true, Comment: "最近使用来源 IP", Default: ""},
+		{Name: "use_count", Type: field.TypeInt64, Comment: "累计调用次数", Default: 0},
+		{Name: "created_by", Type: field.TypeString, Comment: "创建者用户名"},
+		{Name: "created_at", Type: field.TypeTime, Comment: "创建时间", Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Comment: "更新时间", Default: "CURRENT_TIMESTAMP"},
+	}
+	// TAPIKeyTable holds the schema information for the "t_api_key" table.
+	TAPIKeyTable = &schema.Table{
+		Name:       "t_api_key",
+		Columns:    TAPIKeyColumns,
+		PrimaryKey: []*schema.Column{TAPIKeyColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "apikey_status",
+				Unique:  false,
+				Columns: []*schema.Column{TAPIKeyColumns[8]},
+			},
+			{
+				Name:    "apikey_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{TAPIKeyColumns[14]},
+			},
+			{
+				Name:    "apikey_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{TAPIKeyColumns[7]},
+			},
+		},
+	}
 	// TAppSettingsColumns holds the columns for the "t_app_settings" table.
 	TAppSettingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Unique: true, Comment: "固定为 default，单行配置"},
@@ -100,6 +200,8 @@ var (
 		{Name: "notified_state", Type: field.TypeString, Nullable: true, Comment: "上次已通知的状态(ok/failed/blocked),用于只在状态变化时告警"},
 		{Name: "last_notified_at", Type: field.TypeTime, Nullable: true, Comment: "上次发出告警的时间,用于持续失败时按递增间隔提醒"},
 		{Name: "error_message", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "最近一次错误信息"},
+		{Name: "error_code", Type: field.TypeString, Nullable: true, Comment: "最近一次结构化错误码", Default: ""},
+		{Name: "failed_account", Type: field.TypeString, Nullable: true, Comment: "最近一次失败关联的云账号名称", Default: ""},
 		{Name: "blocked_reason", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "无法自动续期的阻塞原因(如 DNS 不在阿里云/未添加对应账号),非空表示跳过续期", Default: ""},
 		{Name: "created_at", Type: field.TypeTime, Comment: "创建时间", Default: "CURRENT_TIMESTAMP"},
 		{Name: "updated_at", Type: field.TypeTime, Comment: "更新时间", Default: "CURRENT_TIMESTAMP"},
@@ -163,6 +265,8 @@ var (
 		{Name: "trigger", Type: field.TypeEnum, Comment: "触发方式：auto=自动，manual=手动", Enums: []string{"auto", "manual"}, Default: "auto"},
 		{Name: "log", Type: field.TypeJSON, Nullable: true, Comment: "执行日志"},
 		{Name: "error_message", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "失败原因"},
+		{Name: "error_code", Type: field.TypeString, Nullable: true, Comment: "结构化失败错误码", Default: ""},
+		{Name: "failed_account", Type: field.TypeString, Nullable: true, Comment: "失败关联的云账号名称", Default: ""},
 		{Name: "started_at", Type: field.TypeTime, Nullable: true, Comment: "开始执行时间"},
 		{Name: "finished_at", Type: field.TypeTime, Nullable: true, Comment: "完成时间"},
 		{Name: "created_at", Type: field.TypeTime, Comment: "创建时间", Default: "CURRENT_TIMESTAMP"},
@@ -181,7 +285,17 @@ var (
 			{
 				Name:    "renewtask_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{TRenewTaskColumns[8]},
+				Columns: []*schema.Column{TRenewTaskColumns[10]},
+			},
+			{
+				Name:    "renewtask_domain_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{TRenewTaskColumns[1], TRenewTaskColumns[10]},
+			},
+			{
+				Name:    "renewtask_status_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{TRenewTaskColumns[2], TRenewTaskColumns[10]},
 			},
 		},
 	}
@@ -209,6 +323,8 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		TAPIAuditLogTable,
+		TAPIKeyTable,
 		TAppSettingsTable,
 		TAuthTokenTable,
 		TCloudAccountTable,
@@ -220,6 +336,12 @@ var (
 )
 
 func init() {
+	TAPIAuditLogTable.Annotation = &entsql.Annotation{
+		Table: "t_api_audit_log",
+	}
+	TAPIKeyTable.Annotation = &entsql.Annotation{
+		Table: "t_api_key",
+	}
 	TAppSettingsTable.Annotation = &entsql.Annotation{
 		Table: "t_app_settings",
 	}

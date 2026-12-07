@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/solarhell/certship/internal/discovery"
+	certshipv1 "github.com/solarhell/certship/pkg/api/certship/v1"
 	"github.com/solarhell/certship/pkg/ent"
 )
 
@@ -67,5 +68,76 @@ func TestCurrentCertificatePaginationOrder(t *testing.T) {
 	}
 	if snapshot.Domains[0].Domain != "c" || snapshot.Domains[1].Domain != "b" {
 		t.Fatal("listing mutated shared cloud snapshot")
+	}
+}
+
+func TestFilterCertificates(t *testing.T) {
+	now := time.Date(2026, 12, 7, 6, 0, 0, 0, time.UTC)
+	items := []*certshipv1.CertificateItem{
+		{
+			Id:              "1",
+			Domain:          "enjoysee.com",
+			AccountName:     "阿里云 葛泽华",
+			CdnAccountName:  "阿里云 葛泽华",
+			DnsAccountName:  "阿里云 卧龙科技",
+			DnsZone:         "enjoysee.com",
+			Managed:         true,
+			ExpiresAt:       now.Add(10 * 24 * time.Hour).Format(time.RFC3339),
+			OwnershipIssues: []string{"cross_account_dns"},
+		},
+		{
+			Id:             "2",
+			Domain:         "wolo.work",
+			AccountName:    "阿里云 卧龙科技",
+			OssAccountName: "阿里云 卧龙科技",
+			DnsAccountName: "阿里云 卧龙科技",
+			DnsZone:        "wolo.work",
+			Managed:        false,
+			ExpiresAt:      now.Add(60 * 24 * time.Hour).Format(time.RFC3339),
+		},
+	}
+
+	issuesOnly := true
+	if got := filterCertificates(items, &certshipv1.ListCertificatesRequest{IssuesOnly: &issuesOnly}, now); len(got) != 1 || got[0].Domain != "enjoysee.com" {
+		t.Fatalf("IssuesOnly failed: %+v", got)
+	}
+
+	acct := "阿里云 卧龙科技"
+	if got := filterCertificates(items, &certshipv1.ListCertificatesRequest{AccountName: &acct}, now); len(got) != 2 {
+		t.Fatalf("AccountName filter should match involved dns/oss accounts: %+v", got)
+	}
+
+	days := int32(14)
+	if got := filterCertificates(items, &certshipv1.ListCertificatesRequest{ExpiringWithinDays: &days}, now); len(got) != 1 || got[0].Domain != "enjoysee.com" {
+		t.Fatalf("ExpiringWithinDays failed: %+v", got)
+	}
+
+	managedFalse := false
+	if got := filterCertificates(items, &certshipv1.ListCertificatesRequest{Managed: &managedFalse}, now); len(got) != 1 || got[0].Domain != "wolo.work" {
+		t.Fatalf("Managed filter failed: %+v", got)
+	}
+}
+
+func TestDiagnoseDNSOwnership(t *testing.T) {
+	cross := diagnoseDNSOwnership(discovery.DomainInfo{
+		Domain:          "enjoysee.com",
+		Account:         &ent.CloudAccount{Name: "阿里云 葛泽华"},
+		DNSAccount:      &ent.CloudAccount{Name: "阿里云 卧龙科技"},
+		DNSZone:         "enjoysee.com",
+		DNSStatus:       discovery.DNSStatusManaged,
+		OwnershipIssues: []discovery.OwnershipIssue{discovery.IssueCrossAccountDNS},
+	})
+	if cross.Status != "warn" || cross.Code != "cross_account_dns" {
+		t.Fatalf("cross_account_dns should be warn, got %+v", cross)
+	}
+
+	ext := diagnoseDNSOwnership(discovery.DomainInfo{
+		Domain:         "wolodata.com",
+		DNSZone:        "wolodata.com",
+		DNSStatus:      discovery.DNSStatusExternalDNS,
+		DNSNameservers: []string{"bethany.ns.cloudflare.com"},
+	})
+	if ext.Status != "error" || ext.Code != "dns_external" {
+		t.Fatalf("external DNS should be error, got %+v", ext)
 	}
 }

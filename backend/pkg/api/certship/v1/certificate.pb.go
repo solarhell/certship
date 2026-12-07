@@ -22,11 +22,18 @@ const (
 )
 
 type ListCertificatesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Limit         uint64                 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
-	Cursor        *string                `protobuf:"bytes,2,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Limit              uint64                 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	Cursor             *string                `protobuf:"bytes,2,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
+	AccountName        *string                `protobuf:"bytes,3,opt,name=account_name,json=accountName,proto3,oneof" json:"account_name,omitempty"`
+	Query              *string                `protobuf:"bytes,4,opt,name=query,proto3,oneof" json:"query,omitempty"`
+	IssuesOnly         *bool                  `protobuf:"varint,5,opt,name=issues_only,json=issuesOnly,proto3,oneof" json:"issues_only,omitempty"`
+	OwnershipIssues    []string               `protobuf:"bytes,6,rep,name=ownership_issues,json=ownershipIssues,proto3" json:"ownership_issues,omitempty"`
+	ExpiringWithinDays *int32                 `protobuf:"varint,7,opt,name=expiring_within_days,json=expiringWithinDays,proto3,oneof" json:"expiring_within_days,omitempty"`
+	Managed            *bool                  `protobuf:"varint,8,opt,name=managed,proto3,oneof" json:"managed,omitempty"`
+	ForceRefresh       *bool                  `protobuf:"varint,9,opt,name=force_refresh,json=forceRefresh,proto3,oneof" json:"force_refresh,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ListCertificatesRequest) Reset() {
@@ -73,6 +80,55 @@ func (x *ListCertificatesRequest) GetCursor() string {
 	return ""
 }
 
+func (x *ListCertificatesRequest) GetAccountName() string {
+	if x != nil && x.AccountName != nil {
+		return *x.AccountName
+	}
+	return ""
+}
+
+func (x *ListCertificatesRequest) GetQuery() string {
+	if x != nil && x.Query != nil {
+		return *x.Query
+	}
+	return ""
+}
+
+func (x *ListCertificatesRequest) GetIssuesOnly() bool {
+	if x != nil && x.IssuesOnly != nil {
+		return *x.IssuesOnly
+	}
+	return false
+}
+
+func (x *ListCertificatesRequest) GetOwnershipIssues() []string {
+	if x != nil {
+		return x.OwnershipIssues
+	}
+	return nil
+}
+
+func (x *ListCertificatesRequest) GetExpiringWithinDays() int32 {
+	if x != nil && x.ExpiringWithinDays != nil {
+		return *x.ExpiringWithinDays
+	}
+	return 0
+}
+
+func (x *ListCertificatesRequest) GetManaged() bool {
+	if x != nil && x.Managed != nil {
+		return *x.Managed
+	}
+	return false
+}
+
+func (x *ListCertificatesRequest) GetForceRefresh() bool {
+	if x != nil && x.ForceRefresh != nil {
+		return *x.ForceRefresh
+	}
+	return false
+}
+
 type CertificateItem struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -112,8 +168,11 @@ type CertificateItem struct {
 	// cross_account_dns / cross_account_cdn_oss / dns_external /
 	// dns_account_missing / dns_ambiguous / dns_unknown / oss_account_missing
 	OwnershipIssues []string `protobuf:"bytes,25,rep,name=ownership_issues,json=ownershipIssues,proto3" json:"ownership_issues,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// 最近一次结构化错误码与关联失败账号
+	ErrorCode     string `protobuf:"bytes,26,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
+	FailedAccount string `protobuf:"bytes,27,opt,name=failed_account,json=failedAccount,proto3" json:"failed_account,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CertificateItem) Reset() {
@@ -307,10 +366,25 @@ func (x *CertificateItem) GetOwnershipIssues() []string {
 	return nil
 }
 
+func (x *CertificateItem) GetErrorCode() string {
+	if x != nil {
+		return x.ErrorCode
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetFailedAccount() string {
+	if x != nil {
+		return x.FailedAccount
+	}
+	return ""
+}
+
 type SetCertificateManagedRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Managed       bool                   `protobuf:"varint,2,opt,name=managed,proto3" json:"managed,omitempty"`
+	Domain        *string                `protobuf:"bytes,3,opt,name=domain,proto3,oneof" json:"domain,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -359,6 +433,13 @@ func (x *SetCertificateManagedRequest) GetManaged() bool {
 	return false
 }
 
+func (x *SetCertificateManagedRequest) GetDomain() string {
+	if x != nil && x.Domain != nil {
+		return *x.Domain
+	}
+	return ""
+}
+
 type SetCertificateManagedResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -396,13 +477,16 @@ func (*SetCertificateManagedResponse) Descriptor() ([]byte, []int) {
 }
 
 type ListCertificatesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Certificates  []*CertificateItem     `protobuf:"bytes,1,rep,name=certificates,proto3" json:"certificates,omitempty"`
-	NextCursor    *string                `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3,oneof" json:"next_cursor,omitempty"`
-	HasMore       bool                   `protobuf:"varint,3,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
-	TotalCount    uint64                 `protobuf:"varint,4,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Certificates     []*CertificateItem     `protobuf:"bytes,1,rep,name=certificates,proto3" json:"certificates,omitempty"`
+	NextCursor       *string                `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3,oneof" json:"next_cursor,omitempty"`
+	HasMore          bool                   `protobuf:"varint,3,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
+	TotalCount       uint64                 `protobuf:"varint,4,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
+	ObservedAt       string                 `protobuf:"bytes,5,opt,name=observed_at,json=observedAt,proto3" json:"observed_at,omitempty"`
+	FromCache        bool                   `protobuf:"varint,6,opt,name=from_cache,json=fromCache,proto3" json:"from_cache,omitempty"`
+	CoverageComplete bool                   `protobuf:"varint,7,opt,name=coverage_complete,json=coverageComplete,proto3" json:"coverage_complete,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ListCertificatesResponse) Reset() {
@@ -463,15 +547,567 @@ func (x *ListCertificatesResponse) GetTotalCount() uint64 {
 	return 0
 }
 
+func (x *ListCertificatesResponse) GetObservedAt() string {
+	if x != nil {
+		return x.ObservedAt
+	}
+	return ""
+}
+
+func (x *ListCertificatesResponse) GetFromCache() bool {
+	if x != nil {
+		return x.FromCache
+	}
+	return false
+}
+
+func (x *ListCertificatesResponse) GetCoverageComplete() bool {
+	if x != nil {
+		return x.CoverageComplete
+	}
+	return false
+}
+
+type GetCertificateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Domain        string                 `protobuf:"bytes,1,opt,name=domain,proto3" json:"domain,omitempty"`
+	ForceRefresh  *bool                  `protobuf:"varint,2,opt,name=force_refresh,json=forceRefresh,proto3,oneof" json:"force_refresh,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCertificateRequest) Reset() {
+	*x = GetCertificateRequest{}
+	mi := &file_certship_v1_certificate_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCertificateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCertificateRequest) ProtoMessage() {}
+
+func (x *GetCertificateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_certship_v1_certificate_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCertificateRequest.ProtoReflect.Descriptor instead.
+func (*GetCertificateRequest) Descriptor() ([]byte, []int) {
+	return file_certship_v1_certificate_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetCertificateRequest) GetDomain() string {
+	if x != nil {
+		return x.Domain
+	}
+	return ""
+}
+
+func (x *GetCertificateRequest) GetForceRefresh() bool {
+	if x != nil && x.ForceRefresh != nil {
+		return *x.ForceRefresh
+	}
+	return false
+}
+
+type RenewTaskSummary struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	Trigger       string                 `protobuf:"bytes,3,opt,name=trigger,proto3" json:"trigger,omitempty"`
+	ErrorCode     string                 `protobuf:"bytes,4,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
+	ErrorMessage  string                 `protobuf:"bytes,5,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
+	CreatedAt     string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	FinishedAt    string                 `protobuf:"bytes,7,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RenewTaskSummary) Reset() {
+	*x = RenewTaskSummary{}
+	mi := &file_certship_v1_certificate_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RenewTaskSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RenewTaskSummary) ProtoMessage() {}
+
+func (x *RenewTaskSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_certship_v1_certificate_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RenewTaskSummary.ProtoReflect.Descriptor instead.
+func (*RenewTaskSummary) Descriptor() ([]byte, []int) {
+	return file_certship_v1_certificate_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *RenewTaskSummary) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *RenewTaskSummary) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *RenewTaskSummary) GetTrigger() string {
+	if x != nil {
+		return x.Trigger
+	}
+	return ""
+}
+
+func (x *RenewTaskSummary) GetErrorCode() string {
+	if x != nil {
+		return x.ErrorCode
+	}
+	return ""
+}
+
+func (x *RenewTaskSummary) GetErrorMessage() string {
+	if x != nil {
+		return x.ErrorMessage
+	}
+	return ""
+}
+
+func (x *RenewTaskSummary) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *RenewTaskSummary) GetFinishedAt() string {
+	if x != nil {
+		return x.FinishedAt
+	}
+	return ""
+}
+
+type GetCertificateResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Certificate   *CertificateItem       `protobuf:"bytes,1,opt,name=certificate,proto3" json:"certificate,omitempty"`
+	ObservedAt    string                 `protobuf:"bytes,2,opt,name=observed_at,json=observedAt,proto3" json:"observed_at,omitempty"`
+	FromCache     bool                   `protobuf:"varint,3,opt,name=from_cache,json=fromCache,proto3" json:"from_cache,omitempty"`
+	RecentTasks   []*RenewTaskSummary    `protobuf:"bytes,4,rep,name=recent_tasks,json=recentTasks,proto3" json:"recent_tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCertificateResponse) Reset() {
+	*x = GetCertificateResponse{}
+	mi := &file_certship_v1_certificate_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCertificateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCertificateResponse) ProtoMessage() {}
+
+func (x *GetCertificateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_certship_v1_certificate_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCertificateResponse.ProtoReflect.Descriptor instead.
+func (*GetCertificateResponse) Descriptor() ([]byte, []int) {
+	return file_certship_v1_certificate_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetCertificateResponse) GetCertificate() *CertificateItem {
+	if x != nil {
+		return x.Certificate
+	}
+	return nil
+}
+
+func (x *GetCertificateResponse) GetObservedAt() string {
+	if x != nil {
+		return x.ObservedAt
+	}
+	return ""
+}
+
+func (x *GetCertificateResponse) GetFromCache() bool {
+	if x != nil {
+		return x.FromCache
+	}
+	return false
+}
+
+func (x *GetCertificateResponse) GetRecentTasks() []*RenewTaskSummary {
+	if x != nil {
+		return x.RecentTasks
+	}
+	return nil
+}
+
+type DiagnoseDomainRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Domain        string                 `protobuf:"bytes,1,opt,name=domain,proto3" json:"domain,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DiagnoseDomainRequest) Reset() {
+	*x = DiagnoseDomainRequest{}
+	mi := &file_certship_v1_certificate_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiagnoseDomainRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiagnoseDomainRequest) ProtoMessage() {}
+
+func (x *DiagnoseDomainRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_certship_v1_certificate_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DiagnoseDomainRequest.ProtoReflect.Descriptor instead.
+func (*DiagnoseDomainRequest) Descriptor() ([]byte, []int) {
+	return file_certship_v1_certificate_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *DiagnoseDomainRequest) GetDomain() string {
+	if x != nil {
+		return x.Domain
+	}
+	return ""
+}
+
+type DiagnosticCheck struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Name            string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Status          string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	Code            string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
+	Message         string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
+	SuggestedAction string                 `protobuf:"bytes,5,opt,name=suggested_action,json=suggestedAction,proto3" json:"suggested_action,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *DiagnosticCheck) Reset() {
+	*x = DiagnosticCheck{}
+	mi := &file_certship_v1_certificate_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiagnosticCheck) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiagnosticCheck) ProtoMessage() {}
+
+func (x *DiagnosticCheck) ProtoReflect() protoreflect.Message {
+	mi := &file_certship_v1_certificate_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DiagnosticCheck.ProtoReflect.Descriptor instead.
+func (*DiagnosticCheck) Descriptor() ([]byte, []int) {
+	return file_certship_v1_certificate_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *DiagnosticCheck) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DiagnosticCheck) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *DiagnosticCheck) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *DiagnosticCheck) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *DiagnosticCheck) GetSuggestedAction() string {
+	if x != nil {
+		return x.SuggestedAction
+	}
+	return ""
+}
+
+type LiveTlsInfo struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Reachable         bool                   `protobuf:"varint,1,opt,name=reachable,proto3" json:"reachable,omitempty"`
+	Error             string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	Subject           string                 `protobuf:"bytes,3,opt,name=subject,proto3" json:"subject,omitempty"`
+	Issuer            string                 `protobuf:"bytes,4,opt,name=issuer,proto3" json:"issuer,omitempty"`
+	Sans              []string               `protobuf:"bytes,5,rep,name=sans,proto3" json:"sans,omitempty"`
+	NotBefore         string                 `protobuf:"bytes,6,opt,name=not_before,json=notBefore,proto3" json:"not_before,omitempty"`
+	NotAfter          string                 `protobuf:"bytes,7,opt,name=not_after,json=notAfter,proto3" json:"not_after,omitempty"`
+	Sha256Fingerprint string                 `protobuf:"bytes,8,opt,name=sha256_fingerprint,json=sha256Fingerprint,proto3" json:"sha256_fingerprint,omitempty"`
+	MatchesCloudCert  bool                   `protobuf:"varint,9,opt,name=matches_cloud_cert,json=matchesCloudCert,proto3" json:"matches_cloud_cert,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *LiveTlsInfo) Reset() {
+	*x = LiveTlsInfo{}
+	mi := &file_certship_v1_certificate_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LiveTlsInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LiveTlsInfo) ProtoMessage() {}
+
+func (x *LiveTlsInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_certship_v1_certificate_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LiveTlsInfo.ProtoReflect.Descriptor instead.
+func (*LiveTlsInfo) Descriptor() ([]byte, []int) {
+	return file_certship_v1_certificate_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *LiveTlsInfo) GetReachable() bool {
+	if x != nil {
+		return x.Reachable
+	}
+	return false
+}
+
+func (x *LiveTlsInfo) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *LiveTlsInfo) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *LiveTlsInfo) GetIssuer() string {
+	if x != nil {
+		return x.Issuer
+	}
+	return ""
+}
+
+func (x *LiveTlsInfo) GetSans() []string {
+	if x != nil {
+		return x.Sans
+	}
+	return nil
+}
+
+func (x *LiveTlsInfo) GetNotBefore() string {
+	if x != nil {
+		return x.NotBefore
+	}
+	return ""
+}
+
+func (x *LiveTlsInfo) GetNotAfter() string {
+	if x != nil {
+		return x.NotAfter
+	}
+	return ""
+}
+
+func (x *LiveTlsInfo) GetSha256Fingerprint() string {
+	if x != nil {
+		return x.Sha256Fingerprint
+	}
+	return ""
+}
+
+func (x *LiveTlsInfo) GetMatchesCloudCert() bool {
+	if x != nil {
+		return x.MatchesCloudCert
+	}
+	return false
+}
+
+type DiagnoseDomainResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Certificate   *CertificateItem       `protobuf:"bytes,1,opt,name=certificate,proto3" json:"certificate,omitempty"`
+	ObservedAt    string                 `protobuf:"bytes,2,opt,name=observed_at,json=observedAt,proto3" json:"observed_at,omitempty"`
+	ReadyToRenew  bool                   `protobuf:"varint,3,opt,name=ready_to_renew,json=readyToRenew,proto3" json:"ready_to_renew,omitempty"`
+	Checks        []*DiagnosticCheck     `protobuf:"bytes,4,rep,name=checks,proto3" json:"checks,omitempty"`
+	LiveTls       *LiveTlsInfo           `protobuf:"bytes,5,opt,name=live_tls,json=liveTls,proto3" json:"live_tls,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DiagnoseDomainResponse) Reset() {
+	*x = DiagnoseDomainResponse{}
+	mi := &file_certship_v1_certificate_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiagnoseDomainResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiagnoseDomainResponse) ProtoMessage() {}
+
+func (x *DiagnoseDomainResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_certship_v1_certificate_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DiagnoseDomainResponse.ProtoReflect.Descriptor instead.
+func (*DiagnoseDomainResponse) Descriptor() ([]byte, []int) {
+	return file_certship_v1_certificate_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *DiagnoseDomainResponse) GetCertificate() *CertificateItem {
+	if x != nil {
+		return x.Certificate
+	}
+	return nil
+}
+
+func (x *DiagnoseDomainResponse) GetObservedAt() string {
+	if x != nil {
+		return x.ObservedAt
+	}
+	return ""
+}
+
+func (x *DiagnoseDomainResponse) GetReadyToRenew() bool {
+	if x != nil {
+		return x.ReadyToRenew
+	}
+	return false
+}
+
+func (x *DiagnoseDomainResponse) GetChecks() []*DiagnosticCheck {
+	if x != nil {
+		return x.Checks
+	}
+	return nil
+}
+
+func (x *DiagnoseDomainResponse) GetLiveTls() *LiveTlsInfo {
+	if x != nil {
+		return x.LiveTls
+	}
+	return nil
+}
+
 var File_certship_v1_certificate_proto protoreflect.FileDescriptor
 
 const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\n" +
-	"\x1dcertship/v1/certificate.proto\x12\vcertship.v1\"W\n" +
+	"\x1dcertship/v1/certificate.proto\x12\vcertship.v1\"\xcd\x03\n" +
 	"\x17ListCertificatesRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x04R\x05limit\x12\x1b\n" +
-	"\x06cursor\x18\x02 \x01(\tH\x00R\x06cursor\x88\x01\x01B\t\n" +
-	"\a_cursor\"\x97\x06\n" +
+	"\x06cursor\x18\x02 \x01(\tH\x00R\x06cursor\x88\x01\x01\x12&\n" +
+	"\faccount_name\x18\x03 \x01(\tH\x01R\vaccountName\x88\x01\x01\x12\x19\n" +
+	"\x05query\x18\x04 \x01(\tH\x02R\x05query\x88\x01\x01\x12$\n" +
+	"\vissues_only\x18\x05 \x01(\bH\x03R\n" +
+	"issuesOnly\x88\x01\x01\x12)\n" +
+	"\x10ownership_issues\x18\x06 \x03(\tR\x0fownershipIssues\x125\n" +
+	"\x14expiring_within_days\x18\a \x01(\x05H\x04R\x12expiringWithinDays\x88\x01\x01\x12\x1d\n" +
+	"\amanaged\x18\b \x01(\bH\x05R\amanaged\x88\x01\x01\x12(\n" +
+	"\rforce_refresh\x18\t \x01(\bH\x06R\fforceRefresh\x88\x01\x01B\t\n" +
+	"\a_cursorB\x0f\n" +
+	"\r_account_nameB\b\n" +
+	"\x06_queryB\x0e\n" +
+	"\f_issues_onlyB\x17\n" +
+	"\x15_expiring_within_daysB\n" +
+	"\n" +
+	"\b_managedB\x10\n" +
+	"\x0e_force_refresh\"\xdd\x06\n" +
 	"\x0fCertificateItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06domain\x18\x02 \x01(\tR\x06domain\x12\x16\n" +
@@ -500,21 +1136,81 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\n" +
 	"dns_status\x18\x17 \x01(\tR\tdnsStatus\x12'\n" +
 	"\x0fdns_nameservers\x18\x18 \x03(\tR\x0ednsNameservers\x12)\n" +
-	"\x10ownership_issues\x18\x19 \x03(\tR\x0fownershipIssuesJ\x04\b\f\x10\rJ\x04\b\x0e\x10\x0fR\bpresenceR\flast_seen_at\"H\n" +
+	"\x10ownership_issues\x18\x19 \x03(\tR\x0fownershipIssues\x12\x1d\n" +
+	"\n" +
+	"error_code\x18\x1a \x01(\tR\terrorCode\x12%\n" +
+	"\x0efailed_account\x18\x1b \x01(\tR\rfailedAccountJ\x04\b\f\x10\rJ\x04\b\x0e\x10\x0fR\bpresenceR\flast_seen_at\"p\n" +
 	"\x1cSetCertificateManagedRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
-	"\amanaged\x18\x02 \x01(\bR\amanaged\"\x1f\n" +
-	"\x1dSetCertificateManagedResponse\"\xce\x01\n" +
+	"\amanaged\x18\x02 \x01(\bR\amanaged\x12\x1b\n" +
+	"\x06domain\x18\x03 \x01(\tH\x00R\x06domain\x88\x01\x01B\t\n" +
+	"\a_domain\"\x1f\n" +
+	"\x1dSetCertificateManagedResponse\"\xbb\x02\n" +
 	"\x18ListCertificatesResponse\x12@\n" +
 	"\fcertificates\x18\x01 \x03(\v2\x1c.certship.v1.CertificateItemR\fcertificates\x12$\n" +
 	"\vnext_cursor\x18\x02 \x01(\tH\x00R\n" +
 	"nextCursor\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
 	"\vtotal_count\x18\x04 \x01(\x04R\n" +
-	"totalCountB\x0e\n" +
-	"\f_next_cursor2\xe5\x01\n" +
+	"totalCount\x12\x1f\n" +
+	"\vobserved_at\x18\x05 \x01(\tR\n" +
+	"observedAt\x12\x1d\n" +
+	"\n" +
+	"from_cache\x18\x06 \x01(\bR\tfromCache\x12+\n" +
+	"\x11coverage_complete\x18\a \x01(\bR\x10coverageCompleteB\x0e\n" +
+	"\f_next_cursor\"k\n" +
+	"\x15GetCertificateRequest\x12\x16\n" +
+	"\x06domain\x18\x01 \x01(\tR\x06domain\x12(\n" +
+	"\rforce_refresh\x18\x02 \x01(\bH\x00R\fforceRefresh\x88\x01\x01B\x10\n" +
+	"\x0e_force_refresh\"\xd8\x01\n" +
+	"\x10RenewTaskSummary\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x12\x18\n" +
+	"\atrigger\x18\x03 \x01(\tR\atrigger\x12\x1d\n" +
+	"\n" +
+	"error_code\x18\x04 \x01(\tR\terrorCode\x12#\n" +
+	"\rerror_message\x18\x05 \x01(\tR\ferrorMessage\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x06 \x01(\tR\tcreatedAt\x12\x1f\n" +
+	"\vfinished_at\x18\a \x01(\tR\n" +
+	"finishedAt\"\xda\x01\n" +
+	"\x16GetCertificateResponse\x12>\n" +
+	"\vcertificate\x18\x01 \x01(\v2\x1c.certship.v1.CertificateItemR\vcertificate\x12\x1f\n" +
+	"\vobserved_at\x18\x02 \x01(\tR\n" +
+	"observedAt\x12\x1d\n" +
+	"\n" +
+	"from_cache\x18\x03 \x01(\bR\tfromCache\x12@\n" +
+	"\frecent_tasks\x18\x04 \x03(\v2\x1d.certship.v1.RenewTaskSummaryR\vrecentTasks\"/\n" +
+	"\x15DiagnoseDomainRequest\x12\x16\n" +
+	"\x06domain\x18\x01 \x01(\tR\x06domain\"\x96\x01\n" +
+	"\x0fDiagnosticCheck\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x12\x12\n" +
+	"\x04code\x18\x03 \x01(\tR\x04code\x12\x18\n" +
+	"\amessage\x18\x04 \x01(\tR\amessage\x12)\n" +
+	"\x10suggested_action\x18\x05 \x01(\tR\x0fsuggestedAction\"\xa0\x02\n" +
+	"\vLiveTlsInfo\x12\x1c\n" +
+	"\treachable\x18\x01 \x01(\bR\treachable\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\x12\x18\n" +
+	"\asubject\x18\x03 \x01(\tR\asubject\x12\x16\n" +
+	"\x06issuer\x18\x04 \x01(\tR\x06issuer\x12\x12\n" +
+	"\x04sans\x18\x05 \x03(\tR\x04sans\x12\x1d\n" +
+	"\n" +
+	"not_before\x18\x06 \x01(\tR\tnotBefore\x12\x1b\n" +
+	"\tnot_after\x18\a \x01(\tR\bnotAfter\x12-\n" +
+	"\x12sha256_fingerprint\x18\b \x01(\tR\x11sha256Fingerprint\x12,\n" +
+	"\x12matches_cloud_cert\x18\t \x01(\bR\x10matchesCloudCert\"\x8a\x02\n" +
+	"\x16DiagnoseDomainResponse\x12>\n" +
+	"\vcertificate\x18\x01 \x01(\v2\x1c.certship.v1.CertificateItemR\vcertificate\x12\x1f\n" +
+	"\vobserved_at\x18\x02 \x01(\tR\n" +
+	"observedAt\x12$\n" +
+	"\x0eready_to_renew\x18\x03 \x01(\bR\freadyToRenew\x124\n" +
+	"\x06checks\x18\x04 \x03(\v2\x1c.certship.v1.DiagnosticCheckR\x06checks\x123\n" +
+	"\blive_tls\x18\x05 \x01(\v2\x18.certship.v1.LiveTlsInfoR\aliveTls2\x9b\x03\n" +
 	"\x12CertificateService\x12_\n" +
-	"\x10ListCertificates\x12$.certship.v1.ListCertificatesRequest\x1a%.certship.v1.ListCertificatesResponse\x12n\n" +
+	"\x10ListCertificates\x12$.certship.v1.ListCertificatesRequest\x1a%.certship.v1.ListCertificatesResponse\x12Y\n" +
+	"\x0eGetCertificate\x12\".certship.v1.GetCertificateRequest\x1a#.certship.v1.GetCertificateResponse\x12Y\n" +
+	"\x0eDiagnoseDomain\x12\".certship.v1.DiagnoseDomainRequest\x1a#.certship.v1.DiagnoseDomainResponse\x12n\n" +
 	"\x15SetCertificateManaged\x12).certship.v1.SetCertificateManagedRequest\x1a*.certship.v1.SetCertificateManagedResponseB>Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1b\x06proto3"
 
 var (
@@ -529,25 +1225,41 @@ func file_certship_v1_certificate_proto_rawDescGZIP() []byte {
 	return file_certship_v1_certificate_proto_rawDescData
 }
 
-var file_certship_v1_certificate_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_certship_v1_certificate_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_certship_v1_certificate_proto_goTypes = []any{
 	(*ListCertificatesRequest)(nil),       // 0: certship.v1.ListCertificatesRequest
 	(*CertificateItem)(nil),               // 1: certship.v1.CertificateItem
 	(*SetCertificateManagedRequest)(nil),  // 2: certship.v1.SetCertificateManagedRequest
 	(*SetCertificateManagedResponse)(nil), // 3: certship.v1.SetCertificateManagedResponse
 	(*ListCertificatesResponse)(nil),      // 4: certship.v1.ListCertificatesResponse
+	(*GetCertificateRequest)(nil),         // 5: certship.v1.GetCertificateRequest
+	(*RenewTaskSummary)(nil),              // 6: certship.v1.RenewTaskSummary
+	(*GetCertificateResponse)(nil),        // 7: certship.v1.GetCertificateResponse
+	(*DiagnoseDomainRequest)(nil),         // 8: certship.v1.DiagnoseDomainRequest
+	(*DiagnosticCheck)(nil),               // 9: certship.v1.DiagnosticCheck
+	(*LiveTlsInfo)(nil),                   // 10: certship.v1.LiveTlsInfo
+	(*DiagnoseDomainResponse)(nil),        // 11: certship.v1.DiagnoseDomainResponse
 }
 var file_certship_v1_certificate_proto_depIdxs = []int32{
-	1, // 0: certship.v1.ListCertificatesResponse.certificates:type_name -> certship.v1.CertificateItem
-	0, // 1: certship.v1.CertificateService.ListCertificates:input_type -> certship.v1.ListCertificatesRequest
-	2, // 2: certship.v1.CertificateService.SetCertificateManaged:input_type -> certship.v1.SetCertificateManagedRequest
-	4, // 3: certship.v1.CertificateService.ListCertificates:output_type -> certship.v1.ListCertificatesResponse
-	3, // 4: certship.v1.CertificateService.SetCertificateManaged:output_type -> certship.v1.SetCertificateManagedResponse
-	3, // [3:5] is the sub-list for method output_type
-	1, // [1:3] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	1,  // 0: certship.v1.ListCertificatesResponse.certificates:type_name -> certship.v1.CertificateItem
+	1,  // 1: certship.v1.GetCertificateResponse.certificate:type_name -> certship.v1.CertificateItem
+	6,  // 2: certship.v1.GetCertificateResponse.recent_tasks:type_name -> certship.v1.RenewTaskSummary
+	1,  // 3: certship.v1.DiagnoseDomainResponse.certificate:type_name -> certship.v1.CertificateItem
+	9,  // 4: certship.v1.DiagnoseDomainResponse.checks:type_name -> certship.v1.DiagnosticCheck
+	10, // 5: certship.v1.DiagnoseDomainResponse.live_tls:type_name -> certship.v1.LiveTlsInfo
+	0,  // 6: certship.v1.CertificateService.ListCertificates:input_type -> certship.v1.ListCertificatesRequest
+	5,  // 7: certship.v1.CertificateService.GetCertificate:input_type -> certship.v1.GetCertificateRequest
+	8,  // 8: certship.v1.CertificateService.DiagnoseDomain:input_type -> certship.v1.DiagnoseDomainRequest
+	2,  // 9: certship.v1.CertificateService.SetCertificateManaged:input_type -> certship.v1.SetCertificateManagedRequest
+	4,  // 10: certship.v1.CertificateService.ListCertificates:output_type -> certship.v1.ListCertificatesResponse
+	7,  // 11: certship.v1.CertificateService.GetCertificate:output_type -> certship.v1.GetCertificateResponse
+	11, // 12: certship.v1.CertificateService.DiagnoseDomain:output_type -> certship.v1.DiagnoseDomainResponse
+	3,  // 13: certship.v1.CertificateService.SetCertificateManaged:output_type -> certship.v1.SetCertificateManagedResponse
+	10, // [10:14] is the sub-list for method output_type
+	6,  // [6:10] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_certship_v1_certificate_proto_init() }
@@ -556,14 +1268,16 @@ func file_certship_v1_certificate_proto_init() {
 		return
 	}
 	file_certship_v1_certificate_proto_msgTypes[0].OneofWrappers = []any{}
+	file_certship_v1_certificate_proto_msgTypes[2].OneofWrappers = []any{}
 	file_certship_v1_certificate_proto_msgTypes[4].OneofWrappers = []any{}
+	file_certship_v1_certificate_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_certship_v1_certificate_proto_rawDesc), len(file_certship_v1_certificate_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

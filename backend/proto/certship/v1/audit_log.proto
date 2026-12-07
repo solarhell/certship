@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package certship.v1;
+
+option go_package = "github.com/solarhell/certship/pkg/api/certship/v1;certshipv1";
+
+service AuditLogService {
+  rpc ListAuditLogs(ListAuditLogsRequest) returns (ListAuditLogsResponse);
+}
+
+message ListAuditLogsRequest {
+  uint64 limit = 1;
+  optional string cursor = 2;
+  optional string actor_type = 3;
+  optional string api_key_id = 4;
+  optional bool writes_only = 5;
+  optional bool failures_only = 6;
+  optional string action = 7;
+  optional string resource = 8;
+  optional string since = 9;
+  optional string until = 10;
+}
+
+message AuditLogItem {
+  string id = 1;
+  string actor_type = 2;
+  string actor_id = 3;
+  string actor_name = 4;
+  string key_prefix = 5;
+  string method = 6;
+  string action = 7;
+  bool is_write = 8;
+  string resource = 9;
+  string request_summary = 10;
+  string reason = 11;
+  string status_code = 12;
+  string error_message = 13;
+  int64 duration_ms = 14;
+  string client_ip = 15;
+  string user_agent = 16;
+  string created_at = 17;
+}
+
+message ListAuditLogsResponse {
+  repeated AuditLogItem logs = 1;
+  optional string next_cursor = 2;
+  bool has_more = 3;
+  uint64 total_count = 4;
+}

@@ -25,6 +25,10 @@ type ListRenewTasksRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Limit         uint64                 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
 	Cursor        *string                `protobuf:"bytes,2,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
+	Domain        *string                `protobuf:"bytes,3,opt,name=domain,proto3,oneof" json:"domain,omitempty"`
+	Status        *string                `protobuf:"bytes,4,opt,name=status,proto3,oneof" json:"status,omitempty"`
+	Since         *string                `protobuf:"bytes,5,opt,name=since,proto3,oneof" json:"since,omitempty"`
+	IncludeLogs   *bool                  `protobuf:"varint,6,opt,name=include_logs,json=includeLogs,proto3,oneof" json:"include_logs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -73,6 +77,122 @@ func (x *ListRenewTasksRequest) GetCursor() string {
 	return ""
 }
 
+func (x *ListRenewTasksRequest) GetDomain() string {
+	if x != nil && x.Domain != nil {
+		return *x.Domain
+	}
+	return ""
+}
+
+func (x *ListRenewTasksRequest) GetStatus() string {
+	if x != nil && x.Status != nil {
+		return *x.Status
+	}
+	return ""
+}
+
+func (x *ListRenewTasksRequest) GetSince() string {
+	if x != nil && x.Since != nil {
+		return *x.Since
+	}
+	return ""
+}
+
+func (x *ListRenewTasksRequest) GetIncludeLogs() bool {
+	if x != nil && x.IncludeLogs != nil {
+		return *x.IncludeLogs
+	}
+	return false
+}
+
+type GetRenewTaskRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRenewTaskRequest) Reset() {
+	*x = GetRenewTaskRequest{}
+	mi := &file_certship_v1_renew_task_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRenewTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRenewTaskRequest) ProtoMessage() {}
+
+func (x *GetRenewTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_certship_v1_renew_task_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRenewTaskRequest.ProtoReflect.Descriptor instead.
+func (*GetRenewTaskRequest) Descriptor() ([]byte, []int) {
+	return file_certship_v1_renew_task_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GetRenewTaskRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetRenewTaskResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Task          *RenewTaskItem         `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRenewTaskResponse) Reset() {
+	*x = GetRenewTaskResponse{}
+	mi := &file_certship_v1_renew_task_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRenewTaskResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRenewTaskResponse) ProtoMessage() {}
+
+func (x *GetRenewTaskResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_certship_v1_renew_task_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRenewTaskResponse.ProtoReflect.Descriptor instead.
+func (*GetRenewTaskResponse) Descriptor() ([]byte, []int) {
+	return file_certship_v1_renew_task_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetRenewTaskResponse) GetTask() *RenewTaskItem {
+	if x != nil {
+		return x.Task
+	}
+	return nil
+}
+
 type RenewTaskItem struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -84,13 +204,16 @@ type RenewTaskItem struct {
 	FinishedAt    string                 `protobuf:"bytes,7,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
 	CreatedAt     string                 `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	Log           []*TaskLogEntry        `protobuf:"bytes,9,rep,name=log,proto3" json:"log,omitempty"`
+	ErrorCode     string                 `protobuf:"bytes,10,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
+	FailedAccount string                 `protobuf:"bytes,11,opt,name=failed_account,json=failedAccount,proto3" json:"failed_account,omitempty"`
+	LogCount      uint32                 `protobuf:"varint,12,opt,name=log_count,json=logCount,proto3" json:"log_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RenewTaskItem) Reset() {
 	*x = RenewTaskItem{}
-	mi := &file_certship_v1_renew_task_proto_msgTypes[1]
+	mi := &file_certship_v1_renew_task_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -102,7 +225,7 @@ func (x *RenewTaskItem) String() string {
 func (*RenewTaskItem) ProtoMessage() {}
 
 func (x *RenewTaskItem) ProtoReflect() protoreflect.Message {
-	mi := &file_certship_v1_renew_task_proto_msgTypes[1]
+	mi := &file_certship_v1_renew_task_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -115,7 +238,7 @@ func (x *RenewTaskItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenewTaskItem.ProtoReflect.Descriptor instead.
 func (*RenewTaskItem) Descriptor() ([]byte, []int) {
-	return file_certship_v1_renew_task_proto_rawDescGZIP(), []int{1}
+	return file_certship_v1_renew_task_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RenewTaskItem) GetId() string {
@@ -181,6 +304,27 @@ func (x *RenewTaskItem) GetLog() []*TaskLogEntry {
 	return nil
 }
 
+func (x *RenewTaskItem) GetErrorCode() string {
+	if x != nil {
+		return x.ErrorCode
+	}
+	return ""
+}
+
+func (x *RenewTaskItem) GetFailedAccount() string {
+	if x != nil {
+		return x.FailedAccount
+	}
+	return ""
+}
+
+func (x *RenewTaskItem) GetLogCount() uint32 {
+	if x != nil {
+		return x.LogCount
+	}
+	return 0
+}
+
 type TaskLogEntry struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Time          string                 `protobuf:"bytes,1,opt,name=time,proto3" json:"time,omitempty"`
@@ -191,7 +335,7 @@ type TaskLogEntry struct {
 
 func (x *TaskLogEntry) Reset() {
 	*x = TaskLogEntry{}
-	mi := &file_certship_v1_renew_task_proto_msgTypes[2]
+	mi := &file_certship_v1_renew_task_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -203,7 +347,7 @@ func (x *TaskLogEntry) String() string {
 func (*TaskLogEntry) ProtoMessage() {}
 
 func (x *TaskLogEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_certship_v1_renew_task_proto_msgTypes[2]
+	mi := &file_certship_v1_renew_task_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -216,7 +360,7 @@ func (x *TaskLogEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskLogEntry.ProtoReflect.Descriptor instead.
 func (*TaskLogEntry) Descriptor() ([]byte, []int) {
-	return file_certship_v1_renew_task_proto_rawDescGZIP(), []int{2}
+	return file_certship_v1_renew_task_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *TaskLogEntry) GetTime() string {
@@ -245,7 +389,7 @@ type ListRenewTasksResponse struct {
 
 func (x *ListRenewTasksResponse) Reset() {
 	*x = ListRenewTasksResponse{}
-	mi := &file_certship_v1_renew_task_proto_msgTypes[3]
+	mi := &file_certship_v1_renew_task_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -257,7 +401,7 @@ func (x *ListRenewTasksResponse) String() string {
 func (*ListRenewTasksResponse) ProtoMessage() {}
 
 func (x *ListRenewTasksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_certship_v1_renew_task_proto_msgTypes[3]
+	mi := &file_certship_v1_renew_task_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -270,7 +414,7 @@ func (x *ListRenewTasksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRenewTasksResponse.ProtoReflect.Descriptor instead.
 func (*ListRenewTasksResponse) Descriptor() ([]byte, []int) {
-	return file_certship_v1_renew_task_proto_rawDescGZIP(), []int{3}
+	return file_certship_v1_renew_task_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListRenewTasksResponse) GetTasks() []*RenewTaskItem {
@@ -304,13 +448,14 @@ func (x *ListRenewTasksResponse) GetTotalCount() uint64 {
 type CreateRenewTaskRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Domain        string                 `protobuf:"bytes,1,opt,name=domain,proto3" json:"domain,omitempty"`
+	Reason        *string                `protobuf:"bytes,2,opt,name=reason,proto3,oneof" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateRenewTaskRequest) Reset() {
 	*x = CreateRenewTaskRequest{}
-	mi := &file_certship_v1_renew_task_proto_msgTypes[4]
+	mi := &file_certship_v1_renew_task_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -322,7 +467,7 @@ func (x *CreateRenewTaskRequest) String() string {
 func (*CreateRenewTaskRequest) ProtoMessage() {}
 
 func (x *CreateRenewTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_certship_v1_renew_task_proto_msgTypes[4]
+	mi := &file_certship_v1_renew_task_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -335,7 +480,7 @@ func (x *CreateRenewTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRenewTaskRequest.ProtoReflect.Descriptor instead.
 func (*CreateRenewTaskRequest) Descriptor() ([]byte, []int) {
-	return file_certship_v1_renew_task_proto_rawDescGZIP(), []int{4}
+	return file_certship_v1_renew_task_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CreateRenewTaskRequest) GetDomain() string {
@@ -345,16 +490,24 @@ func (x *CreateRenewTaskRequest) GetDomain() string {
 	return ""
 }
 
+func (x *CreateRenewTaskRequest) GetReason() string {
+	if x != nil && x.Reason != nil {
+		return *x.Reason
+	}
+	return ""
+}
+
 type CreateRenewTaskResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Reused        bool                   `protobuf:"varint,2,opt,name=reused,proto3" json:"reused,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateRenewTaskResponse) Reset() {
 	*x = CreateRenewTaskResponse{}
-	mi := &file_certship_v1_renew_task_proto_msgTypes[5]
+	mi := &file_certship_v1_renew_task_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -366,7 +519,7 @@ func (x *CreateRenewTaskResponse) String() string {
 func (*CreateRenewTaskResponse) ProtoMessage() {}
 
 func (x *CreateRenewTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_certship_v1_renew_task_proto_msgTypes[5]
+	mi := &file_certship_v1_renew_task_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -379,7 +532,7 @@ func (x *CreateRenewTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRenewTaskResponse.ProtoReflect.Descriptor instead.
 func (*CreateRenewTaskResponse) Descriptor() ([]byte, []int) {
-	return file_certship_v1_renew_task_proto_rawDescGZIP(), []int{5}
+	return file_certship_v1_renew_task_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CreateRenewTaskResponse) GetId() string {
@@ -389,15 +542,34 @@ func (x *CreateRenewTaskResponse) GetId() string {
 	return ""
 }
 
+func (x *CreateRenewTaskResponse) GetReused() bool {
+	if x != nil {
+		return x.Reused
+	}
+	return false
+}
+
 var File_certship_v1_renew_task_proto protoreflect.FileDescriptor
 
 const file_certship_v1_renew_task_proto_rawDesc = "" +
 	"\n" +
-	"\x1ccertship/v1/renew_task.proto\x12\vcertship.v1\"U\n" +
+	"\x1ccertship/v1/renew_task.proto\x12\vcertship.v1\"\x83\x02\n" +
 	"\x15ListRenewTasksRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x04R\x05limit\x12\x1b\n" +
-	"\x06cursor\x18\x02 \x01(\tH\x00R\x06cursor\x88\x01\x01B\t\n" +
-	"\a_cursor\"\x9a\x02\n" +
+	"\x06cursor\x18\x02 \x01(\tH\x00R\x06cursor\x88\x01\x01\x12\x1b\n" +
+	"\x06domain\x18\x03 \x01(\tH\x01R\x06domain\x88\x01\x01\x12\x1b\n" +
+	"\x06status\x18\x04 \x01(\tH\x02R\x06status\x88\x01\x01\x12\x19\n" +
+	"\x05since\x18\x05 \x01(\tH\x03R\x05since\x88\x01\x01\x12&\n" +
+	"\finclude_logs\x18\x06 \x01(\bH\x04R\vincludeLogs\x88\x01\x01B\t\n" +
+	"\a_cursorB\t\n" +
+	"\a_domainB\t\n" +
+	"\a_statusB\b\n" +
+	"\x06_sinceB\x0f\n" +
+	"\r_include_logs\"%\n" +
+	"\x13GetRenewTaskRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"F\n" +
+	"\x14GetRenewTaskResponse\x12.\n" +
+	"\x04task\x18\x01 \x01(\v2\x1a.certship.v1.RenewTaskItemR\x04task\"\xfd\x02\n" +
 	"\rRenewTaskItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06domain\x18\x02 \x01(\tR\x06domain\x12\x16\n" +
@@ -410,7 +582,12 @@ const file_certship_v1_renew_task_proto_rawDesc = "" +
 	"finishedAt\x12\x1d\n" +
 	"\n" +
 	"created_at\x18\b \x01(\tR\tcreatedAt\x12+\n" +
-	"\x03log\x18\t \x03(\v2\x19.certship.v1.TaskLogEntryR\x03log\"<\n" +
+	"\x03log\x18\t \x03(\v2\x19.certship.v1.TaskLogEntryR\x03log\x12\x1d\n" +
+	"\n" +
+	"error_code\x18\n" +
+	" \x01(\tR\terrorCode\x12%\n" +
+	"\x0efailed_account\x18\v \x01(\tR\rfailedAccount\x12\x1b\n" +
+	"\tlog_count\x18\f \x01(\rR\blogCount\"<\n" +
 	"\fTaskLogEntry\x12\x12\n" +
 	"\x04time\x18\x01 \x01(\tR\x04time\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\"\xbc\x01\n" +
@@ -421,13 +598,17 @@ const file_certship_v1_renew_task_proto_rawDesc = "" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
 	"\vtotal_count\x18\x04 \x01(\x04R\n" +
 	"totalCountB\x0e\n" +
-	"\f_next_cursor\"0\n" +
+	"\f_next_cursor\"X\n" +
 	"\x16CreateRenewTaskRequest\x12\x16\n" +
-	"\x06domain\x18\x01 \x01(\tR\x06domain\")\n" +
+	"\x06domain\x18\x01 \x01(\tR\x06domain\x12\x1b\n" +
+	"\x06reason\x18\x02 \x01(\tH\x00R\x06reason\x88\x01\x01B\t\n" +
+	"\a_reason\"A\n" +
 	"\x17CreateRenewTaskResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id2\xcb\x01\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
+	"\x06reused\x18\x02 \x01(\bR\x06reused2\xa0\x02\n" +
 	"\x10RenewTaskService\x12Y\n" +
-	"\x0eListRenewTasks\x12\".certship.v1.ListRenewTasksRequest\x1a#.certship.v1.ListRenewTasksResponse\x12\\\n" +
+	"\x0eListRenewTasks\x12\".certship.v1.ListRenewTasksRequest\x1a#.certship.v1.ListRenewTasksResponse\x12S\n" +
+	"\fGetRenewTask\x12 .certship.v1.GetRenewTaskRequest\x1a!.certship.v1.GetRenewTaskResponse\x12\\\n" +
 	"\x0fCreateRenewTask\x12#.certship.v1.CreateRenewTaskRequest\x1a$.certship.v1.CreateRenewTaskResponseB>Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1b\x06proto3"
 
 var (
@@ -442,27 +623,32 @@ func file_certship_v1_renew_task_proto_rawDescGZIP() []byte {
 	return file_certship_v1_renew_task_proto_rawDescData
 }
 
-var file_certship_v1_renew_task_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_certship_v1_renew_task_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_certship_v1_renew_task_proto_goTypes = []any{
 	(*ListRenewTasksRequest)(nil),   // 0: certship.v1.ListRenewTasksRequest
-	(*RenewTaskItem)(nil),           // 1: certship.v1.RenewTaskItem
-	(*TaskLogEntry)(nil),            // 2: certship.v1.TaskLogEntry
-	(*ListRenewTasksResponse)(nil),  // 3: certship.v1.ListRenewTasksResponse
-	(*CreateRenewTaskRequest)(nil),  // 4: certship.v1.CreateRenewTaskRequest
-	(*CreateRenewTaskResponse)(nil), // 5: certship.v1.CreateRenewTaskResponse
+	(*GetRenewTaskRequest)(nil),     // 1: certship.v1.GetRenewTaskRequest
+	(*GetRenewTaskResponse)(nil),    // 2: certship.v1.GetRenewTaskResponse
+	(*RenewTaskItem)(nil),           // 3: certship.v1.RenewTaskItem
+	(*TaskLogEntry)(nil),            // 4: certship.v1.TaskLogEntry
+	(*ListRenewTasksResponse)(nil),  // 5: certship.v1.ListRenewTasksResponse
+	(*CreateRenewTaskRequest)(nil),  // 6: certship.v1.CreateRenewTaskRequest
+	(*CreateRenewTaskResponse)(nil), // 7: certship.v1.CreateRenewTaskResponse
 }
 var file_certship_v1_renew_task_proto_depIdxs = []int32{
-	2, // 0: certship.v1.RenewTaskItem.log:type_name -> certship.v1.TaskLogEntry
-	1, // 1: certship.v1.ListRenewTasksResponse.tasks:type_name -> certship.v1.RenewTaskItem
-	0, // 2: certship.v1.RenewTaskService.ListRenewTasks:input_type -> certship.v1.ListRenewTasksRequest
-	4, // 3: certship.v1.RenewTaskService.CreateRenewTask:input_type -> certship.v1.CreateRenewTaskRequest
-	3, // 4: certship.v1.RenewTaskService.ListRenewTasks:output_type -> certship.v1.ListRenewTasksResponse
-	5, // 5: certship.v1.RenewTaskService.CreateRenewTask:output_type -> certship.v1.CreateRenewTaskResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	3, // 0: certship.v1.GetRenewTaskResponse.task:type_name -> certship.v1.RenewTaskItem
+	4, // 1: certship.v1.RenewTaskItem.log:type_name -> certship.v1.TaskLogEntry
+	3, // 2: certship.v1.ListRenewTasksResponse.tasks:type_name -> certship.v1.RenewTaskItem
+	0, // 3: certship.v1.RenewTaskService.ListRenewTasks:input_type -> certship.v1.ListRenewTasksRequest
+	1, // 4: certship.v1.RenewTaskService.GetRenewTask:input_type -> certship.v1.GetRenewTaskRequest
+	6, // 5: certship.v1.RenewTaskService.CreateRenewTask:input_type -> certship.v1.CreateRenewTaskRequest
+	5, // 6: certship.v1.RenewTaskService.ListRenewTasks:output_type -> certship.v1.ListRenewTasksResponse
+	2, // 7: certship.v1.RenewTaskService.GetRenewTask:output_type -> certship.v1.GetRenewTaskResponse
+	7, // 8: certship.v1.RenewTaskService.CreateRenewTask:output_type -> certship.v1.CreateRenewTaskResponse
+	6, // [6:9] is the sub-list for method output_type
+	3, // [3:6] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_certship_v1_renew_task_proto_init() }
@@ -471,14 +657,15 @@ func file_certship_v1_renew_task_proto_init() {
 		return
 	}
 	file_certship_v1_renew_task_proto_msgTypes[0].OneofWrappers = []any{}
-	file_certship_v1_renew_task_proto_msgTypes[3].OneofWrappers = []any{}
+	file_certship_v1_renew_task_proto_msgTypes[5].OneofWrappers = []any{}
+	file_certship_v1_renew_task_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_certship_v1_renew_task_proto_rawDesc), len(file_certship_v1_renew_task_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

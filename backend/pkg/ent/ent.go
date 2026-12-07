@@ -12,6 +12,8 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/solarhell/certship/pkg/ent/apiauditlog"
+	"github.com/solarhell/certship/pkg/ent/apikey"
 	"github.com/solarhell/certship/pkg/ent/appsettings"
 	"github.com/solarhell/certship/pkg/ent/authtoken"
 	"github.com/solarhell/certship/pkg/ent/cloudaccount"
@@ -79,6 +81,8 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
+			apiauditlog.Table:         apiauditlog.ValidColumn,
+			apikey.Table:              apikey.ValidColumn,
 			appsettings.Table:         appsettings.ValidColumn,
 			authtoken.Table:           authtoken.ValidColumn,
 			cloudaccount.Table:        cloudaccount.ValidColumn,

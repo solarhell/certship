@@ -88,13 +88,22 @@ func (d DomainInfo) CloudCert() *CertInfo {
 type Coverage struct {
 	ossAccounts map[string]struct{}
 	cdnAccounts map[string]struct{}
+	dnsAccounts map[string]struct{}
 	accounts    map[string]struct{}
 }
 
 func newCoverage() Coverage {
-	return Coverage{ossAccounts: make(map[string]struct{}), cdnAccounts: make(map[string]struct{}), accounts: make(map[string]struct{})}
+	return Coverage{
+		ossAccounts: make(map[string]struct{}),
+		cdnAccounts: make(map[string]struct{}),
+		dnsAccounts: make(map[string]struct{}),
+		accounts:    make(map[string]struct{}),
+	}
 }
-func (c Coverage) addCDNAccount(account string) { c.cdnAccounts[account] = struct{}{} }
+func (c Coverage) addCDNAccount(account string)      { c.cdnAccounts[account] = struct{}{} }
+func (c Coverage) HasOSS(accountName string) bool    { _, ok := c.ossAccounts[accountName]; return ok }
+func (c Coverage) HasCDN(accountName string) bool    { _, ok := c.cdnAccounts[accountName]; return ok }
+func (c Coverage) HasDNS(accountName string) bool    { _, ok := c.dnsAccounts[accountName]; return ok }
 func (c Coverage) CDNComplete() bool {
 	for account := range c.accounts {
 		if _, ok := c.cdnAccounts[account]; !ok {
@@ -260,6 +269,7 @@ func run(ctx context.Context, logger *zap.Logger, accounts []*ent.CloudAccount, 
 					zap.Error(err),
 				)
 			} else {
+				result.Coverage.dnsAccounts[account.Name] = struct{}{}
 				for _, z := range zones {
 					zone := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(z), "."))
 					if zone == "" {

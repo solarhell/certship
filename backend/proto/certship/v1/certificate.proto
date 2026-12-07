@@ -6,6 +6,8 @@ option go_package = "github.com/solarhell/certship/pkg/api/certship/v1;certshipv
 
 service CertificateService {
   rpc ListCertificates(ListCertificatesRequest) returns (ListCertificatesResponse);
+  rpc GetCertificate(GetCertificateRequest) returns (GetCertificateResponse);
+  rpc DiagnoseDomain(DiagnoseDomainRequest) returns (DiagnoseDomainResponse);
   // SetCertificateManaged 暂停 / 恢复由 certship 托管签发与续期。
   // 用于"证书由别处管理"这类场景,不影响记录本身。
   rpc SetCertificateManaged(SetCertificateManagedRequest) returns (SetCertificateManagedResponse);
@@ -14,6 +16,13 @@ service CertificateService {
 message ListCertificatesRequest {
   uint64 limit = 1;
   optional string cursor = 2;
+  optional string account_name = 3;
+  optional string query = 4;
+  optional bool issues_only = 5;
+  repeated string ownership_issues = 6;
+  optional int32 expiring_within_days = 7;
+  optional bool managed = 8;
+  optional bool force_refresh = 9;
 }
 
 message CertificateItem {
@@ -58,11 +67,15 @@ message CertificateItem {
   // cross_account_dns / cross_account_cdn_oss / dns_external /
   // dns_account_missing / dns_ambiguous / dns_unknown / oss_account_missing
   repeated string ownership_issues = 25;
+  // 最近一次结构化错误码与关联失败账号
+  string error_code = 26;
+  string failed_account = 27;
 }
 
 message SetCertificateManagedRequest {
   string id = 1;
   bool managed = 2;
+  optional string domain = 3;
 }
 
 message SetCertificateManagedResponse {}
@@ -72,4 +85,61 @@ message ListCertificatesResponse {
   optional string next_cursor = 2;
   bool has_more = 3;
   uint64 total_count = 4;
+  string observed_at = 5;
+  bool from_cache = 6;
+  bool coverage_complete = 7;
+}
+
+message GetCertificateRequest {
+  string domain = 1;
+  optional bool force_refresh = 2;
+}
+
+message RenewTaskSummary {
+  string id = 1;
+  string status = 2;
+  string trigger = 3;
+  string error_code = 4;
+  string error_message = 5;
+  string created_at = 6;
+  string finished_at = 7;
+}
+
+message GetCertificateResponse {
+  CertificateItem certificate = 1;
+  string observed_at = 2;
+  bool from_cache = 3;
+  repeated RenewTaskSummary recent_tasks = 4;
+}
+
+message DiagnoseDomainRequest {
+  string domain = 1;
+}
+
+message DiagnosticCheck {
+  string name = 1;
+  string status = 2;
+  string code = 3;
+  string message = 4;
+  string suggested_action = 5;
+}
+
+message LiveTlsInfo {
+  bool reachable = 1;
+  string error = 2;
+  string subject = 3;
+  string issuer = 4;
+  repeated string sans = 5;
+  string not_before = 6;
+  string not_after = 7;
+  string sha256_fingerprint = 8;
+  bool matches_cloud_cert = 9;
+}
+
+message DiagnoseDomainResponse {
+  CertificateItem certificate = 1;
+  string observed_at = 2;
+  bool ready_to_renew = 3;
+  repeated DiagnosticCheck checks = 4;
+  LiveTlsInfo live_tls = 5;
 }

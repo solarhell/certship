@@ -12,6 +12,8 @@ import RenewTasks from "@/pages/RenewTasks";
 import CloudAccounts from "@/pages/CloudAccounts";
 import Notifications from "@/pages/Notifications";
 import Settings from "@/pages/Settings";
+import ApiKeys from "@/pages/ApiKeys";
+import AuditLogs from "@/pages/AuditLogs";
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { token } = useAuth();
@@ -53,6 +55,8 @@ function AppRoutes() {
         <Route path="/renew-tasks" element={<RenewTasks />} />
         <Route path="/cloud-accounts" element={<CloudAccounts />} />
         <Route path="/notifications" element={<Notifications />} />
+        <Route path="/api-keys" element={<ApiKeys />} />
+        <Route path="/audit-logs" element={<AuditLogs />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

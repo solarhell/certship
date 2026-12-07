@@ -2,6 +2,8 @@ package renewtask
 
 import (
 	"context"
+	"strings"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"entgo.io/ent/dialect/sql"
@@ -37,16 +39,22 @@ func (s *Server) ListRenewTasks(ctx context.Context, req *certshipv1.ListRenewTa
 	db := database.GetClient()
 	limit := model.NormalizeLimit(req.Limit)
 
-	totalCount, err := db.RenewTask.Query().Count(ctx)
+	query, err := buildTaskFilterQuery(db, req)
+	if err != nil {
+		return nil, err
+	}
+
+	totalCount, err := query.Clone().Count(ctx)
 	if err != nil {
 		s.logger.Error("查询任务总数失败", zap.Error(err))
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 
 	// 按创建时间降序（最新的排前面）
-	query := db.RenewTask.Query().
-		Order(renewtask.ByCreatedAt(sql.OrderDesc())).
-		Limit(int(limit + 1))
+	query = query.Order(
+		renewtask.ByCreatedAt(sql.OrderDesc()),
+		renewtask.ByID(sql.OrderDesc()),
+	).Limit(int(limit + 1))
 
 	if req.Cursor != nil && *req.Cursor != "" {
 		cursorID, err := model.DecodeCursor(*req.Cursor)
@@ -83,29 +91,10 @@ func (s *Server) ListRenewTasks(ctx context.Context, req *certshipv1.ListRenewTa
 		tasks = tasks[:limit]
 	}
 
+	includeLogs := req.GetIncludeLogs()
 	items := make([]*certshipv1.RenewTaskItem, 0, len(tasks))
 	for _, t := range tasks {
-		item := &certshipv1.RenewTaskItem{
-			Id:           t.ID,
-			Domain:       t.Domain,
-			Status:       string(t.Status),
-			Trigger:      string(t.Trigger),
-			ErrorMessage: t.ErrorMessage,
-			CreatedAt:    t.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-		}
-		for _, entry := range t.Log {
-			item.Log = append(item.Log, &certshipv1.TaskLogEntry{
-				Time:    entry.Time.Format("2006-01-02T15:04:05Z07:00"),
-				Content: entry.Content,
-			})
-		}
-		if t.StartedAt != nil {
-			item.StartedAt = t.StartedAt.Format("2006-01-02T15:04:05Z07:00")
-		}
-		if t.FinishedAt != nil {
-			item.FinishedAt = t.FinishedAt.Format("2006-01-02T15:04:05Z07:00")
-		}
-		items = append(items, item)
+		items = append(items, toProto(t, includeLogs))
 	}
 
 	resp := &certshipv1.ListRenewTasksResponse{
@@ -121,8 +110,24 @@ func (s *Server) ListRenewTasks(ctx context.Context, req *certshipv1.ListRenewTa
 	return resp, nil
 }
 
+func (s *Server) GetRenewTask(ctx context.Context, req *certshipv1.GetRenewTaskRequest) (*certshipv1.GetRenewTaskResponse, error) {
+	if strings.TrimSpace(req.Id) == "" {
+		return nil, connect.Errorf(connect.CodeInvalidArgument, "id 不能为空")
+	}
+
+	t, err := database.GetClient().RenewTask.Get(ctx, req.Id)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, connect.Errorf(connect.CodeNotFound, "续期任务不存在")
+		}
+		s.logger.Error("查询续期任务详情失败", zap.String("id", req.Id), zap.Error(err))
+		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+	}
+	return &certshipv1.GetRenewTaskResponse{Task: toProto(t, true)}, nil
+}
+
 func (s *Server) CreateRenewTask(ctx context.Context, req *certshipv1.CreateRenewTaskRequest) (*certshipv1.CreateRenewTaskResponse, error) {
-	domain := req.Domain
+	domain := strings.TrimSpace(req.Domain)
 	if domain == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "domain 不能为空")
 	}
@@ -139,17 +144,18 @@ func (s *Server) CreateRenewTask(ctx context.Context, req *certshipv1.CreateRene
 		return nil, connect.Errorf(connect.CodeFailedPrecondition, "域名已暂停托管，请先恢复托管")
 	}
 	db := database.GetClient()
-	busy, err := db.RenewTask.Query().
+	existing, err := db.RenewTask.Query().
 		Where(
 			renewtask.StatusIn(renewtask.StatusPending, renewtask.StatusRunning),
 			renewtask.DomainEQ(domain),
 		).
-		Exist(ctx)
-	if err != nil {
+		Order(renewtask.ByCreatedAt(sql.OrderDesc())).
+		First(ctx)
+	if err != nil && !ent.IsNotFound(err) {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
-	if busy {
-		return nil, connect.Errorf(connect.CodeAlreadyExists, "域名 %s 已有进行中的续期任务", domain)
+	if existing != nil {
+		return &certshipv1.CreateRenewTaskResponse{Id: existing.ID, Reused: true}, nil
 	}
 
 	// 手动触发是明确的人工意图:解除阻塞与退避,让这一次真的跑起来
@@ -157,6 +163,8 @@ func (s *Server) CreateRenewTask(ctx context.Context, req *certshipv1.CreateRene
 		Where(entdomain.DomainEQ(domain)).
 		SetBlockedReason("").
 		SetErrorKind(entdomain.ErrorKindNone).
+		SetErrorCode("").
+		SetFailedAccount("").
 		SetRetryCount(0).
 		ClearNextRetryAt().
 		Exec(ctx); err != nil {
@@ -178,5 +186,58 @@ func (s *Server) CreateRenewTask(ctx context.Context, req *certshipv1.CreateRene
 		}
 	}()
 
-	return &certshipv1.CreateRenewTaskResponse{Id: task.ID}, nil
+	return &certshipv1.CreateRenewTaskResponse{Id: task.ID, Reused: false}, nil
+}
+
+func buildTaskFilterQuery(db *ent.Client, req *certshipv1.ListRenewTasksRequest) (*ent.RenewTaskQuery, error) {
+	q := db.RenewTask.Query()
+	if req.Domain != nil && strings.TrimSpace(*req.Domain) != "" {
+		q = q.Where(renewtask.DomainContainsFold(strings.TrimSpace(*req.Domain)))
+	}
+	if req.Status != nil && strings.TrimSpace(*req.Status) != "" {
+		st := renewtask.Status(strings.TrimSpace(*req.Status))
+		switch st {
+		case renewtask.StatusPending, renewtask.StatusRunning, renewtask.StatusSuccess, renewtask.StatusFailed:
+			q = q.Where(renewtask.StatusEQ(st))
+		default:
+			return nil, connect.Errorf(connect.CodeInvalidArgument, "status 无效，仅支持 pending / running / success / failed")
+		}
+	}
+	if req.Since != nil && strings.TrimSpace(*req.Since) != "" {
+		t, err := time.Parse(time.RFC3339, strings.TrimSpace(*req.Since))
+		if err != nil {
+			return nil, connect.Errorf(connect.CodeInvalidArgument, "since 必须为 RFC3339 时间")
+		}
+		q = q.Where(renewtask.CreatedAtGTE(t.UTC()))
+	}
+	return q, nil
+}
+
+func toProto(t *ent.RenewTask, includeLogs bool) *certshipv1.RenewTaskItem {
+	item := &certshipv1.RenewTaskItem{
+		Id:            t.ID,
+		Domain:        t.Domain,
+		Status:        string(t.Status),
+		Trigger:       string(t.Trigger),
+		ErrorMessage:  t.ErrorMessage,
+		ErrorCode:     t.ErrorCode,
+		FailedAccount: t.FailedAccount,
+		LogCount:      uint32(len(t.Log)),
+		CreatedAt:     t.CreatedAt.UTC().Format(time.RFC3339),
+	}
+	if includeLogs {
+		for _, entry := range t.Log {
+			item.Log = append(item.Log, &certshipv1.TaskLogEntry{
+				Time:    entry.Time.UTC().Format(time.RFC3339),
+				Content: entry.Content,
+			})
+		}
+	}
+	if t.StartedAt != nil {
+		item.StartedAt = t.StartedAt.UTC().Format(time.RFC3339)
+	}
+	if t.FinishedAt != nil {
+		item.FinishedAt = t.FinishedAt.UTC().Format(time.RFC3339)
+	}
+	return item
 }

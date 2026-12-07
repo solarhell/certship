@@ -75,6 +75,34 @@ func (_c *RenewTaskCreate) SetNillableErrorMessage(v *string) *RenewTaskCreate {
 	return _c
 }
 
+// SetErrorCode sets the "error_code" field.
+func (_c *RenewTaskCreate) SetErrorCode(v string) *RenewTaskCreate {
+	_c.mutation.SetErrorCode(v)
+	return _c
+}
+
+// SetNillableErrorCode sets the "error_code" field if the given value is not nil.
+func (_c *RenewTaskCreate) SetNillableErrorCode(v *string) *RenewTaskCreate {
+	if v != nil {
+		_c.SetErrorCode(*v)
+	}
+	return _c
+}
+
+// SetFailedAccount sets the "failed_account" field.
+func (_c *RenewTaskCreate) SetFailedAccount(v string) *RenewTaskCreate {
+	_c.mutation.SetFailedAccount(v)
+	return _c
+}
+
+// SetNillableFailedAccount sets the "failed_account" field if the given value is not nil.
+func (_c *RenewTaskCreate) SetNillableFailedAccount(v *string) *RenewTaskCreate {
+	if v != nil {
+		_c.SetFailedAccount(*v)
+	}
+	return _c
+}
+
 // SetStartedAt sets the "started_at" field.
 func (_c *RenewTaskCreate) SetStartedAt(v time.Time) *RenewTaskCreate {
 	_c.mutation.SetStartedAt(v)
@@ -174,6 +202,14 @@ func (_c *RenewTaskCreate) defaults() {
 		v := renewtask.DefaultTrigger
 		_c.mutation.SetTrigger(v)
 	}
+	if _, ok := _c.mutation.ErrorCode(); !ok {
+		v := renewtask.DefaultErrorCode
+		_c.mutation.SetErrorCode(v)
+	}
+	if _, ok := _c.mutation.FailedAccount(); !ok {
+		v := renewtask.DefaultFailedAccount
+		_c.mutation.SetFailedAccount(v)
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := renewtask.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
@@ -272,6 +308,14 @@ func (_c *RenewTaskCreate) createSpec() (*RenewTask, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ErrorMessage(); ok {
 		_spec.SetField(renewtask.FieldErrorMessage, field.TypeString, value)
 		_node.ErrorMessage = value
+	}
+	if value, ok := _c.mutation.ErrorCode(); ok {
+		_spec.SetField(renewtask.FieldErrorCode, field.TypeString, value)
+		_node.ErrorCode = value
+	}
+	if value, ok := _c.mutation.FailedAccount(); ok {
+		_spec.SetField(renewtask.FieldFailedAccount, field.TypeString, value)
+		_node.FailedAccount = value
 	}
 	if value, ok := _c.mutation.StartedAt(); ok {
 		_spec.SetField(renewtask.FieldStartedAt, field.TypeTime, value)

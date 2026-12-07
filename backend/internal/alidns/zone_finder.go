@@ -3,6 +3,7 @@ package alidns
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -16,6 +17,15 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/solarhell/certship/pkg/ent"
+)
+
+var (
+	// ErrExternalDNS indicates the domain's authoritative nameservers do not point to Aliyun DNS.
+	ErrExternalDNS = errors.New("external dns")
+	// ErrDNSAccountMissing indicates Aliyun NS is active, but none of the configured accounts owns the zone.
+	ErrDNSAccountMissing = errors.New("dns account missing")
+	// ErrDNSZoneAmbiguous indicates multiple configured accounts hold the zone.
+	ErrDNSZoneAmbiguous = errors.New("dns zone ambiguous")
 )
 
 // 阿里云 DNS 的权威 NS 域名后缀。
@@ -59,7 +69,7 @@ func FindAccountForDomain(
 		return nil, zone, fmt.Errorf("查询 zone %s 的 NS 失败: %w", zone, err)
 	}
 	if !aliyunNS {
-		return nil, zone, fmt.Errorf("zone %s 的 NS 未指向阿里云 DNS", zone)
+		return nil, zone, fmt.Errorf("%w: zone %s 的 NS 未指向阿里云 DNS", ErrExternalDNS, zone)
 	}
 
 	for _, acc := range accounts {
@@ -82,7 +92,7 @@ func FindAccountForDomain(
 		}
 		return acc, zone, nil
 	}
-	return nil, zone, fmt.Errorf("zone %s 的 NS 指向阿里云,但不在已添加的任何云账号下(请添加持有此 zone 的阿里云账号)", zone)
+	return nil, zone, fmt.Errorf("%w: zone %s 的 NS 指向阿里云,但不在已添加的任何云账号下(请添加持有此 zone 的阿里云账号)", ErrDNSAccountMissing, zone)
 }
 
 // InspectZone 找出 domain 所属的权威 zone,并判断该 zone 的 NS 是否指向阿里云。

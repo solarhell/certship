@@ -24,6 +24,10 @@ const (
 	FieldLog = "log"
 	// FieldErrorMessage holds the string denoting the error_message field in the database.
 	FieldErrorMessage = "error_message"
+	// FieldErrorCode holds the string denoting the error_code field in the database.
+	FieldErrorCode = "error_code"
+	// FieldFailedAccount holds the string denoting the failed_account field in the database.
+	FieldFailedAccount = "failed_account"
 	// FieldStartedAt holds the string denoting the started_at field in the database.
 	FieldStartedAt = "started_at"
 	// FieldFinishedAt holds the string denoting the finished_at field in the database.
@@ -42,6 +46,8 @@ var Columns = []string{
 	FieldTrigger,
 	FieldLog,
 	FieldErrorMessage,
+	FieldErrorCode,
+	FieldFailedAccount,
 	FieldStartedAt,
 	FieldFinishedAt,
 	FieldCreatedAt,
@@ -60,6 +66,10 @@ func ValidColumn(column string) bool {
 var (
 	// DomainValidator is a validator for the "domain" field. It is called by the builders before save.
 	DomainValidator func(string) error
+	// DefaultErrorCode holds the default value on creation for the "error_code" field.
+	DefaultErrorCode string
+	// DefaultFailedAccount holds the default value on creation for the "failed_account" field.
+	DefaultFailedAccount string
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultID holds the default value on creation for the "id" field.
@@ -148,6 +158,16 @@ func ByTrigger(opts ...sql.OrderTermOption) OrderOption {
 // ByErrorMessage orders the results by the error_message field.
 func ByErrorMessage(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldErrorMessage, opts...).ToFunc()
+}
+
+// ByErrorCode orders the results by the error_code field.
+func ByErrorCode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldErrorCode, opts...).ToFunc()
+}
+
+// ByFailedAccount orders the results by the failed_account field.
+func ByFailedAccount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFailedAccount, opts...).ToFunc()
 }
 
 // ByStartedAt orders the results by the started_at field.

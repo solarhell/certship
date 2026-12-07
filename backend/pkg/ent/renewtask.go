@@ -30,6 +30,10 @@ type RenewTask struct {
 	Log []model.TaskLogEntry `json:"log,omitempty"`
 	// 失败原因
 	ErrorMessage string `json:"error_message,omitempty"`
+	// 结构化失败错误码
+	ErrorCode string `json:"error_code,omitempty"`
+	// 失败关联的云账号名称
+	FailedAccount string `json:"failed_account,omitempty"`
 	// 开始执行时间
 	StartedAt *time.Time `json:"started_at,omitempty"`
 	// 完成时间
@@ -46,7 +50,7 @@ func (*RenewTask) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case renewtask.FieldLog:
 			values[i] = new([]byte)
-		case renewtask.FieldID, renewtask.FieldDomain, renewtask.FieldStatus, renewtask.FieldTrigger, renewtask.FieldErrorMessage:
+		case renewtask.FieldID, renewtask.FieldDomain, renewtask.FieldStatus, renewtask.FieldTrigger, renewtask.FieldErrorMessage, renewtask.FieldErrorCode, renewtask.FieldFailedAccount:
 			values[i] = new(sql.NullString)
 		case renewtask.FieldStartedAt, renewtask.FieldFinishedAt, renewtask.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -102,6 +106,18 @@ func (_m *RenewTask) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field error_message", values[i])
 			} else if value.Valid {
 				_m.ErrorMessage = value.String
+			}
+		case renewtask.FieldErrorCode:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field error_code", values[i])
+			} else if value.Valid {
+				_m.ErrorCode = value.String
+			}
+		case renewtask.FieldFailedAccount:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field failed_account", values[i])
+			} else if value.Valid {
+				_m.FailedAccount = value.String
 			}
 		case renewtask.FieldStartedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -173,6 +189,12 @@ func (_m *RenewTask) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("error_message=")
 	builder.WriteString(_m.ErrorMessage)
+	builder.WriteString(", ")
+	builder.WriteString("error_code=")
+	builder.WriteString(_m.ErrorCode)
+	builder.WriteString(", ")
+	builder.WriteString("failed_account=")
+	builder.WriteString(_m.FailedAccount)
 	builder.WriteString(", ")
 	if v := _m.StartedAt; v != nil {
 		builder.WriteString("started_at=")

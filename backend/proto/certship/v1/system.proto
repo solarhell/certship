@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package certship.v1;
+
+option go_package = "github.com/solarhell/certship/pkg/api/certship/v1;certshipv1";
+
+service SystemService {
+  rpc GetSystemStatus(GetSystemStatusRequest) returns (GetSystemStatusResponse);
+}
+
+message GetSystemStatusRequest {}
+
+message AccountScanStatus {
+  string id = 1;
+  string name = 2;
+  bool enabled = 3;
+  bool oss_ok = 4;
+  bool cdn_ok = 5;
+  bool dns_ok = 6;
+}
+
+message GetSystemStatusResponse {
+  string version = 1;
+  string git_commit = 2;
+  string build_date = 3;
+  string observed_at = 4;
+  bool from_cache = 5;
+  bool coverage_complete = 6;
+  uint32 total_domains = 7;
+  uint32 expiring_soon_count = 8;
+  uint32 blocked_count = 9;
+  uint32 ownership_issue_count = 10;
+  uint32 active_api_key_count = 11;
+  repeated AccountScanStatus accounts = 12;
+}

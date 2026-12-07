@@ -44,6 +44,10 @@ type Domain struct {
 	LastNotifiedAt *time.Time `json:"last_notified_at,omitempty"`
 	// 最近一次错误信息
 	ErrorMessage string `json:"error_message,omitempty"`
+	// 最近一次结构化错误码
+	ErrorCode string `json:"error_code,omitempty"`
+	// 最近一次失败关联的云账号名称
+	FailedAccount string `json:"failed_account,omitempty"`
 	// 无法自动续期的阻塞原因(如 DNS 不在阿里云/未添加对应账号),非空表示跳过续期
 	BlockedReason string `json:"blocked_reason,omitempty"`
 	// 创建时间
@@ -62,7 +66,7 @@ func (*Domain) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case domain.FieldRetryCount:
 			values[i] = new(sql.NullInt64)
-		case domain.FieldID, domain.FieldDomain, domain.FieldCertPem, domain.FieldKeyPem, domain.FieldStatus, domain.FieldErrorKind, domain.FieldNotifiedState, domain.FieldErrorMessage, domain.FieldBlockedReason:
+		case domain.FieldID, domain.FieldDomain, domain.FieldCertPem, domain.FieldKeyPem, domain.FieldStatus, domain.FieldErrorKind, domain.FieldNotifiedState, domain.FieldErrorMessage, domain.FieldErrorCode, domain.FieldFailedAccount, domain.FieldBlockedReason:
 			values[i] = new(sql.NullString)
 		case domain.FieldIssuedAt, domain.FieldExpiresAt, domain.FieldNextRetryAt, domain.FieldLastNotifiedAt, domain.FieldCreatedAt, domain.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -169,6 +173,18 @@ func (_m *Domain) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ErrorMessage = value.String
 			}
+		case domain.FieldErrorCode:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field error_code", values[i])
+			} else if value.Valid {
+				_m.ErrorCode = value.String
+			}
+		case domain.FieldFailedAccount:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field failed_account", values[i])
+			} else if value.Valid {
+				_m.FailedAccount = value.String
+			}
 		case domain.FieldBlockedReason:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field blocked_reason", values[i])
@@ -269,6 +285,12 @@ func (_m *Domain) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("error_message=")
 	builder.WriteString(_m.ErrorMessage)
+	builder.WriteString(", ")
+	builder.WriteString("error_code=")
+	builder.WriteString(_m.ErrorCode)
+	builder.WriteString(", ")
+	builder.WriteString("failed_account=")
+	builder.WriteString(_m.FailedAccount)
 	builder.WriteString(", ")
 	builder.WriteString("blocked_reason=")
 	builder.WriteString(_m.BlockedReason)

@@ -110,6 +110,46 @@ func (_u *RenewTaskUpdate) ClearErrorMessage() *RenewTaskUpdate {
 	return _u
 }
 
+// SetErrorCode sets the "error_code" field.
+func (_u *RenewTaskUpdate) SetErrorCode(v string) *RenewTaskUpdate {
+	_u.mutation.SetErrorCode(v)
+	return _u
+}
+
+// SetNillableErrorCode sets the "error_code" field if the given value is not nil.
+func (_u *RenewTaskUpdate) SetNillableErrorCode(v *string) *RenewTaskUpdate {
+	if v != nil {
+		_u.SetErrorCode(*v)
+	}
+	return _u
+}
+
+// ClearErrorCode clears the value of the "error_code" field.
+func (_u *RenewTaskUpdate) ClearErrorCode() *RenewTaskUpdate {
+	_u.mutation.ClearErrorCode()
+	return _u
+}
+
+// SetFailedAccount sets the "failed_account" field.
+func (_u *RenewTaskUpdate) SetFailedAccount(v string) *RenewTaskUpdate {
+	_u.mutation.SetFailedAccount(v)
+	return _u
+}
+
+// SetNillableFailedAccount sets the "failed_account" field if the given value is not nil.
+func (_u *RenewTaskUpdate) SetNillableFailedAccount(v *string) *RenewTaskUpdate {
+	if v != nil {
+		_u.SetFailedAccount(*v)
+	}
+	return _u
+}
+
+// ClearFailedAccount clears the value of the "failed_account" field.
+func (_u *RenewTaskUpdate) ClearFailedAccount() *RenewTaskUpdate {
+	_u.mutation.ClearFailedAccount()
+	return _u
+}
+
 // SetStartedAt sets the "started_at" field.
 func (_u *RenewTaskUpdate) SetStartedAt(v time.Time) *RenewTaskUpdate {
 	_u.mutation.SetStartedAt(v)
@@ -240,6 +280,18 @@ func (_u *RenewTaskUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.ErrorMessageCleared() {
 		_spec.ClearField(renewtask.FieldErrorMessage, field.TypeString)
 	}
+	if value, ok := _u.mutation.ErrorCode(); ok {
+		_spec.SetField(renewtask.FieldErrorCode, field.TypeString, value)
+	}
+	if _u.mutation.ErrorCodeCleared() {
+		_spec.ClearField(renewtask.FieldErrorCode, field.TypeString)
+	}
+	if value, ok := _u.mutation.FailedAccount(); ok {
+		_spec.SetField(renewtask.FieldFailedAccount, field.TypeString, value)
+	}
+	if _u.mutation.FailedAccountCleared() {
+		_spec.ClearField(renewtask.FieldFailedAccount, field.TypeString)
+	}
 	if value, ok := _u.mutation.StartedAt(); ok {
 		_spec.SetField(renewtask.FieldStartedAt, field.TypeTime, value)
 	}
@@ -349,6 +401,46 @@ func (_u *RenewTaskUpdateOne) SetNillableErrorMessage(v *string) *RenewTaskUpdat
 // ClearErrorMessage clears the value of the "error_message" field.
 func (_u *RenewTaskUpdateOne) ClearErrorMessage() *RenewTaskUpdateOne {
 	_u.mutation.ClearErrorMessage()
+	return _u
+}
+
+// SetErrorCode sets the "error_code" field.
+func (_u *RenewTaskUpdateOne) SetErrorCode(v string) *RenewTaskUpdateOne {
+	_u.mutation.SetErrorCode(v)
+	return _u
+}
+
+// SetNillableErrorCode sets the "error_code" field if the given value is not nil.
+func (_u *RenewTaskUpdateOne) SetNillableErrorCode(v *string) *RenewTaskUpdateOne {
+	if v != nil {
+		_u.SetErrorCode(*v)
+	}
+	return _u
+}
+
+// ClearErrorCode clears the value of the "error_code" field.
+func (_u *RenewTaskUpdateOne) ClearErrorCode() *RenewTaskUpdateOne {
+	_u.mutation.ClearErrorCode()
+	return _u
+}
+
+// SetFailedAccount sets the "failed_account" field.
+func (_u *RenewTaskUpdateOne) SetFailedAccount(v string) *RenewTaskUpdateOne {
+	_u.mutation.SetFailedAccount(v)
+	return _u
+}
+
+// SetNillableFailedAccount sets the "failed_account" field if the given value is not nil.
+func (_u *RenewTaskUpdateOne) SetNillableFailedAccount(v *string) *RenewTaskUpdateOne {
+	if v != nil {
+		_u.SetFailedAccount(*v)
+	}
+	return _u
+}
+
+// ClearFailedAccount clears the value of the "failed_account" field.
+func (_u *RenewTaskUpdateOne) ClearFailedAccount() *RenewTaskUpdateOne {
+	_u.mutation.ClearFailedAccount()
 	return _u
 }
 
@@ -511,6 +603,18 @@ func (_u *RenewTaskUpdateOne) sqlSave(ctx context.Context) (_node *RenewTask, er
 	}
 	if _u.mutation.ErrorMessageCleared() {
 		_spec.ClearField(renewtask.FieldErrorMessage, field.TypeString)
+	}
+	if value, ok := _u.mutation.ErrorCode(); ok {
+		_spec.SetField(renewtask.FieldErrorCode, field.TypeString, value)
+	}
+	if _u.mutation.ErrorCodeCleared() {
+		_spec.ClearField(renewtask.FieldErrorCode, field.TypeString)
+	}
+	if value, ok := _u.mutation.FailedAccount(); ok {
+		_spec.SetField(renewtask.FieldFailedAccount, field.TypeString, value)
+	}
+	if _u.mutation.FailedAccountCleared() {
+		_spec.ClearField(renewtask.FieldFailedAccount, field.TypeString)
 	}
 	if value, ok := _u.mutation.StartedAt(); ok {
 		_spec.SetField(renewtask.FieldStartedAt, field.TypeTime, value)

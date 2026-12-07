@@ -9,6 +9,30 @@ import (
 	"github.com/solarhell/certship/pkg/ent"
 )
 
+// The ApiAuditLogFunc type is an adapter to allow the use of ordinary
+// function as ApiAuditLog mutator.
+type ApiAuditLogFunc func(context.Context, *ent.ApiAuditLogMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ApiAuditLogFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ApiAuditLogMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ApiAuditLogMutation", m)
+}
+
+// The ApiKeyFunc type is an adapter to allow the use of ordinary
+// function as ApiKey mutator.
+type ApiKeyFunc func(context.Context, *ent.ApiKeyMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ApiKeyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ApiKeyMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ApiKeyMutation", m)
+}
+
 // The AppSettingsFunc type is an adapter to allow the use of ordinary
 // function as AppSettings mutator.
 type AppSettingsFunc func(context.Context, *ent.AppSettingsMutation) (ent.Value, error)

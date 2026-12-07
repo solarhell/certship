@@ -75,6 +75,16 @@ func (Domain) Fields() []ent.Field {
 			Optional().
 			Comment("最近一次错误信息"),
 
+		field.String("error_code").
+			Optional().
+			Default("").
+			Comment("最近一次结构化错误码"),
+
+		field.String("failed_account").
+			Optional().
+			Default("").
+			Comment("最近一次失败关联的云账号名称"),
+
 		field.Text("blocked_reason").
 			Optional().
 			Default("").

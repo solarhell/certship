@@ -40,6 +40,10 @@ const (
 	FieldLastNotifiedAt = "last_notified_at"
 	// FieldErrorMessage holds the string denoting the error_message field in the database.
 	FieldErrorMessage = "error_message"
+	// FieldErrorCode holds the string denoting the error_code field in the database.
+	FieldErrorCode = "error_code"
+	// FieldFailedAccount holds the string denoting the failed_account field in the database.
+	FieldFailedAccount = "failed_account"
 	// FieldBlockedReason holds the string denoting the blocked_reason field in the database.
 	FieldBlockedReason = "blocked_reason"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -66,6 +70,8 @@ var Columns = []string{
 	FieldNotifiedState,
 	FieldLastNotifiedAt,
 	FieldErrorMessage,
+	FieldErrorCode,
+	FieldFailedAccount,
 	FieldBlockedReason,
 	FieldCreatedAt,
 	FieldUpdatedAt,
@@ -90,6 +96,10 @@ var (
 	DefaultRetryCount int
 	// RetryCountValidator is a validator for the "retry_count" field. It is called by the builders before save.
 	RetryCountValidator func(int) error
+	// DefaultErrorCode holds the default value on creation for the "error_code" field.
+	DefaultErrorCode string
+	// DefaultFailedAccount holds the default value on creation for the "failed_account" field.
+	DefaultFailedAccount string
 	// DefaultBlockedReason holds the default value on creation for the "blocked_reason" field.
 	DefaultBlockedReason string
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
@@ -230,6 +240,16 @@ func ByLastNotifiedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByErrorMessage orders the results by the error_message field.
 func ByErrorMessage(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldErrorMessage, opts...).ToFunc()
+}
+
+// ByErrorCode orders the results by the error_code field.
+func ByErrorCode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldErrorCode, opts...).ToFunc()
+}
+
+// ByFailedAccount orders the results by the failed_account field.
+func ByFailedAccount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFailedAccount, opts...).ToFunc()
 }
 
 // ByBlockedReason orders the results by the blocked_reason field.

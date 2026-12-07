@@ -194,6 +194,34 @@ func (_c *DomainCreate) SetNillableErrorMessage(v *string) *DomainCreate {
 	return _c
 }
 
+// SetErrorCode sets the "error_code" field.
+func (_c *DomainCreate) SetErrorCode(v string) *DomainCreate {
+	_c.mutation.SetErrorCode(v)
+	return _c
+}
+
+// SetNillableErrorCode sets the "error_code" field if the given value is not nil.
+func (_c *DomainCreate) SetNillableErrorCode(v *string) *DomainCreate {
+	if v != nil {
+		_c.SetErrorCode(*v)
+	}
+	return _c
+}
+
+// SetFailedAccount sets the "failed_account" field.
+func (_c *DomainCreate) SetFailedAccount(v string) *DomainCreate {
+	_c.mutation.SetFailedAccount(v)
+	return _c
+}
+
+// SetNillableFailedAccount sets the "failed_account" field if the given value is not nil.
+func (_c *DomainCreate) SetNillableFailedAccount(v *string) *DomainCreate {
+	if v != nil {
+		_c.SetFailedAccount(*v)
+	}
+	return _c
+}
+
 // SetBlockedReason sets the "blocked_reason" field.
 func (_c *DomainCreate) SetBlockedReason(v string) *DomainCreate {
 	_c.mutation.SetBlockedReason(v)
@@ -300,6 +328,14 @@ func (_c *DomainCreate) defaults() {
 	if _, ok := _c.mutation.ErrorKind(); !ok {
 		v := domain.DefaultErrorKind
 		_c.mutation.SetErrorKind(v)
+	}
+	if _, ok := _c.mutation.ErrorCode(); !ok {
+		v := domain.DefaultErrorCode
+		_c.mutation.SetErrorCode(v)
+	}
+	if _, ok := _c.mutation.FailedAccount(); !ok {
+		v := domain.DefaultFailedAccount
+		_c.mutation.SetFailedAccount(v)
 	}
 	if _, ok := _c.mutation.BlockedReason(); !ok {
 		v := domain.DefaultBlockedReason
@@ -453,6 +489,14 @@ func (_c *DomainCreate) createSpec() (*Domain, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ErrorMessage(); ok {
 		_spec.SetField(domain.FieldErrorMessage, field.TypeString, value)
 		_node.ErrorMessage = value
+	}
+	if value, ok := _c.mutation.ErrorCode(); ok {
+		_spec.SetField(domain.FieldErrorCode, field.TypeString, value)
+		_node.ErrorCode = value
+	}
+	if value, ok := _c.mutation.FailedAccount(); ok {
+		_spec.SetField(domain.FieldFailedAccount, field.TypeString, value)
+		_node.FailedAccount = value
 	}
 	if value, ok := _c.mutation.BlockedReason(); ok {
 		_spec.SetField(domain.FieldBlockedReason, field.TypeString, value)

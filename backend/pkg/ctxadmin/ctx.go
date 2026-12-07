@@ -6,22 +6,73 @@ import (
 	"github.com/solarhell/certship/pkg/ent"
 )
 
+const (
+	ActorTypeUser   = "user"
+	ActorTypeAPIKey = "api_key"
+)
+
 type ctxMarker struct{}
 
 var ctxMarkerKey = &ctxMarker{}
 
+// AuthContext carries the authenticated user session or scoped API key into handlers and audit middleware.
 type AuthContext struct {
-	Token  string
-	UserID string
-	User   *ent.User
+	ActorType string
+	Token     string
+	UserID    string
+	User      *ent.User
+	APIKeyID  string
+	APIKey    *ent.ApiKey
+	Scopes    map[string]bool
+}
+
+func (a AuthContext) IsUser() bool {
+	return a.ActorType == ActorTypeUser && a.User != nil
+}
+
+func (a AuthContext) IsAPIKey() bool {
+	return a.ActorType == ActorTypeAPIKey && a.APIKey != nil
+}
+
+func (a AuthContext) HasScope(scope string) bool {
+	return a.Scopes != nil && a.Scopes[scope]
+}
+
+func (a AuthContext) ActorID() string {
+	if a.IsAPIKey() {
+		return a.APIKeyID
+	}
+	return a.UserID
+}
+
+func (a AuthContext) ActorName() string {
+	if a.IsAPIKey() {
+		return a.APIKey.Name
+	}
+	if a.User != nil {
+		return a.User.Username
+	}
+	return ""
+}
+
+func (a AuthContext) KeyPrefix() string {
+	if a.IsAPIKey() {
+		return a.APIKey.KeyPrefix
+	}
+	return ""
 }
 
 func SetInContext(ctx context.Context, info AuthContext) context.Context {
 	return context.WithValue(ctx, ctxMarkerKey, info)
 }
 
-func MustExtract(ctx context.Context) AuthContext {
+func Extract(ctx context.Context) (AuthContext, bool) {
 	info, ok := ctx.Value(ctxMarkerKey).(AuthContext)
+	return info, ok
+}
+
+func MustExtract(ctx context.Context) AuthContext {
+	info, ok := Extract(ctx)
 	if !ok {
 		panic("ctx does not contain AuthContext")
 	}

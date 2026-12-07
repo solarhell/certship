@@ -11,6 +11,7 @@ import (
 	alioss "github.com/aliyun/alibabacloud-oss-go-sdk-v2/oss"
 	"github.com/go-acme/lego/v5/acme"
 
+	alidnsutil "github.com/solarhell/certship/internal/alidns"
 	entdomain "github.com/solarhell/certship/pkg/ent/domain"
 )
 
@@ -126,4 +127,62 @@ func TestBackoffJitterStaysBounded(t *testing.T) {
 
 func teaError(code string, status int) error {
 	return &tea.SDKError{Code: &code, StatusCode: &status}
+}
+
+func TestAnalyzeStructuredCodes(t *testing.T) {
+	cases := []struct {
+		name     string
+		err      error
+		wantKind entdomain.ErrorKind
+		wantCode string
+	}{
+		{
+			"OSS CAS permission denied",
+			&alioss.ServiceError{Code: "AccessDenied", StatusCode: 403, Message: "You are forbidden to yundun-cert:CreateSSLCertificate."},
+			entdomain.ErrorKindPermanent,
+			"oss_cas_permission_denied",
+		},
+		{
+			"Other OSS AccessDenied",
+			&alioss.ServiceError{Code: "AccessDenied", StatusCode: 403, Message: "AccessDenied on bucket"},
+			entdomain.ErrorKindPermanent,
+			"oss_access_denied",
+		},
+		{
+			"External DNS error",
+			fmt.Errorf("定位 DNS 账号失败: %w", alidnsutil.ErrExternalDNS),
+			entdomain.ErrorKindPermanent,
+			"dns_external",
+		},
+		{
+			"Missing DNS account",
+			fmt.Errorf("定位 DNS 账号失败: %w", alidnsutil.ErrDNSAccountMissing),
+			entdomain.ErrorKindPermanent,
+			"dns_account_missing",
+		},
+		{
+			"ACME CAA",
+			&acme.ProblemDetails{Type: "urn:ietf:params:acme:error:caa"},
+			entdomain.ErrorKindPermanent,
+			"acme_caa_blocked",
+		},
+		{
+			"CDN offline",
+			teaError("InvalidDomain.Offline", 400),
+			entdomain.ErrorKindPermanent,
+			"cdn_domain_offline",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := Analyze(tc.err)
+			if got.Kind != tc.wantKind || got.Code != tc.wantCode {
+				t.Fatalf("Analyze() = %+v, want kind=%v code=%q", got, tc.wantKind, tc.wantCode)
+			}
+			if got.SuggestedAction == "" {
+				t.Fatalf("expected non-empty SuggestedAction for %s", tc.name)
+			}
+		})
+	}
 }

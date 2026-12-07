@@ -5,6 +5,8 @@ package ent
 import (
 	"time"
 
+	"github.com/solarhell/certship/pkg/ent/apiauditlog"
+	"github.com/solarhell/certship/pkg/ent/apikey"
 	"github.com/solarhell/certship/pkg/ent/appsettings"
 	"github.com/solarhell/certship/pkg/ent/authtoken"
 	"github.com/solarhell/certship/pkg/ent/cloudaccount"
@@ -19,6 +21,124 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	apiauditlogFields := entschema.ApiAuditLog{}.Fields()
+	_ = apiauditlogFields
+	// apiauditlogDescActorID is the schema descriptor for actor_id field.
+	apiauditlogDescActorID := apiauditlogFields[2].Descriptor()
+	// apiauditlog.ActorIDValidator is a validator for the "actor_id" field. It is called by the builders before save.
+	apiauditlog.ActorIDValidator = apiauditlogDescActorID.Validators[0].(func(string) error)
+	// apiauditlogDescActorName is the schema descriptor for actor_name field.
+	apiauditlogDescActorName := apiauditlogFields[3].Descriptor()
+	// apiauditlog.ActorNameValidator is a validator for the "actor_name" field. It is called by the builders before save.
+	apiauditlog.ActorNameValidator = apiauditlogDescActorName.Validators[0].(func(string) error)
+	// apiauditlogDescKeyPrefix is the schema descriptor for key_prefix field.
+	apiauditlogDescKeyPrefix := apiauditlogFields[4].Descriptor()
+	// apiauditlog.DefaultKeyPrefix holds the default value on creation for the key_prefix field.
+	apiauditlog.DefaultKeyPrefix = apiauditlogDescKeyPrefix.Default.(string)
+	// apiauditlogDescMethod is the schema descriptor for method field.
+	apiauditlogDescMethod := apiauditlogFields[5].Descriptor()
+	// apiauditlog.MethodValidator is a validator for the "method" field. It is called by the builders before save.
+	apiauditlog.MethodValidator = apiauditlogDescMethod.Validators[0].(func(string) error)
+	// apiauditlogDescAction is the schema descriptor for action field.
+	apiauditlogDescAction := apiauditlogFields[6].Descriptor()
+	// apiauditlog.ActionValidator is a validator for the "action" field. It is called by the builders before save.
+	apiauditlog.ActionValidator = apiauditlogDescAction.Validators[0].(func(string) error)
+	// apiauditlogDescIsWrite is the schema descriptor for is_write field.
+	apiauditlogDescIsWrite := apiauditlogFields[7].Descriptor()
+	// apiauditlog.DefaultIsWrite holds the default value on creation for the is_write field.
+	apiauditlog.DefaultIsWrite = apiauditlogDescIsWrite.Default.(bool)
+	// apiauditlogDescResource is the schema descriptor for resource field.
+	apiauditlogDescResource := apiauditlogFields[8].Descriptor()
+	// apiauditlog.DefaultResource holds the default value on creation for the resource field.
+	apiauditlog.DefaultResource = apiauditlogDescResource.Default.(string)
+	// apiauditlogDescRequestSummary is the schema descriptor for request_summary field.
+	apiauditlogDescRequestSummary := apiauditlogFields[9].Descriptor()
+	// apiauditlog.DefaultRequestSummary holds the default value on creation for the request_summary field.
+	apiauditlog.DefaultRequestSummary = apiauditlogDescRequestSummary.Default.(string)
+	// apiauditlogDescReason is the schema descriptor for reason field.
+	apiauditlogDescReason := apiauditlogFields[10].Descriptor()
+	// apiauditlog.DefaultReason holds the default value on creation for the reason field.
+	apiauditlog.DefaultReason = apiauditlogDescReason.Default.(string)
+	// apiauditlogDescStatusCode is the schema descriptor for status_code field.
+	apiauditlogDescStatusCode := apiauditlogFields[11].Descriptor()
+	// apiauditlog.StatusCodeValidator is a validator for the "status_code" field. It is called by the builders before save.
+	apiauditlog.StatusCodeValidator = apiauditlogDescStatusCode.Validators[0].(func(string) error)
+	// apiauditlogDescErrorMessage is the schema descriptor for error_message field.
+	apiauditlogDescErrorMessage := apiauditlogFields[12].Descriptor()
+	// apiauditlog.DefaultErrorMessage holds the default value on creation for the error_message field.
+	apiauditlog.DefaultErrorMessage = apiauditlogDescErrorMessage.Default.(string)
+	// apiauditlogDescDurationMs is the schema descriptor for duration_ms field.
+	apiauditlogDescDurationMs := apiauditlogFields[13].Descriptor()
+	// apiauditlog.DefaultDurationMs holds the default value on creation for the duration_ms field.
+	apiauditlog.DefaultDurationMs = apiauditlogDescDurationMs.Default.(int64)
+	// apiauditlogDescClientIP is the schema descriptor for client_ip field.
+	apiauditlogDescClientIP := apiauditlogFields[14].Descriptor()
+	// apiauditlog.DefaultClientIP holds the default value on creation for the client_ip field.
+	apiauditlog.DefaultClientIP = apiauditlogDescClientIP.Default.(string)
+	// apiauditlogDescUserAgent is the schema descriptor for user_agent field.
+	apiauditlogDescUserAgent := apiauditlogFields[15].Descriptor()
+	// apiauditlog.DefaultUserAgent holds the default value on creation for the user_agent field.
+	apiauditlog.DefaultUserAgent = apiauditlogDescUserAgent.Default.(string)
+	// apiauditlogDescCreatedAt is the schema descriptor for created_at field.
+	apiauditlogDescCreatedAt := apiauditlogFields[16].Descriptor()
+	// apiauditlog.DefaultCreatedAt holds the default value on creation for the created_at field.
+	apiauditlog.DefaultCreatedAt = apiauditlogDescCreatedAt.Default.(func() time.Time)
+	// apiauditlogDescID is the schema descriptor for id field.
+	apiauditlogDescID := apiauditlogFields[0].Descriptor()
+	// apiauditlog.DefaultID holds the default value on creation for the id field.
+	apiauditlog.DefaultID = apiauditlogDescID.Default.(func() string)
+	// apiauditlog.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	apiauditlog.IDValidator = apiauditlogDescID.Validators[0].(func(string) error)
+	apikeyFields := entschema.ApiKey{}.Fields()
+	_ = apikeyFields
+	// apikeyDescName is the schema descriptor for name field.
+	apikeyDescName := apikeyFields[1].Descriptor()
+	// apikey.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	apikey.NameValidator = apikeyDescName.Validators[0].(func(string) error)
+	// apikeyDescDescription is the schema descriptor for description field.
+	apikeyDescDescription := apikeyFields[2].Descriptor()
+	// apikey.DefaultDescription holds the default value on creation for the description field.
+	apikey.DefaultDescription = apikeyDescDescription.Default.(string)
+	// apikeyDescKeyPrefix is the schema descriptor for key_prefix field.
+	apikeyDescKeyPrefix := apikeyFields[3].Descriptor()
+	// apikey.KeyPrefixValidator is a validator for the "key_prefix" field. It is called by the builders before save.
+	apikey.KeyPrefixValidator = apikeyDescKeyPrefix.Validators[0].(func(string) error)
+	// apikeyDescKeyHash is the schema descriptor for key_hash field.
+	apikeyDescKeyHash := apikeyFields[4].Descriptor()
+	// apikey.KeyHashValidator is a validator for the "key_hash" field. It is called by the builders before save.
+	apikey.KeyHashValidator = apikeyDescKeyHash.Validators[0].(func(string) error)
+	// apikeyDescNeverExpires is the schema descriptor for never_expires field.
+	apikeyDescNeverExpires := apikeyFields[6].Descriptor()
+	// apikey.DefaultNeverExpires holds the default value on creation for the never_expires field.
+	apikey.DefaultNeverExpires = apikeyDescNeverExpires.Default.(bool)
+	// apikeyDescLastUsedIP is the schema descriptor for last_used_ip field.
+	apikeyDescLastUsedIP := apikeyFields[11].Descriptor()
+	// apikey.DefaultLastUsedIP holds the default value on creation for the last_used_ip field.
+	apikey.DefaultLastUsedIP = apikeyDescLastUsedIP.Default.(string)
+	// apikeyDescUseCount is the schema descriptor for use_count field.
+	apikeyDescUseCount := apikeyFields[12].Descriptor()
+	// apikey.DefaultUseCount holds the default value on creation for the use_count field.
+	apikey.DefaultUseCount = apikeyDescUseCount.Default.(int64)
+	// apikeyDescCreatedBy is the schema descriptor for created_by field.
+	apikeyDescCreatedBy := apikeyFields[13].Descriptor()
+	// apikey.CreatedByValidator is a validator for the "created_by" field. It is called by the builders before save.
+	apikey.CreatedByValidator = apikeyDescCreatedBy.Validators[0].(func(string) error)
+	// apikeyDescCreatedAt is the schema descriptor for created_at field.
+	apikeyDescCreatedAt := apikeyFields[14].Descriptor()
+	// apikey.DefaultCreatedAt holds the default value on creation for the created_at field.
+	apikey.DefaultCreatedAt = apikeyDescCreatedAt.Default.(func() time.Time)
+	// apikeyDescUpdatedAt is the schema descriptor for updated_at field.
+	apikeyDescUpdatedAt := apikeyFields[15].Descriptor()
+	// apikey.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	apikey.DefaultUpdatedAt = apikeyDescUpdatedAt.Default.(func() time.Time)
+	// apikey.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	apikey.UpdateDefaultUpdatedAt = apikeyDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// apikeyDescID is the schema descriptor for id field.
+	apikeyDescID := apikeyFields[0].Descriptor()
+	// apikey.DefaultID holds the default value on creation for the id field.
+	apikey.DefaultID = apikeyDescID.Default.(func() string)
+	// apikey.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	apikey.IDValidator = apikeyDescID.Validators[0].(func(string) error)
 	appsettingsFields := entschema.AppSettings{}.Fields()
 	_ = appsettingsFields
 	// appsettingsDescScanInterval is the schema descriptor for scan_interval field.
@@ -159,16 +279,24 @@ func init() {
 	domain.DefaultRetryCount = domainDescRetryCount.Default.(int)
 	// domain.RetryCountValidator is a validator for the "retry_count" field. It is called by the builders before save.
 	domain.RetryCountValidator = domainDescRetryCount.Validators[0].(func(int) error)
+	// domainDescErrorCode is the schema descriptor for error_code field.
+	domainDescErrorCode := domainFields[14].Descriptor()
+	// domain.DefaultErrorCode holds the default value on creation for the error_code field.
+	domain.DefaultErrorCode = domainDescErrorCode.Default.(string)
+	// domainDescFailedAccount is the schema descriptor for failed_account field.
+	domainDescFailedAccount := domainFields[15].Descriptor()
+	// domain.DefaultFailedAccount holds the default value on creation for the failed_account field.
+	domain.DefaultFailedAccount = domainDescFailedAccount.Default.(string)
 	// domainDescBlockedReason is the schema descriptor for blocked_reason field.
-	domainDescBlockedReason := domainFields[14].Descriptor()
+	domainDescBlockedReason := domainFields[16].Descriptor()
 	// domain.DefaultBlockedReason holds the default value on creation for the blocked_reason field.
 	domain.DefaultBlockedReason = domainDescBlockedReason.Default.(string)
 	// domainDescCreatedAt is the schema descriptor for created_at field.
-	domainDescCreatedAt := domainFields[15].Descriptor()
+	domainDescCreatedAt := domainFields[17].Descriptor()
 	// domain.DefaultCreatedAt holds the default value on creation for the created_at field.
 	domain.DefaultCreatedAt = domainDescCreatedAt.Default.(func() time.Time)
 	// domainDescUpdatedAt is the schema descriptor for updated_at field.
-	domainDescUpdatedAt := domainFields[16].Descriptor()
+	domainDescUpdatedAt := domainFields[18].Descriptor()
 	// domain.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	domain.DefaultUpdatedAt = domainDescUpdatedAt.Default.(func() time.Time)
 	// domain.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
@@ -215,8 +343,16 @@ func init() {
 	renewtaskDescDomain := renewtaskFields[1].Descriptor()
 	// renewtask.DomainValidator is a validator for the "domain" field. It is called by the builders before save.
 	renewtask.DomainValidator = renewtaskDescDomain.Validators[0].(func(string) error)
+	// renewtaskDescErrorCode is the schema descriptor for error_code field.
+	renewtaskDescErrorCode := renewtaskFields[6].Descriptor()
+	// renewtask.DefaultErrorCode holds the default value on creation for the error_code field.
+	renewtask.DefaultErrorCode = renewtaskDescErrorCode.Default.(string)
+	// renewtaskDescFailedAccount is the schema descriptor for failed_account field.
+	renewtaskDescFailedAccount := renewtaskFields[7].Descriptor()
+	// renewtask.DefaultFailedAccount holds the default value on creation for the failed_account field.
+	renewtask.DefaultFailedAccount = renewtaskDescFailedAccount.Default.(string)
 	// renewtaskDescCreatedAt is the schema descriptor for created_at field.
-	renewtaskDescCreatedAt := renewtaskFields[8].Descriptor()
+	renewtaskDescCreatedAt := renewtaskFields[10].Descriptor()
 	// renewtask.DefaultCreatedAt holds the default value on creation for the created_at field.
 	renewtask.DefaultCreatedAt = renewtaskDescCreatedAt.Default.(func() time.Time)
 	// renewtaskDescID is the schema descriptor for id field.

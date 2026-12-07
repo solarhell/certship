@@ -12,6 +12,10 @@ import {
   Space,
   Tooltip,
   Alert,
+  Modal,
+  Descriptions,
+  List,
+  Typography,
 } from "antd";
 import {
   SyncOutlined,
@@ -20,6 +24,10 @@ import {
   StopOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined,
+  MedicineBoxOutlined,
+  CheckCircleOutlined,
+  ExclamationCircleOutlined,
+  CloseCircleOutlined,
 } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
@@ -27,8 +35,10 @@ import { createClient } from "@connectrpc/connect";
 import { create } from "@bufbuild/protobuf";
 import {
   CertificateService,
+  DiagnoseDomainRequestSchema,
   SetCertificateManagedRequestSchema,
   type CertificateItem,
+  type DiagnoseDomainResponse,
 } from "@buf/certship_api.bufbuild_es/certship/v1/certificate_pb";
 import {
   RenewTaskService,
@@ -37,7 +47,7 @@ import {
 import { transport } from "@/api/transport";
 import { useAutoRefresh, REFRESH_OPTIONS } from "@/hooks/useAutoRefresh";
 import OwnershipCell from "@/components/OwnershipCell";
-import { fetchAllCertificates } from "@/utils/certificates";
+import { fetchCertificatesSnapshot } from "@/utils/certificates";
 import { formatError } from "@/utils/error";
 import {
   getInvolvedAccounts,
@@ -70,6 +80,12 @@ export default function Certificates() {
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [accountFilter, setAccountFilter] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [observedAt, setObservedAt] = useState("");
+  const [fromCache, setFromCache] = useState(false);
+
+  const [diagDomain, setDiagDomain] = useState<string | null>(null);
+  const [diagLoading, setDiagLoading] = useState(false);
+  const [diagResult, setDiagResult] = useState<DiagnoseDomainResponse | null>(null);
 
   const rawOwnership = searchParams.get("ownership");
   const ownershipFilter: OwnershipFilter | null =
@@ -90,12 +106,16 @@ export default function Certificates() {
     setSearchParams(next, { replace: true });
   };
 
-  const fetchData = useCallback(() => {
+  const fetchData = useCallback((forceRefresh = false) => {
     setLoading(true);
     setLoadError("");
     const client = createClient(CertificateService, transport);
-    fetchAllCertificates(client)
-      .then((items) => setData(items))
+    fetchCertificatesSnapshot(client, forceRefresh)
+      .then((snap) => {
+        setData(snap.items);
+        setObservedAt(snap.observedAt);
+        setFromCache(snap.fromCache);
+      })
       .catch((err) => {
         setData([]);
         setLoadError(formatError(err));
@@ -103,10 +123,28 @@ export default function Certificates() {
       .finally(() => setLoading(false));
   }, []);
 
-  const { interval: refreshInterval, setInterval: setRefreshInterval } = useAutoRefresh(fetchData);
+  const { interval: refreshInterval, setInterval: setRefreshInterval } = useAutoRefresh(() =>
+    fetchData(true),
+  );
   useEffect(() => {
-    fetchData();
+    fetchData(false);
   }, [fetchData]);
+
+  const handleDiagnose = async (domain: string) => {
+    setDiagDomain(domain);
+    setDiagResult(null);
+    setDiagLoading(true);
+    try {
+      const client = createClient(CertificateService, transport);
+      const res = await client.diagnoseDomain(create(DiagnoseDomainRequestSchema, { domain }));
+      setDiagResult(res);
+    } catch (err) {
+      message.error(`诊断失败:${formatError(err)}`);
+      setDiagDomain(null);
+    } finally {
+      setDiagLoading(false);
+    }
+  };
 
   const handleRenew = async (domains: string[]) => {
     const client = createClient(RenewTaskService, transport);
@@ -280,10 +318,13 @@ export default function Certificates() {
     },
     {
       title: "操作",
-      width: 150,
+      width: 210,
       align: "center",
       render: (_, record) => (
         <Space size={8}>
+          <a onClick={() => void handleDiagnose(record.domain)}>
+            <MedicineBoxOutlined /> 诊断
+          </a>
           <Popconfirm title="确认续期？" onConfirm={() => handleRenew([record.domain])}>
             <a>
               <SyncOutlined /> 续期
@@ -313,118 +354,266 @@ export default function Certificates() {
   const selectedIds = selectedRows.map((c) => c.id);
 
   return (
-    <Card
-      title="证书列表"
-      extra={
-        <Space>
-          <Input
-            prefix={<SearchOutlined />}
-            placeholder="搜索"
-            allowClear
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ width: 160 }}
+    <>
+      <Card
+        title={
+          <Space size={10}>
+            <span>证书列表</span>
+            {observedAt && (
+              <Tooltip title={`云端观测时间：${dayjs(observedAt).format("YYYY-MM-DD HH:mm:ss")}`}>
+                <Tag color={fromCache ? "default" : "green"} style={{ fontWeight: 400 }}>
+                  {fromCache ? "缓存" : "实时"} {dayjs(observedAt).format("HH:mm:ss")}
+                </Tag>
+              </Tooltip>
+            )}
+          </Space>
+        }
+        extra={
+          <Space>
+            <Input
+              prefix={<SearchOutlined />}
+              placeholder="搜索"
+              allowClear
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{ width: 160 }}
+            />
+            <Select
+              placeholder="状态"
+              allowClear
+              value={statusFilter}
+              onChange={setStatusFilter}
+              style={{ width: 96 }}
+              options={[
+                { value: "active", label: "正常" },
+                { value: "pending", label: "待处理" },
+                { value: "error", label: "异常" },
+              ]}
+            />
+            <Select
+              placeholder="云账号"
+              allowClear
+              value={accountFilter}
+              onChange={setAccountFilter}
+              style={{ width: 140 }}
+              options={accountOptions}
+            />
+            <Select
+              placeholder="归属"
+              allowClear
+              value={ownershipFilter}
+              onChange={(v) => setOwnershipFilter((v as OwnershipFilter | undefined) ?? null)}
+              style={{ width: 130 }}
+              options={[
+                { value: "aligned", label: "归属一致" },
+                { value: "mismatch", label: "存在错配" },
+                { value: "cross_account", label: "跨账号混配" },
+                { value: "dns_unmanaged", label: "DNS 异常/未接入" },
+              ]}
+            />
+            <Select
+              value={refreshInterval}
+              onChange={setRefreshInterval}
+              style={{ width: 140 }}
+              options={REFRESH_OPTIONS}
+            />
+            <Button icon={<ReloadOutlined />} onClick={() => fetchData(true)}>
+              刷新
+            </Button>
+            {selectedRowKeys.length > 0 && (
+              <>
+                <Button
+                  type="primary"
+                  icon={<SyncOutlined />}
+                  onClick={() => void handleRenew(selectedDomains)}
+                >
+                  批量续期
+                </Button>
+                <Popconfirm
+                  title={`暂停托管选中的 ${selectedIds.length} 个域名？`}
+                  onConfirm={() => handleSetManaged(selectedIds, false)}
+                >
+                  <Button icon={<PauseCircleOutlined />}>批量暂停</Button>
+                </Popconfirm>
+              </>
+            )}
+          </Space>
+        }
+      >
+        {loadError && (
+          <Alert
+            type="error"
+            showIcon
+            title="无法获取阿里云资源"
+            description={loadError}
+            style={{ marginBottom: 16 }}
           />
-          <Select
-            placeholder="状态"
-            allowClear
-            value={statusFilter}
-            onChange={setStatusFilter}
-            style={{ width: 96 }}
-            options={[
-              { value: "active", label: "正常" },
-              { value: "pending", label: "待处理" },
-              { value: "error", label: "异常" },
-            ]}
+        )}
+        {!loadError && mismatchCount > 0 && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title={`检测到 ${mismatchCount} 个域名存在账号归属错配（跨账号混配 ${crossAccountCount} 个，DNS 异常/未接入 ${dnsProblemCount} 个）`}
+            action={
+              ownershipFilter !== "mismatch" ? (
+                <Button size="small" onClick={() => setOwnershipFilter("mismatch")}>
+                  只看错配
+                </Button>
+              ) : (
+                <Button size="small" onClick={() => setOwnershipFilter(null)}>
+                  显示全部
+                </Button>
+              )
+            }
           />
-          <Select
-            placeholder="云账号"
-            allowClear
-            value={accountFilter}
-            onChange={setAccountFilter}
-            style={{ width: 140 }}
-            options={accountOptions}
-          />
-          <Select
-            placeholder="归属"
-            allowClear
-            value={ownershipFilter}
-            onChange={(v) => setOwnershipFilter((v as OwnershipFilter | undefined) ?? null)}
-            style={{ width: 130 }}
-            options={[
-              { value: "aligned", label: "归属一致" },
-              { value: "mismatch", label: "存在错配" },
-              { value: "cross_account", label: "跨账号混配" },
-              { value: "dns_unmanaged", label: "DNS 异常/未接入" },
-            ]}
-          />
-          <Select
-            value={refreshInterval}
-            onChange={setRefreshInterval}
-            style={{ width: 140 }}
-            options={REFRESH_OPTIONS}
-          />
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>
-            刷新
-          </Button>
-          {selectedRowKeys.length > 0 && (
-            <>
-              <Button
-                type="primary"
-                icon={<SyncOutlined />}
-                onClick={() => void handleRenew(selectedDomains)}
-              >
-                批量续期
-              </Button>
-              <Popconfirm
-                title={`暂停托管选中的 ${selectedIds.length} 个域名？`}
-                onConfirm={() => handleSetManaged(selectedIds, false)}
-              >
-                <Button icon={<PauseCircleOutlined />}>批量暂停</Button>
-              </Popconfirm>
-            </>
-          )}
-        </Space>
-      }
-    >
-      {loadError && (
-        <Alert
-          type="error"
-          showIcon
-          title="无法获取阿里云资源"
-          description={loadError}
-          style={{ marginBottom: 16 }}
+        )}
+        <Table<CertificateItem>
+          rowKey="id"
+          columns={columns}
+          dataSource={filtered}
+          loading={loading}
+          pagination={{ pageSize: 20, showTotal: (t) => `共 ${t} 条` }}
+          size="middle"
+          rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          scroll={{ x: 1320 }}
         />
-      )}
-      {!loadError && mismatchCount > 0 && (
-        <Alert
-          type="warning"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title={`检测到 ${mismatchCount} 个域名存在账号归属错配（跨账号混配 ${crossAccountCount} 个，DNS 异常/未接入 ${dnsProblemCount} 个）`}
-          action={
-            ownershipFilter !== "mismatch" ? (
-              <Button size="small" onClick={() => setOwnershipFilter("mismatch")}>
-                只看错配
-              </Button>
-            ) : (
-              <Button size="small" onClick={() => setOwnershipFilter(null)}>
-                显示全部
-              </Button>
-            )
-          }
-        />
-      )}
-      <Table<CertificateItem>
-        rowKey="id"
-        columns={columns}
-        dataSource={filtered}
-        loading={loading}
-        pagination={{ pageSize: 20, showTotal: (t) => `共 ${t} 条` }}
-        size="middle"
-        rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
-        scroll={{ x: 1260 }}
-      />
-    </Card>
+      </Card>
+
+      <Modal
+        title={`只读预检诊断 - ${diagDomain ?? ""}`}
+        open={!!diagDomain}
+        onCancel={() => {
+          setDiagDomain(null);
+          setDiagResult(null);
+        }}
+        footer={[
+          <Button
+            key="close"
+            onClick={() => {
+              setDiagDomain(null);
+              setDiagResult(null);
+            }}
+          >
+            关闭
+          </Button>,
+          ...(diagDomain && diagResult?.readyToRenew
+            ? [
+                <Button
+                  key="renew"
+                  type="primary"
+                  icon={<SyncOutlined />}
+                  onClick={() => {
+                    const target = diagDomain;
+                    setDiagDomain(null);
+                    setDiagResult(null);
+                    void handleRenew([target]);
+                  }}
+                >
+                  立即续期
+                </Button>,
+              ]
+            : []),
+        ]}
+        width={760}
+      >
+        {diagLoading ? (
+          <div style={{ padding: "24px 0", textAlign: "center", color: "#999" }}>
+            正在实时检查云端绑定、DNS 与公网 443 TLS 证书...
+          </div>
+        ) : (
+          diagResult && (
+            <Space orientation="vertical" style={{ width: "100%", marginTop: 8 }} size={14}>
+              <Alert
+                type={diagResult.readyToRenew ? "success" : "error"}
+                showIcon
+                title={
+                  diagResult.readyToRenew
+                    ? "预检通过：具备自动续期与部署条件"
+                    : "存在阻断项：当前无法完成自动续期，请先按建议修复"
+                }
+              />
+
+              <List
+                bordered
+                size="small"
+                dataSource={diagResult.checks}
+                renderItem={(c) => (
+                  <List.Item>
+                    <Space orientation="vertical" size={2} style={{ width: "100%" }}>
+                      <Space>
+                        {c.status === "ok" ? (
+                          <CheckCircleOutlined style={{ color: "#52c41a" }} />
+                        ) : c.status === "warn" ? (
+                          <ExclamationCircleOutlined style={{ color: "#faad14" }} />
+                        ) : (
+                          <CloseCircleOutlined style={{ color: "#ff4d4f" }} />
+                        )}
+                        <Typography.Text strong>{c.name}</Typography.Text>
+                        <Tag
+                          color={
+                            c.status === "ok"
+                              ? "success"
+                              : c.status === "warn"
+                                ? "warning"
+                                : "error"
+                          }
+                        >
+                          {c.code}
+                        </Tag>
+                      </Space>
+                      <div>{c.message}</div>
+                      {c.suggestedAction && (
+                        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                          建议：{c.suggestedAction}
+                        </Typography.Text>
+                      )}
+                    </Space>
+                  </List.Item>
+                )}
+              />
+
+              {diagResult.liveTls && (
+                <Descriptions title="公网 443 端口实测 TLS" bordered size="small" column={2}>
+                  <Descriptions.Item label="连通性">
+                    {diagResult.liveTls.reachable ? (
+                      <Tag color="success">可达</Tag>
+                    ) : (
+                      <Tag color="warning">不可达: {diagResult.liveTls.error}</Tag>
+                    )}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="与云端一致性">
+                    {diagResult.liveTls.reachable ? (
+                      diagResult.liveTls.matchesCloudCert ? (
+                        <Tag color="success">一致</Tag>
+                      ) : (
+                        <Tag color="warning">不一致</Tag>
+                      )
+                    ) : (
+                      "-"
+                    )}
+                  </Descriptions.Item>
+                  {diagResult.liveTls.reachable && (
+                    <>
+                      <Descriptions.Item label="Subject / Issuer">
+                        {diagResult.liveTls.subject} / {diagResult.liveTls.issuer}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="有效期至">
+                        {dayjs(diagResult.liveTls.notAfter).format("YYYY-MM-DD HH:mm")}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="SHA-256 指纹" span={2}>
+                        <Typography.Text code style={{ fontSize: 11 }}>
+                          {diagResult.liveTls.sha256Fingerprint}
+                        </Typography.Text>
+                      </Descriptions.Item>
+                    </>
+                  )}
+                </Descriptions>
+              )}
+            </Space>
+          )
+        )}
+      </Modal>
+    </>
   );
 }

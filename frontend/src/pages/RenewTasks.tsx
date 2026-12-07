@@ -1,12 +1,25 @@
 import { useEffect, useState, useCallback } from "react";
-import { App, Table, Tag, Card, Select, Space, Tooltip, Button, Modal, Timeline } from "antd";
-import { ReloadOutlined, FileTextOutlined } from "@ant-design/icons";
+import {
+  App,
+  Table,
+  Tag,
+  Card,
+  Select,
+  Space,
+  Tooltip,
+  Button,
+  Modal,
+  Timeline,
+  Input,
+} from "antd";
+import { ReloadOutlined, FileTextOutlined, SearchOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import { createClient } from "@connectrpc/connect";
 import { create } from "@bufbuild/protobuf";
 import {
   RenewTaskService,
+  GetRenewTaskRequestSchema,
   ListRenewTasksRequestSchema,
   type RenewTaskItem,
 } from "@buf/certship_api.bufbuild_es/certship/v1/renew_task_pb";
@@ -30,30 +43,54 @@ export default function RenewTasks() {
   const [data, setData] = useState<RenewTaskItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [domainFilter, setDomainFilter] = useState("");
   const [logTask, setLogTask] = useState<RenewTaskItem | null>(null);
+  const [logLoading, setLogLoading] = useState(false);
 
   const fetchData = useCallback(() => {
     setLoading(true);
     const client = createClient(RenewTaskService, transport);
     client
-      .listRenewTasks(create(ListRenewTasksRequestSchema, { limit: BigInt(100) }))
+      .listRenewTasks(
+        create(ListRenewTasksRequestSchema, {
+          limit: BigInt(100),
+          includeLogs: false,
+          ...(statusFilter ? { status: statusFilter } : {}),
+          ...(domainFilter.trim() ? { domain: domainFilter.trim() } : {}),
+        }),
+      )
       .then((res) => setData([...res.tasks]))
       .catch((err) => message.error(`加载续期任务失败:${formatError(err)}`))
       .finally(() => setLoading(false));
-  }, [message]);
+  }, [message, statusFilter, domainFilter]);
 
   const { interval: refreshInterval, setInterval: setRefreshInterval } = useAutoRefresh(fetchData);
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  const filtered = statusFilter ? data.filter((t) => t.status === statusFilter) : data;
+  const openLogs = async (record: RenewTaskItem) => {
+    setLogTask(record);
+    if (record.log.length > 0) return;
+    setLogLoading(true);
+    try {
+      const client = createClient(RenewTaskService, transport);
+      const res = await client.getRenewTask(create(GetRenewTaskRequestSchema, { id: record.id }));
+      if (res.task) {
+        setLogTask(res.task);
+      }
+    } catch (err) {
+      message.error(`加载任务日志失败:${formatError(err)}`);
+    } finally {
+      setLogLoading(false);
+    }
+  };
 
   const columns: ColumnsType<RenewTaskItem> = [
-    { title: "域名", dataIndex: "domain", width: 280, ellipsis: true },
+    { title: "域名", dataIndex: "domain", width: 260, ellipsis: true },
     {
       title: "状态",
-      width: 70,
+      width: 75,
       align: "center",
       dataIndex: "status",
       render: (s: string) => {
@@ -63,7 +100,7 @@ export default function RenewTasks() {
     },
     {
       title: "触发",
-      width: 60,
+      width: 65,
       align: "center",
       dataIndex: "trigger",
       render: (t: string) => {
@@ -88,13 +125,15 @@ export default function RenewTasks() {
       },
     },
     {
-      title: "错误信息",
+      title: "错误码 / 原因",
       dataIndex: "errorMessage",
       ellipsis: true,
-      render: (v: string) =>
+      render: (v: string, r: RenewTaskItem) =>
         v ? (
-          <Tooltip title={v}>
-            <Tag color="error">失败</Tag>
+          <Tooltip title={`${r.failedAccount ? `账号: ${r.failedAccount}\n` : ""}${v}`}>
+            <Space size={4}>
+              {r.errorCode ? <Tag color="error">{r.errorCode}</Tag> : <Tag color="error">失败</Tag>}
+            </Space>
           </Tooltip>
         ) : (
           "-"
@@ -108,12 +147,12 @@ export default function RenewTasks() {
     },
     {
       title: "日志",
-      width: 60,
+      width: 75,
       align: "center",
-      render: (_, record) =>
-        record.log.length > 0 ? (
-          <a onClick={() => setLogTask(record)}>
-            <FileTextOutlined />
+      render: (_: unknown, record: RenewTaskItem) =>
+        record.logCount > 0 || record.log.length > 0 ? (
+          <a onClick={() => void openLogs(record)}>
+            <FileTextOutlined /> ({record.logCount || record.log.length})
           </a>
         ) : (
           <span style={{ color: "#ccc" }}>
@@ -128,7 +167,15 @@ export default function RenewTasks() {
       <Card
         title="续期任务"
         extra={
-          <Space>
+          <Space wrap>
+            <Input
+              prefix={<SearchOutlined />}
+              placeholder="按域名筛选"
+              allowClear
+              value={domainFilter}
+              onChange={(e) => setDomainFilter(e.target.value)}
+              style={{ width: 180 }}
+            />
             <Select
               placeholder="状态"
               allowClear
@@ -157,11 +204,11 @@ export default function RenewTasks() {
         <Table<RenewTaskItem>
           rowKey="id"
           columns={columns}
-          dataSource={filtered}
+          dataSource={data}
           loading={loading}
           pagination={{ pageSize: 20, showTotal: (t) => `共 ${t} 条` }}
           size="middle"
-          scroll={{ x: 800 }}
+          scroll={{ x: 920 }}
         />
       </Card>
 
@@ -170,29 +217,33 @@ export default function RenewTasks() {
         open={!!logTask}
         onCancel={() => setLogTask(null)}
         footer={null}
-        width={640}
+        width={680}
       >
-        {logTask && (
-          <Timeline
-            style={{ marginTop: 16 }}
-            items={logTask.log.map((entry) => ({
-              color: entry.content.startsWith("✅")
-                ? "green"
-                : entry.content.startsWith("❌")
-                  ? "red"
-                  : entry.content.startsWith("⚠")
-                    ? "orange"
-                    : "blue",
-              children: (
-                <div>
-                  <span style={{ color: "#999", marginRight: 8, fontSize: 12 }}>
-                    {dayjs(entry.time).format("HH:mm:ss")}
-                  </span>
-                  {entry.content}
-                </div>
-              ),
-            }))}
-          />
+        {logLoading ? (
+          <div style={{ padding: "24px 0", textAlign: "center", color: "#999" }}>加载日志中...</div>
+        ) : (
+          logTask && (
+            <Timeline
+              style={{ marginTop: 16 }}
+              items={logTask.log.map((entry) => ({
+                color: entry.content.startsWith("✅")
+                  ? "green"
+                  : entry.content.startsWith("❌")
+                    ? "red"
+                    : entry.content.startsWith("⚠")
+                      ? "orange"
+                      : "blue",
+                children: (
+                  <div>
+                    <span style={{ color: "#999", marginRight: 8, fontSize: 12 }}>
+                      {dayjs(entry.time).format("HH:mm:ss")}
+                    </span>
+                    {entry.content}
+                  </div>
+                ),
+              }))}
+            />
+          )
         )}
       </Modal>
     </>

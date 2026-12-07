@@ -265,6 +265,46 @@ func (_u *DomainUpdate) ClearErrorMessage() *DomainUpdate {
 	return _u
 }
 
+// SetErrorCode sets the "error_code" field.
+func (_u *DomainUpdate) SetErrorCode(v string) *DomainUpdate {
+	_u.mutation.SetErrorCode(v)
+	return _u
+}
+
+// SetNillableErrorCode sets the "error_code" field if the given value is not nil.
+func (_u *DomainUpdate) SetNillableErrorCode(v *string) *DomainUpdate {
+	if v != nil {
+		_u.SetErrorCode(*v)
+	}
+	return _u
+}
+
+// ClearErrorCode clears the value of the "error_code" field.
+func (_u *DomainUpdate) ClearErrorCode() *DomainUpdate {
+	_u.mutation.ClearErrorCode()
+	return _u
+}
+
+// SetFailedAccount sets the "failed_account" field.
+func (_u *DomainUpdate) SetFailedAccount(v string) *DomainUpdate {
+	_u.mutation.SetFailedAccount(v)
+	return _u
+}
+
+// SetNillableFailedAccount sets the "failed_account" field if the given value is not nil.
+func (_u *DomainUpdate) SetNillableFailedAccount(v *string) *DomainUpdate {
+	if v != nil {
+		_u.SetFailedAccount(*v)
+	}
+	return _u
+}
+
+// ClearFailedAccount clears the value of the "failed_account" field.
+func (_u *DomainUpdate) ClearFailedAccount() *DomainUpdate {
+	_u.mutation.ClearFailedAccount()
+	return _u
+}
+
 // SetBlockedReason sets the "blocked_reason" field.
 func (_u *DomainUpdate) SetBlockedReason(v string) *DomainUpdate {
 	_u.mutation.SetBlockedReason(v)
@@ -434,6 +474,18 @@ func (_u *DomainUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ErrorMessageCleared() {
 		_spec.ClearField(domain.FieldErrorMessage, field.TypeString)
+	}
+	if value, ok := _u.mutation.ErrorCode(); ok {
+		_spec.SetField(domain.FieldErrorCode, field.TypeString, value)
+	}
+	if _u.mutation.ErrorCodeCleared() {
+		_spec.ClearField(domain.FieldErrorCode, field.TypeString)
+	}
+	if value, ok := _u.mutation.FailedAccount(); ok {
+		_spec.SetField(domain.FieldFailedAccount, field.TypeString, value)
+	}
+	if _u.mutation.FailedAccountCleared() {
+		_spec.ClearField(domain.FieldFailedAccount, field.TypeString)
 	}
 	if value, ok := _u.mutation.BlockedReason(); ok {
 		_spec.SetField(domain.FieldBlockedReason, field.TypeString, value)
@@ -701,6 +753,46 @@ func (_u *DomainUpdateOne) ClearErrorMessage() *DomainUpdateOne {
 	return _u
 }
 
+// SetErrorCode sets the "error_code" field.
+func (_u *DomainUpdateOne) SetErrorCode(v string) *DomainUpdateOne {
+	_u.mutation.SetErrorCode(v)
+	return _u
+}
+
+// SetNillableErrorCode sets the "error_code" field if the given value is not nil.
+func (_u *DomainUpdateOne) SetNillableErrorCode(v *string) *DomainUpdateOne {
+	if v != nil {
+		_u.SetErrorCode(*v)
+	}
+	return _u
+}
+
+// ClearErrorCode clears the value of the "error_code" field.
+func (_u *DomainUpdateOne) ClearErrorCode() *DomainUpdateOne {
+	_u.mutation.ClearErrorCode()
+	return _u
+}
+
+// SetFailedAccount sets the "failed_account" field.
+func (_u *DomainUpdateOne) SetFailedAccount(v string) *DomainUpdateOne {
+	_u.mutation.SetFailedAccount(v)
+	return _u
+}
+
+// SetNillableFailedAccount sets the "failed_account" field if the given value is not nil.
+func (_u *DomainUpdateOne) SetNillableFailedAccount(v *string) *DomainUpdateOne {
+	if v != nil {
+		_u.SetFailedAccount(*v)
+	}
+	return _u
+}
+
+// ClearFailedAccount clears the value of the "failed_account" field.
+func (_u *DomainUpdateOne) ClearFailedAccount() *DomainUpdateOne {
+	_u.mutation.ClearFailedAccount()
+	return _u
+}
+
 // SetBlockedReason sets the "blocked_reason" field.
 func (_u *DomainUpdateOne) SetBlockedReason(v string) *DomainUpdateOne {
 	_u.mutation.SetBlockedReason(v)
@@ -900,6 +992,18 @@ func (_u *DomainUpdateOne) sqlSave(ctx context.Context) (_node *Domain, err erro
 	}
 	if _u.mutation.ErrorMessageCleared() {
 		_spec.ClearField(domain.FieldErrorMessage, field.TypeString)
+	}
+	if value, ok := _u.mutation.ErrorCode(); ok {
+		_spec.SetField(domain.FieldErrorCode, field.TypeString, value)
+	}
+	if _u.mutation.ErrorCodeCleared() {
+		_spec.ClearField(domain.FieldErrorCode, field.TypeString)
+	}
+	if value, ok := _u.mutation.FailedAccount(); ok {
+		_spec.SetField(domain.FieldFailedAccount, field.TypeString, value)
+	}
+	if _u.mutation.FailedAccountCleared() {
+		_spec.ClearField(domain.FieldFailedAccount, field.TypeString)
 	}
 	if value, ok := _u.mutation.BlockedReason(); ok {
 		_spec.SetField(domain.FieldBlockedReason, field.TypeString, value)

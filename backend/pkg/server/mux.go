@@ -9,12 +9,16 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 
 	"github.com/solarhell/certship/pkg/api/certship/v1/certshipv1connect"
+	"github.com/solarhell/certship/pkg/apidocs"
+	"github.com/solarhell/certship/pkg/logic/apikey"
 	"github.com/solarhell/certship/pkg/logic/appsettings"
+	"github.com/solarhell/certship/pkg/logic/auditlog"
 	"github.com/solarhell/certship/pkg/logic/auth"
 	"github.com/solarhell/certship/pkg/logic/certificate"
 	"github.com/solarhell/certship/pkg/logic/cloudaccount"
 	"github.com/solarhell/certship/pkg/logic/notificationchannel"
 	"github.com/solarhell/certship/pkg/logic/renewtask"
+	"github.com/solarhell/certship/pkg/logic/system"
 	"github.com/solarhell/certship/pkg/server/middleware"
 )
 
@@ -32,14 +36,19 @@ func Setup(executor TaskExecutor) *http.ServeMux {
 	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
 	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
 
-	server := connect.NewServer(middleware.NewAuthInterceptor())
-	certshipv1connect.RegisterAuthServiceHandler(server, auth.NewServer())
-	certshipv1connect.RegisterCertificateServiceHandler(server, certificate.NewServer())
-	certshipv1connect.RegisterCloudAccountServiceHandler(server, cloudaccount.NewServer())
-	certshipv1connect.RegisterAppSettingsServiceHandler(server, appsettings.NewServer())
-	certshipv1connect.RegisterNotificationChannelServiceHandler(server, notificationchannel.NewServer())
-	certshipv1connect.RegisterRenewTaskServiceHandler(server, renewtask.NewServer(executor))
-	connecthttp.Mount(mux, server)
+	apidocs.Register(mux)
+
+	rpcServer := connect.NewServer(middleware.NewAuthInterceptor())
+	certshipv1connect.RegisterAuthServiceHandler(rpcServer, auth.NewServer())
+	certshipv1connect.RegisterApiKeyServiceHandler(rpcServer, apikey.NewServer())
+	certshipv1connect.RegisterAuditLogServiceHandler(rpcServer, auditlog.NewServer())
+	certshipv1connect.RegisterCertificateServiceHandler(rpcServer, certificate.NewServer())
+	certshipv1connect.RegisterCloudAccountServiceHandler(rpcServer, cloudaccount.NewServer())
+	certshipv1connect.RegisterAppSettingsServiceHandler(rpcServer, appsettings.NewServer())
+	certshipv1connect.RegisterNotificationChannelServiceHandler(rpcServer, notificationchannel.NewServer())
+	certshipv1connect.RegisterRenewTaskServiceHandler(rpcServer, renewtask.NewServer(executor))
+	certshipv1connect.RegisterSystemServiceHandler(rpcServer, system.NewServer())
+	connecthttp.Mount(mux, rpcServer)
 
 	return mux
 }

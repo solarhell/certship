@@ -27,6 +27,9 @@ const (
 	// RenewTaskServiceListRenewTasksProcedure is the procedure name of the RenewTaskService's
 	// ListRenewTasks RPC.
 	RenewTaskServiceListRenewTasksProcedure = "/certship.v1.RenewTaskService/ListRenewTasks"
+	// RenewTaskServiceGetRenewTaskProcedure is the procedure name of the RenewTaskService's
+	// GetRenewTask RPC.
+	RenewTaskServiceGetRenewTaskProcedure = "/certship.v1.RenewTaskService/GetRenewTask"
 	// RenewTaskServiceCreateRenewTaskProcedure is the procedure name of the RenewTaskService's
 	// CreateRenewTask RPC.
 	RenewTaskServiceCreateRenewTaskProcedure = "/certship.v1.RenewTaskService/CreateRenewTask"
@@ -38,6 +41,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_certship_v1_renew_task_proto.Services().ByName("RenewTaskService").Methods().ByName("ListRenewTasks"),
 			Procedure:  RenewTaskServiceListRenewTasksProcedure,
+		}
+	})
+	renewTaskServiceGetRenewTaskSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_certship_v1_renew_task_proto.Services().ByName("RenewTaskService").Methods().ByName("GetRenewTask"),
+			Procedure:  RenewTaskServiceGetRenewTaskProcedure,
 		}
 	})
 	renewTaskServiceCreateRenewTaskSpec = sync.OnceValue(func() connect.Spec {
@@ -52,6 +62,7 @@ var (
 // RenewTaskServiceClient is a client for the certship.v1.RenewTaskService service.
 type RenewTaskServiceClient interface {
 	ListRenewTasks(context.Context, *v1.ListRenewTasksRequest) (*v1.ListRenewTasksResponse, error)
+	GetRenewTask(context.Context, *v1.GetRenewTaskRequest) (*v1.GetRenewTaskResponse, error)
 	CreateRenewTask(context.Context, *v1.CreateRenewTaskRequest) (*v1.CreateRenewTaskResponse, error)
 }
 
@@ -64,6 +75,7 @@ func NewRenewTaskServiceClient(client *connect.Client) RenewTaskServiceClient {
 // RenewTaskServiceHandler is an implementation of the certship.v1.RenewTaskService service.
 type RenewTaskServiceHandler interface {
 	ListRenewTasks(context.Context, *v1.ListRenewTasksRequest) (*v1.ListRenewTasksResponse, error)
+	GetRenewTask(context.Context, *v1.GetRenewTaskRequest) (*v1.GetRenewTaskResponse, error)
 	CreateRenewTask(context.Context, *v1.CreateRenewTaskRequest) (*v1.CreateRenewTaskResponse, error)
 }
 
@@ -73,6 +85,7 @@ func RegisterRenewTaskServiceHandler(server *connect.Server, svc RenewTaskServic
 	adapter := renewTaskServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: renewTaskServiceListRenewTasksSpec(), Handler: adapter.listRenewTasks},
+		connect.Method{Spec: renewTaskServiceGetRenewTaskSpec(), Handler: adapter.getRenewTask},
 		connect.Method{Spec: renewTaskServiceCreateRenewTaskSpec(), Handler: adapter.createRenewTask},
 	)
 }
@@ -82,6 +95,10 @@ type UnimplementedRenewTaskServiceHandler struct{}
 
 func (UnimplementedRenewTaskServiceHandler) ListRenewTasks(context.Context, *v1.ListRenewTasksRequest) (*v1.ListRenewTasksResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "certship.v1.RenewTaskService.ListRenewTasks is not implemented")
+}
+
+func (UnimplementedRenewTaskServiceHandler) GetRenewTask(context.Context, *v1.GetRenewTaskRequest) (*v1.GetRenewTaskResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "certship.v1.RenewTaskService.GetRenewTask is not implemented")
 }
 
 func (UnimplementedRenewTaskServiceHandler) CreateRenewTask(context.Context, *v1.CreateRenewTaskRequest) (*v1.CreateRenewTaskResponse, error) {
@@ -95,6 +112,14 @@ type renewTaskServiceClient struct {
 func (c *renewTaskServiceClient) ListRenewTasks(ctx context.Context, req *v1.ListRenewTasksRequest) (*v1.ListRenewTasksResponse, error) {
 	var res v1.ListRenewTasksResponse
 	if err := c.client.CallUnary(ctx, renewTaskServiceListRenewTasksSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *renewTaskServiceClient) GetRenewTask(ctx context.Context, req *v1.GetRenewTaskRequest) (*v1.GetRenewTaskResponse, error) {
+	var res v1.GetRenewTaskResponse
+	if err := c.client.CallUnary(ctx, renewTaskServiceGetRenewTaskSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -116,6 +141,18 @@ func (h renewTaskServiceHandler) listRenewTasks(ctx context.Context, _ connect.S
 		return err
 	}
 	res, err := h.svc.ListRenewTasks(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h renewTaskServiceHandler) getRenewTask(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetRenewTaskRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetRenewTask(ctx, &req)
 	if err != nil {
 		return err
 	}

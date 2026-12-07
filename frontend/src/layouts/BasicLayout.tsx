@@ -13,6 +13,8 @@ import {
   UserOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
+  ApiOutlined,
+  HistoryOutlined,
 } from "@ant-design/icons";
 import { createClient } from "@connectrpc/connect";
 import { create } from "@bufbuild/protobuf";
@@ -31,6 +33,8 @@ const menuItems = [
   { key: "/renew-tasks", icon: <SyncOutlined />, label: "续期任务" },
   { key: "/cloud-accounts", icon: <CloudServerOutlined />, label: "云账号" },
   { key: "/notifications", icon: <BellOutlined />, label: "通知渠道" },
+  { key: "/api-keys", icon: <ApiOutlined />, label: "API 密钥" },
+  { key: "/audit-logs", icon: <HistoryOutlined />, label: "API 活动" },
   { key: "/settings", icon: <SettingOutlined />, label: "系统设置" },
 ];
 

@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+package certship.v1;
+
+option go_package = "github.com/solarhell/certship/pkg/api/certship/v1;certshipv1";
+
+service ApiKeyService {
+  rpc ListApiKeys(ListApiKeysRequest) returns (ListApiKeysResponse);
+  rpc CreateApiKey(CreateApiKeyRequest) returns (CreateApiKeyResponse);
+  rpc UpdateApiKey(UpdateApiKeyRequest) returns (UpdateApiKeyResponse);
+  rpc RotateApiKey(RotateApiKeyRequest) returns (RotateApiKeyResponse);
+  rpc RevokeApiKey(RevokeApiKeyRequest) returns (RevokeApiKeyResponse);
+  rpc DeleteApiKey(DeleteApiKeyRequest) returns (DeleteApiKeyResponse);
+}
+
+message ListApiKeysRequest {}
+
+message ApiKeyItem {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string key_prefix = 4;
+  repeated string scopes = 5;
+  bool never_expires = 6;
+  string expires_at = 7;
+  string status = 8;
+  string revoked_at = 9;
+  string last_used_at = 10;
+  string last_used_ip = 11;
+  int64 use_count = 12;
+  string created_by = 13;
+  string created_at = 14;
+  string updated_at = 15;
+}
+
+message ListApiKeysResponse {
+  repeated ApiKeyItem api_keys = 1;
+}
+
+message CreateApiKeyRequest {
+  string name = 1;
+  string description = 2;
+  repeated string scopes = 3;
+  bool never_expires = 4;
+  optional string expires_at = 5;
+}
+
+message CreateApiKeyResponse {
+  ApiKeyItem api_key = 1;
+  string plain_key = 2;
+}
+
+message UpdateApiKeyRequest {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  repeated string scopes = 4;
+  bool never_expires = 5;
+  optional string expires_at = 6;
+}
+
+message UpdateApiKeyResponse {
+  ApiKeyItem api_key = 1;
+}
+
+message RotateApiKeyRequest {
+  string id = 1;
+}
+
+message RotateApiKeyResponse {
+  ApiKeyItem api_key = 1;
+  string plain_key = 2;
+}
+
+message RevokeApiKeyRequest {
+  string id = 1;
+}
+
+message RevokeApiKeyResponse {
+  ApiKeyItem api_key = 1;
+}
+
+message DeleteApiKeyRequest {
+  string id = 1;
+}
+
+message DeleteApiKeyResponse {}

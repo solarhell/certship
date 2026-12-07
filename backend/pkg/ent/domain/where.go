@@ -119,6 +119,16 @@ func ErrorMessage(v string) predicate.Domain {
 	return predicate.Domain(sql.FieldEQ(FieldErrorMessage, v))
 }
 
+// ErrorCode applies equality check predicate on the "error_code" field. It's identical to ErrorCodeEQ.
+func ErrorCode(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldErrorCode, v))
+}
+
+// FailedAccount applies equality check predicate on the "failed_account" field. It's identical to FailedAccountEQ.
+func FailedAccount(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldFailedAccount, v))
+}
+
 // BlockedReason applies equality check predicate on the "blocked_reason" field. It's identical to BlockedReasonEQ.
 func BlockedReason(v string) predicate.Domain {
 	return predicate.Domain(sql.FieldEQ(FieldBlockedReason, v))
@@ -787,6 +797,156 @@ func ErrorMessageEqualFold(v string) predicate.Domain {
 // ErrorMessageContainsFold applies the ContainsFold predicate on the "error_message" field.
 func ErrorMessageContainsFold(v string) predicate.Domain {
 	return predicate.Domain(sql.FieldContainsFold(FieldErrorMessage, v))
+}
+
+// ErrorCodeEQ applies the EQ predicate on the "error_code" field.
+func ErrorCodeEQ(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldErrorCode, v))
+}
+
+// ErrorCodeNEQ applies the NEQ predicate on the "error_code" field.
+func ErrorCodeNEQ(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldNEQ(FieldErrorCode, v))
+}
+
+// ErrorCodeIn applies the In predicate on the "error_code" field.
+func ErrorCodeIn(vs ...string) predicate.Domain {
+	return predicate.Domain(sql.FieldIn(FieldErrorCode, vs...))
+}
+
+// ErrorCodeNotIn applies the NotIn predicate on the "error_code" field.
+func ErrorCodeNotIn(vs ...string) predicate.Domain {
+	return predicate.Domain(sql.FieldNotIn(FieldErrorCode, vs...))
+}
+
+// ErrorCodeGT applies the GT predicate on the "error_code" field.
+func ErrorCodeGT(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldGT(FieldErrorCode, v))
+}
+
+// ErrorCodeGTE applies the GTE predicate on the "error_code" field.
+func ErrorCodeGTE(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldGTE(FieldErrorCode, v))
+}
+
+// ErrorCodeLT applies the LT predicate on the "error_code" field.
+func ErrorCodeLT(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldLT(FieldErrorCode, v))
+}
+
+// ErrorCodeLTE applies the LTE predicate on the "error_code" field.
+func ErrorCodeLTE(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldLTE(FieldErrorCode, v))
+}
+
+// ErrorCodeContains applies the Contains predicate on the "error_code" field.
+func ErrorCodeContains(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldContains(FieldErrorCode, v))
+}
+
+// ErrorCodeHasPrefix applies the HasPrefix predicate on the "error_code" field.
+func ErrorCodeHasPrefix(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldHasPrefix(FieldErrorCode, v))
+}
+
+// ErrorCodeHasSuffix applies the HasSuffix predicate on the "error_code" field.
+func ErrorCodeHasSuffix(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldHasSuffix(FieldErrorCode, v))
+}
+
+// ErrorCodeIsNil applies the IsNil predicate on the "error_code" field.
+func ErrorCodeIsNil() predicate.Domain {
+	return predicate.Domain(sql.FieldIsNull(FieldErrorCode))
+}
+
+// ErrorCodeNotNil applies the NotNil predicate on the "error_code" field.
+func ErrorCodeNotNil() predicate.Domain {
+	return predicate.Domain(sql.FieldNotNull(FieldErrorCode))
+}
+
+// ErrorCodeEqualFold applies the EqualFold predicate on the "error_code" field.
+func ErrorCodeEqualFold(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEqualFold(FieldErrorCode, v))
+}
+
+// ErrorCodeContainsFold applies the ContainsFold predicate on the "error_code" field.
+func ErrorCodeContainsFold(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldContainsFold(FieldErrorCode, v))
+}
+
+// FailedAccountEQ applies the EQ predicate on the "failed_account" field.
+func FailedAccountEQ(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldFailedAccount, v))
+}
+
+// FailedAccountNEQ applies the NEQ predicate on the "failed_account" field.
+func FailedAccountNEQ(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldNEQ(FieldFailedAccount, v))
+}
+
+// FailedAccountIn applies the In predicate on the "failed_account" field.
+func FailedAccountIn(vs ...string) predicate.Domain {
+	return predicate.Domain(sql.FieldIn(FieldFailedAccount, vs...))
+}
+
+// FailedAccountNotIn applies the NotIn predicate on the "failed_account" field.
+func FailedAccountNotIn(vs ...string) predicate.Domain {
+	return predicate.Domain(sql.FieldNotIn(FieldFailedAccount, vs...))
+}
+
+// FailedAccountGT applies the GT predicate on the "failed_account" field.
+func FailedAccountGT(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldGT(FieldFailedAccount, v))
+}
+
+// FailedAccountGTE applies the GTE predicate on the "failed_account" field.
+func FailedAccountGTE(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldGTE(FieldFailedAccount, v))
+}
+
+// FailedAccountLT applies the LT predicate on the "failed_account" field.
+func FailedAccountLT(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldLT(FieldFailedAccount, v))
+}
+
+// FailedAccountLTE applies the LTE predicate on the "failed_account" field.
+func FailedAccountLTE(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldLTE(FieldFailedAccount, v))
+}
+
+// FailedAccountContains applies the Contains predicate on the "failed_account" field.
+func FailedAccountContains(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldContains(FieldFailedAccount, v))
+}
+
+// FailedAccountHasPrefix applies the HasPrefix predicate on the "failed_account" field.
+func FailedAccountHasPrefix(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldHasPrefix(FieldFailedAccount, v))
+}
+
+// FailedAccountHasSuffix applies the HasSuffix predicate on the "failed_account" field.
+func FailedAccountHasSuffix(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldHasSuffix(FieldFailedAccount, v))
+}
+
+// FailedAccountIsNil applies the IsNil predicate on the "failed_account" field.
+func FailedAccountIsNil() predicate.Domain {
+	return predicate.Domain(sql.FieldIsNull(FieldFailedAccount))
+}
+
+// FailedAccountNotNil applies the NotNil predicate on the "failed_account" field.
+func FailedAccountNotNil() predicate.Domain {
+	return predicate.Domain(sql.FieldNotNull(FieldFailedAccount))
+}
+
+// FailedAccountEqualFold applies the EqualFold predicate on the "failed_account" field.
+func FailedAccountEqualFold(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEqualFold(FieldFailedAccount, v))
+}
+
+// FailedAccountContainsFold applies the ContainsFold predicate on the "failed_account" field.
+func FailedAccountContainsFold(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldContainsFold(FieldFailedAccount, v))
 }
 
 // BlockedReasonEQ applies the EQ predicate on the "blocked_reason" field.

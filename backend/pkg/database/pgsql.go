@@ -28,6 +28,20 @@ func GetClient() *ent.Client {
 	return client
 }
 
+// HasClient reports whether a database client is configured.
+func HasClient() bool {
+	return client != nil
+}
+
+// SetClientForTest replaces the global client for isolated integration tests and returns a restore callback.
+func SetClientForTest(c *ent.Client) func() {
+	prev := client
+	client = c
+	return func() {
+		client = prev
+	}
+}
+
 func Setup(cfg config.DatabaseConfig) {
 	once.Do(func() {
 		dsn := fmt.Sprintf(

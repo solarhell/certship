@@ -48,7 +48,7 @@ func TestRefreshFailureDoesNotReturnOldInventory(t *testing.T) {
 	_, _ = c.refresh(context.Background(), key, true, func() (discovery.Result, error) { return old, nil })
 	failure := errors.New("cloud unavailable")
 	result, err := c.refresh(context.Background(), key, true, func() (discovery.Result, error) { return discovery.Result{}, failure })
-	if !errors.Is(err, failure) || !result.ObservedAt.IsZero() {
+	if !errors.Is(err, failure) || !result.Result.ObservedAt.IsZero() {
 		t.Fatal("failed explicit refresh returned stale cloud state")
 	}
 }
@@ -79,8 +79,8 @@ func TestRefreshSinceRejectsStaleAndCoalescesConcurrentWaiters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !first.ObservedAt.Equal(t0) {
-		t.Fatalf("expected t0=%v, got %v", t0, first.ObservedAt)
+	if !first.Result.ObservedAt.Equal(t0) || first.FromCache {
+		t.Fatalf("expected fresh t0=%v, got %+v", t0, first)
 	}
 
 	// Reusing with a requirement older than t0 should hit cache without calling load.
@@ -92,8 +92,8 @@ func TestRefreshSinceRejectsStaleAndCoalescesConcurrentWaiters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if calls.Load() != 0 || !cached.ObservedAt.Equal(t0) {
-		t.Fatalf("expected cache hit without load, calls=%d", calls.Load())
+	if calls.Load() != 0 || !cached.Result.ObservedAt.Equal(t0) || !cached.FromCache {
+		t.Fatalf("expected cache hit without load, calls=%d cached=%+v", calls.Load(), cached)
 	}
 
 	// Multiple concurrent waiters with minObservedAt > t0 arriving while load is in flight
@@ -121,8 +121,8 @@ func TestRefreshSinceRejectsStaleAndCoalescesConcurrentWaiters(t *testing.T) {
 			t.Error(err)
 			return
 		}
-		if res.ObservedAt.Before(t1) {
-			t.Errorf("waiter 1 got stale observation %v < %v", res.ObservedAt, t1)
+		if res.Result.ObservedAt.Before(t1) {
+			t.Errorf("waiter 1 got stale observation %v < %v", res.Result.ObservedAt, t1)
 		}
 	})
 	<-firstStarted
@@ -135,8 +135,8 @@ func TestRefreshSinceRejectsStaleAndCoalescesConcurrentWaiters(t *testing.T) {
 				t.Error(err)
 				return
 			}
-			if res.ObservedAt.Before(minObs) {
-				t.Errorf("waiter got stale observation %v < %v", res.ObservedAt, minObs)
+			if res.Result.ObservedAt.Before(minObs) {
+				t.Errorf("waiter got stale observation %v < %v", res.Result.ObservedAt, minObs)
 			}
 		})
 	}

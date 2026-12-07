@@ -27,6 +27,12 @@ const (
 	// CertificateServiceListCertificatesProcedure is the procedure name of the CertificateService's
 	// ListCertificates RPC.
 	CertificateServiceListCertificatesProcedure = "/certship.v1.CertificateService/ListCertificates"
+	// CertificateServiceGetCertificateProcedure is the procedure name of the CertificateService's
+	// GetCertificate RPC.
+	CertificateServiceGetCertificateProcedure = "/certship.v1.CertificateService/GetCertificate"
+	// CertificateServiceDiagnoseDomainProcedure is the procedure name of the CertificateService's
+	// DiagnoseDomain RPC.
+	CertificateServiceDiagnoseDomainProcedure = "/certship.v1.CertificateService/DiagnoseDomain"
 	// CertificateServiceSetCertificateManagedProcedure is the procedure name of the
 	// CertificateService's SetCertificateManaged RPC.
 	CertificateServiceSetCertificateManagedProcedure = "/certship.v1.CertificateService/SetCertificateManaged"
@@ -38,6 +44,20 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_certship_v1_certificate_proto.Services().ByName("CertificateService").Methods().ByName("ListCertificates"),
 			Procedure:  CertificateServiceListCertificatesProcedure,
+		}
+	})
+	certificateServiceGetCertificateSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_certship_v1_certificate_proto.Services().ByName("CertificateService").Methods().ByName("GetCertificate"),
+			Procedure:  CertificateServiceGetCertificateProcedure,
+		}
+	})
+	certificateServiceDiagnoseDomainSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_certship_v1_certificate_proto.Services().ByName("CertificateService").Methods().ByName("DiagnoseDomain"),
+			Procedure:  CertificateServiceDiagnoseDomainProcedure,
 		}
 	})
 	certificateServiceSetCertificateManagedSpec = sync.OnceValue(func() connect.Spec {
@@ -52,6 +72,8 @@ var (
 // CertificateServiceClient is a client for the certship.v1.CertificateService service.
 type CertificateServiceClient interface {
 	ListCertificates(context.Context, *v1.ListCertificatesRequest) (*v1.ListCertificatesResponse, error)
+	GetCertificate(context.Context, *v1.GetCertificateRequest) (*v1.GetCertificateResponse, error)
+	DiagnoseDomain(context.Context, *v1.DiagnoseDomainRequest) (*v1.DiagnoseDomainResponse, error)
 	// SetCertificateManaged 暂停 / 恢复由 certship 托管签发与续期。
 	// 用于"证书由别处管理"这类场景,不影响记录本身。
 	SetCertificateManaged(context.Context, *v1.SetCertificateManagedRequest) (*v1.SetCertificateManagedResponse, error)
@@ -66,6 +88,8 @@ func NewCertificateServiceClient(client *connect.Client) CertificateServiceClien
 // CertificateServiceHandler is an implementation of the certship.v1.CertificateService service.
 type CertificateServiceHandler interface {
 	ListCertificates(context.Context, *v1.ListCertificatesRequest) (*v1.ListCertificatesResponse, error)
+	GetCertificate(context.Context, *v1.GetCertificateRequest) (*v1.GetCertificateResponse, error)
+	DiagnoseDomain(context.Context, *v1.DiagnoseDomainRequest) (*v1.DiagnoseDomainResponse, error)
 	// SetCertificateManaged 暂停 / 恢复由 certship 托管签发与续期。
 	// 用于"证书由别处管理"这类场景,不影响记录本身。
 	SetCertificateManaged(context.Context, *v1.SetCertificateManagedRequest) (*v1.SetCertificateManagedResponse, error)
@@ -77,6 +101,8 @@ func RegisterCertificateServiceHandler(server *connect.Server, svc CertificateSe
 	adapter := certificateServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: certificateServiceListCertificatesSpec(), Handler: adapter.listCertificates},
+		connect.Method{Spec: certificateServiceGetCertificateSpec(), Handler: adapter.getCertificate},
+		connect.Method{Spec: certificateServiceDiagnoseDomainSpec(), Handler: adapter.diagnoseDomain},
 		connect.Method{Spec: certificateServiceSetCertificateManagedSpec(), Handler: adapter.setCertificateManaged},
 	)
 }
@@ -86,6 +112,14 @@ type UnimplementedCertificateServiceHandler struct{}
 
 func (UnimplementedCertificateServiceHandler) ListCertificates(context.Context, *v1.ListCertificatesRequest) (*v1.ListCertificatesResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "certship.v1.CertificateService.ListCertificates is not implemented")
+}
+
+func (UnimplementedCertificateServiceHandler) GetCertificate(context.Context, *v1.GetCertificateRequest) (*v1.GetCertificateResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "certship.v1.CertificateService.GetCertificate is not implemented")
+}
+
+func (UnimplementedCertificateServiceHandler) DiagnoseDomain(context.Context, *v1.DiagnoseDomainRequest) (*v1.DiagnoseDomainResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "certship.v1.CertificateService.DiagnoseDomain is not implemented")
 }
 
 func (UnimplementedCertificateServiceHandler) SetCertificateManaged(context.Context, *v1.SetCertificateManagedRequest) (*v1.SetCertificateManagedResponse, error) {
@@ -99,6 +133,22 @@ type certificateServiceClient struct {
 func (c *certificateServiceClient) ListCertificates(ctx context.Context, req *v1.ListCertificatesRequest) (*v1.ListCertificatesResponse, error) {
 	var res v1.ListCertificatesResponse
 	if err := c.client.CallUnary(ctx, certificateServiceListCertificatesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *certificateServiceClient) GetCertificate(ctx context.Context, req *v1.GetCertificateRequest) (*v1.GetCertificateResponse, error) {
+	var res v1.GetCertificateResponse
+	if err := c.client.CallUnary(ctx, certificateServiceGetCertificateSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *certificateServiceClient) DiagnoseDomain(ctx context.Context, req *v1.DiagnoseDomainRequest) (*v1.DiagnoseDomainResponse, error) {
+	var res v1.DiagnoseDomainResponse
+	if err := c.client.CallUnary(ctx, certificateServiceDiagnoseDomainSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -120,6 +170,30 @@ func (h certificateServiceHandler) listCertificates(ctx context.Context, _ conne
 		return err
 	}
 	res, err := h.svc.ListCertificates(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h certificateServiceHandler) getCertificate(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetCertificateRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetCertificate(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h certificateServiceHandler) diagnoseDomain(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DiagnoseDomainRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DiagnoseDomain(ctx, &req)
 	if err != nil {
 		return err
 	}

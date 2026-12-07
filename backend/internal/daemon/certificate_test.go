@@ -170,7 +170,7 @@ func TestManagementAndDeploymentRetry(t *testing.T) {
 	}
 	// Even a missing/wrong cached DB expiry must not cause another ACME order.
 	reloaded.ExpiresAt = nil
-	gotCert, gotKey, _, issued, err := New(zap.NewNop()).ensureCert(ctx, reloaded, nil, nil, &ent.AppSettings{RenewBeforeDays: 30}, &taskLog{ctx: ctx})
+	gotCert, gotKey, _, issued, _, err := New(zap.NewNop()).ensureCert(ctx, reloaded, nil, nil, &ent.AppSettings{RenewBeforeDays: 30}, &taskLog{ctx: ctx})
 	if err != nil || issued || gotCert != cert || gotKey != key {
 		t.Fatalf("deployment retry did not reuse durable material: issued=%v err=%v", issued, err)
 	}
