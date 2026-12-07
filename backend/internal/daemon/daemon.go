@@ -161,18 +161,14 @@ func (d *Daemon) checkAndRedeploy(ctx context.Context, snapshot discovery.Result
 		d.logger.Error("读取托管设置失败", zap.Error(err))
 		return
 	}
+	now := time.Now()
 	for _, info := range snapshot.Domains {
 		if ctx.Err() != nil {
 			return
 		}
 		dom := states[info.Domain]
-		if dom == nil || !dom.Managed || !snapshot.Deployable(info) || !info.CertKnown {
-			continue
-		}
-		if cert := info.CloudCert(); cert != nil && cert.ValidEndDate.After(time.Now()) {
-			continue
-		}
-		if _, err := reusableCertificate(dom.Domain, dom.CertPem, dom.KeyPem, time.Now()); err != nil {
+		cert, ok := canRedeploy(dom, info, snapshot, now)
+		if !ok {
 			continue
 		}
 		tl := &taskLog{ctx: ctx}
@@ -185,6 +181,19 @@ func (d *Daemon) checkAndRedeploy(ctx context.Context, snapshot discovery.Result
 			continue
 		}
 		d.logger.Info("补部署证书成功", zap.String("domain", dom.Domain))
+		if dom.Status != entdomain.StatusActive || dom.ErrorMessage != "" || dom.ErrorKind != entdomain.ErrorKindNone || dom.RetryCount > 0 || dom.NextRetryAt != nil {
+			if err := dom.Update().
+				SetStatus(entdomain.StatusActive).
+				SetErrorMessage("").
+				SetErrorKind(entdomain.ErrorKindNone).
+				SetRetryCount(0).
+				ClearNextRetryAt().
+				Exec(ctx); err != nil {
+				d.logger.Warn("更新补部署域名状态失败", zap.String("domain", dom.Domain), zap.Error(err))
+			}
+		}
+		d.notifyDomainState(ctx, dom.Domain, alert.StateOK,
+			fmt.Sprintf("✅ 证书部署成功\n域名: %s\n到期时间: %s", dom.Domain, cert.NotAfter.Format("2006-01-02")))
 	}
 }
 
@@ -419,6 +428,7 @@ func (d *Daemon) executeTask(ctx context.Context, task *ent.RenewTask, acmeMgr *
 		d.failTask(ctx, task, dom, log, tl, err)
 		return
 	}
+	afterIssue := time.Now()
 
 	// 先持久保存签发材料，再调用云写接口；部署失败后可直接复用。
 	if err := saveCertificate(ctx, dom, certPEM, keyPEM); err != nil {
@@ -426,7 +436,11 @@ func (d *Daemon) executeTask(ctx context.Context, task *ent.RenewTask, acmeMgr *
 		return
 	}
 	// DNS 挑战期间绑定位置或托管意图可能变化，写入前再次从云上确认。
-	info, err = cloudstate.Resolve(ctx, d.logger, dom.Domain, issued)
+	if issued {
+		info, err = cloudstate.ResolveSince(ctx, d.logger, dom.Domain, afterIssue)
+	} else {
+		info, err = cloudstate.Resolve(ctx, d.logger, dom.Domain, false)
+	}
 	if err != nil {
 		d.failTask(ctx, task, dom, log, tl, err)
 		return

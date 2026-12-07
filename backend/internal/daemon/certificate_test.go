@@ -9,19 +9,21 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"fmt"
-	"github.com/jackc/pgx/v5"
+	"math/big"
+	"os"
+	"sync"
+	"testing"
+	"time"
+
+	pgx "github.com/jackc/pgx/v5"
+	"go.uber.org/zap"
+
 	"github.com/solarhell/certship/internal/config"
 	"github.com/solarhell/certship/internal/discovery"
 	"github.com/solarhell/certship/internal/management"
 	"github.com/solarhell/certship/pkg/database"
 	"github.com/solarhell/certship/pkg/ent"
 	"github.com/solarhell/certship/pkg/ent/renewtask"
-	"go.uber.org/zap"
-	"math/big"
-	"os"
-	"sync"
-	"testing"
-	"time"
 )
 
 func testMaterial(t *testing.T, domain string, expiry time.Time) (string, string) {
@@ -41,6 +43,7 @@ func testMaterial(t *testing.T, domain string, expiry time.Time) (string, string
 	}
 	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})), string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: private}))
 }
+
 func TestReusableCertificateValidatesMaterial(t *testing.T) {
 	cert, key := testMaterial(t, "test.example.com", time.Now().Add(90*24*time.Hour))
 	_, other := testMaterial(t, "test.example.com", time.Now().Add(90*24*time.Hour))
@@ -61,6 +64,54 @@ func TestReusableCertificateValidatesMaterial(t *testing.T) {
 				t.Fatal("unusable material was accepted")
 			}
 		})
+	}
+}
+
+func TestCanRedeploySkipsBlockedAndValidatesConditions(t *testing.T) {
+	now := time.Now()
+	certPEM, keyPEM := testMaterial(t, "test.example.com", now.Add(90*24*time.Hour))
+	snapshot := discovery.Result{
+		Domains: []discovery.DomainInfo{{
+			Domain:    "test.example.com",
+			Origin:    discovery.OriginCDN,
+			CertKnown: true,
+		}},
+	}
+	info := snapshot.Domains[0]
+
+	baseDom := &ent.Domain{
+		Domain:  "test.example.com",
+		Managed: true,
+		CertPem: certPEM,
+		KeyPem:  keyPEM,
+	}
+
+	if parsed, ok := canRedeploy(baseDom, info, snapshot, now); !ok || parsed == nil {
+		t.Fatal("expected valid domain with no cloud cert to be redeployable")
+	}
+
+	blocked := *baseDom
+	blocked.BlockedReason = "permanent AccessDenied"
+	if _, ok := canRedeploy(&blocked, info, snapshot, now); ok {
+		t.Fatal("blocked domain must be skipped by checkAndRedeploy")
+	}
+
+	unmanaged := *baseDom
+	unmanaged.Managed = false
+	if _, ok := canRedeploy(&unmanaged, info, snapshot, now); ok {
+		t.Fatal("unmanaged domain must be skipped by checkAndRedeploy")
+	}
+
+	activeCloud := info
+	activeCloud.CDNCert = &discovery.CertInfo{ValidEndDate: now.Add(10 * 24 * time.Hour)}
+	if _, ok := canRedeploy(baseDom, activeCloud, snapshot, now); ok {
+		t.Fatal("domain with valid cloud cert must be skipped")
+	}
+
+	expiredCloud := info
+	expiredCloud.CDNCert = &discovery.CertInfo{ValidEndDate: now.Add(-time.Hour)}
+	if _, ok := canRedeploy(baseDom, expiredCloud, snapshot, now); !ok {
+		t.Fatal("domain with expired cloud cert and valid local material should redeploy")
 	}
 }
 

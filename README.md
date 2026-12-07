@@ -62,6 +62,57 @@
   - **AliDNS**：读写 DNS 记录（用于 Let's Encrypt DNS-01 校验）
   - **OSS**：管理 Bucket 自定义域名及证书
   - **CDN**：管理加速域名及证书
+  - **数字证书管理服务（CAS / `yundun-cert`）**：OSS `PutCname` 绑定证书时内部需要托管证书权限
+
+最小权限自定义 RAM 策略示例：
+
+```json
+{
+  "Version": "1",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "cdn:DescribeUserDomains",
+        "cdn:DescribeCdnDomainDetail",
+        "cdn:DescribeDomainCertificateInfo",
+        "cdn:SetCdnDomainSSLCertificate"
+      ],
+      "Resource": ["*"]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "oss:ListBuckets",
+        "oss:GetBucketInfo",
+        "oss:ListCname",
+        "oss:PutCname"
+      ],
+      "Resource": ["acs:oss:*:*:*"]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "alidns:DescribeDomains",
+        "alidns:DescribeDomainInfo",
+        "alidns:DescribeDomainRecords",
+        "alidns:AddDomainRecord",
+        "alidns:DeleteDomainRecord"
+      ],
+      "Resource": ["*"]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "yundun-cert:CreateSSLCertificate",
+        "yundun-cert:DescribeSSLCertificatePublicKeyDetail",
+        "yundun-cert:DescribeSSLCertificatePrivateKey"
+      ],
+      "Resource": ["*"]
+    }
+  ]
+}
+```
 
 ### 后端
 

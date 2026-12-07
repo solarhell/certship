@@ -7,8 +7,25 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/solarhell/certship/internal/discovery"
 	"github.com/solarhell/certship/pkg/ent"
 )
+
+// canRedeploy reports whether checkAndRedeploy should attempt deploying local material.
+// Blocked domains are skipped so permanent errors do not retry every cycle.
+func canRedeploy(dom *ent.Domain, info discovery.DomainInfo, snapshot discovery.Result, now time.Time) (*x509.Certificate, bool) {
+	if dom == nil || !dom.Managed || dom.BlockedReason != "" || !snapshot.Deployable(info) || !info.CertKnown {
+		return nil, false
+	}
+	if cert := info.CloudCert(); cert != nil && cert.ValidEndDate.After(now) {
+		return nil, false
+	}
+	cert, err := reusableCertificate(dom.Domain, dom.CertPem, dom.KeyPem, now)
+	if err != nil {
+		return nil, false
+	}
+	return cert, true
+}
 
 // Local material must validate independently of cloud observation dates in DB.
 func reusableCertificate(domain, certPEM, keyPEM string, threshold time.Time) (*x509.Certificate, error) {
