@@ -8,24 +8,23 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
-	"github.com/google/uuid"
 )
 
-// ApiKey stores scoped bearer keys for external Agent / automation callers.
-type ApiKey struct {
+// APIKey stores scoped bearer keys for external Agent / automation callers.
+type APIKey struct {
 	ent.Schema
 }
 
-func (ApiKey) Annotations() []schema.Annotation {
+func (APIKey) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Table("t_api_key"),
 		entsql.WithComments(true),
 	}
 }
 
-func (ApiKey) Fields() []ent.Field {
+func (APIKey) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("id").Unique().Immutable().NotEmpty().DefaultFunc(uuid.NewString).Comment("主键 UUID"),
+		field.String("id").Unique().Immutable().NotEmpty().DefaultFunc(newID).Comment("主键 UUID"),
 		field.String("name").NotEmpty().Comment("API Key 名称"),
 		field.String("description").Optional().Default("").Comment("用途说明"),
 		field.String("key_prefix").NotEmpty().Comment("脱敏前缀，如 cs_xxxxxxxxx"),
@@ -44,7 +43,7 @@ func (ApiKey) Fields() []ent.Field {
 	}
 }
 
-func (ApiKey) Indexes() []ent.Index {
+func (APIKey) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("status"),
 		index.Fields("created_at"),

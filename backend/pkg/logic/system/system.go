@@ -8,6 +8,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/solarhell/certship/internal/cloudstate"
+	"github.com/solarhell/certship/internal/discovery"
 	"github.com/solarhell/certship/internal/management"
 	"github.com/solarhell/certship/internal/version"
 	certshipv1 "github.com/solarhell/certship/pkg/api/certship/v1"
@@ -15,6 +16,7 @@ import (
 	"github.com/solarhell/certship/pkg/database"
 	"github.com/solarhell/certship/pkg/ent"
 	entapikey "github.com/solarhell/certship/pkg/ent/apikey"
+	"github.com/solarhell/certship/pkg/model"
 	apikeymod "github.com/solarhell/certship/pkg/module/apikey"
 )
 
@@ -48,32 +50,16 @@ func (s *Server) GetSystemStatus(ctx context.Context, _ *certshipv1.GetSystemSta
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 
-	keys, err := db.ApiKey.Query().Where(entapikey.StatusEQ(entapikey.StatusActive)).All(ctx)
+	keys, err := db.APIKey.Query().Where(entapikey.StatusEQ(entapikey.StatusActive)).All(ctx)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 
 	now := time.Now().UTC()
-	var activeKeyCount uint32
-	for _, k := range keys {
-		if apikeymod.EffectiveStatus(k.Status, k.NeverExpires, k.ExpiresAt, now) == "active" {
-			activeKeyCount++
-		}
-	}
+	activeKeyCount := countActiveKeys(keys, now)
 
 	threshold := now.Add(time.Duration(settings.RenewBeforeDays) * 24 * time.Hour)
-	var expiringSoon, blockedCount, issueCount uint32
-	for _, info := range obs.Result.Domains {
-		if st := states[info.Domain]; st != nil && st.BlockedReason != "" {
-			blockedCount++
-		}
-		if len(info.OwnershipIssues) > 0 {
-			issueCount++
-		}
-		if cert := info.CloudCert(); cert != nil && !cert.ValidEndDate.After(threshold) {
-			expiringSoon++
-		}
-	}
+	stats := countDomainStats(obs.Result.Domains, states, threshold)
 
 	accountStatuses := make([]*certshipv1.AccountScanStatus, 0, len(accounts))
 	for _, acc := range accounts {
@@ -103,11 +89,46 @@ func (s *Server) GetSystemStatus(ctx context.Context, _ *certshipv1.GetSystemSta
 		ObservedAt:          observedAt,
 		FromCache:           obs.FromCache,
 		CoverageComplete:    obs.Result.Complete(),
-		TotalDomains:        uint32(len(obs.Result.Domains)),
-		ExpiringSoonCount:   expiringSoon,
-		BlockedCount:        blockedCount,
-		OwnershipIssueCount: issueCount,
+		TotalDomains:        model.ClampUint32(len(obs.Result.Domains)),
+		ExpiringSoonCount:   stats.expiringSoon,
+		BlockedCount:        stats.blocked,
+		OwnershipIssueCount: stats.ownershipIssues,
 		ActiveApiKeyCount:   activeKeyCount,
 		Accounts:            accountStatuses,
 	}, nil
+}
+
+// countActiveKeys 统计在 now 时刻仍然有效的 API Key 数量。
+func countActiveKeys(keys []*ent.APIKey, now time.Time) uint32 {
+	var n uint32
+	for _, k := range keys {
+		if apikeymod.EffectiveStatus(k.Status, k.NeverExpires, k.ExpiresAt, now) == "active" {
+			n++
+		}
+	}
+	return n
+}
+
+// domainStats 是系统概览里的域名计数。
+type domainStats struct {
+	expiringSoon    uint32
+	blocked         uint32
+	ownershipIssues uint32
+}
+
+// countDomainStats 统计即将过期、被阻塞与存在归属错配的域名数。
+func countDomainStats(domains []discovery.DomainInfo, states map[string]*ent.Domain, threshold time.Time) domainStats {
+	var stats domainStats
+	for _, info := range domains {
+		if st := states[info.Domain]; st != nil && st.BlockedReason != "" {
+			stats.blocked++
+		}
+		if len(info.OwnershipIssues) > 0 {
+			stats.ownershipIssues++
+		}
+		if cert := info.CloudCert(); cert != nil && !cert.ValidEndDate.After(threshold) {
+			stats.expiringSoon++
+		}
+	}
+	return stats
 }

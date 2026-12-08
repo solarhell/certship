@@ -7,11 +7,11 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/x509"
+	json "encoding/json/v2"
 	"encoding/pem"
 	"fmt"
 	"time"
 
-	json "encoding/json/v2"
 	legoacme "github.com/go-acme/lego/v5/acme"
 	"github.com/go-acme/lego/v5/certcrypto"
 	"github.com/go-acme/lego/v5/certificate"
@@ -98,7 +98,7 @@ func (m *Manager) EnsureAccount(ctx context.Context, accountKeyPEM, registration
 	}
 
 	keyPEMBytes := pem.EncodeToMemory(certcrypto.PEMBlock(u.key))
-	account := &Account{user: u, KeyPEM: string(keyPEMBytes)}
+	account := &Account{user: u, KeyPEM: string(keyPEMBytes), RegistrationJSON: "", Registered: false}
 
 	if u.Registration != nil {
 		account.RegistrationJSON = registrationJSON
@@ -148,15 +148,25 @@ func (m *Manager) ObtainCert(ctx context.Context, account *Account, opts ObtainO
 	}
 	// 以权威 DNS 的 TXT 传播结果为准，避免公共递归解析器的
 	// NXDOMAIN 负缓存导致有效挑战超时。
-	if err := client.Challenge.SetDNS01Provider(provider, dns01.DisableRecursiveNSsPropagationRequirement()); err != nil {
+	if err = client.Challenge.SetDNS01Provider(provider, dns01.DisableRecursiveNSsPropagationRequirement()); err != nil {
 		return nil, fmt.Errorf("set dns01 provider: %w", err)
 	}
 
 	m.logger.Info("开始申请证书", zap.Strings("domains", opts.Domains))
 	certs, err := client.Certificate.Obtain(ctx, certificate.ObtainRequest{
-		Domains: opts.Domains,
-		Bundle:  true,
-		KeyType: certcrypto.RSA2048,
+		Domains:                        opts.Domains,
+		MustStaple:                     false,
+		EmailAddresses:                 nil,
+		PrivateKey:                     nil, // 每次签发生成新私钥
+		KeyType:                        certcrypto.RSA2048,
+		NotBefore:                      time.Time{},
+		NotAfter:                       time.Time{},
+		Bundle:                         true,
+		PreferredChain:                 "",
+		EnableCommonName:               false,
+		Profile:                        "",
+		AlwaysDeactivateAuthorizations: false,
+		ReplacesCertID:                 "",
 	})
 	if err != nil {
 		return nil, fmt.Errorf("obtain cert for %v: %w", opts.Domains, err)
@@ -203,7 +213,7 @@ func (m *Manager) buildUser(accountKeyPEM, registrationJSON string) (*user, erro
 		m.logger.Info("已生成新的 ACME 账号密钥")
 	}
 
-	u := &user{Email: accountEmail, key: privateKey}
+	u := &user{Email: accountEmail, Registration: nil, key: privateKey}
 
 	if registrationJSON != "" {
 		reg, err := parseRegistration(registrationJSON)

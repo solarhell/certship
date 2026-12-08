@@ -13,39 +13,39 @@ import (
 	"github.com/solarhell/certship/pkg/ent/apiauditlog"
 )
 
-// ApiAuditLogCreate is the builder for creating a ApiAuditLog entity.
-type ApiAuditLogCreate struct {
+// APIAuditLogCreate is the builder for creating a APIAuditLog entity.
+type APIAuditLogCreate struct {
 	config
-	mutation *ApiAuditLogMutation
+	mutation *APIAuditLogMutation
 	hooks    []Hook
 }
 
 // SetActorType sets the "actor_type" field.
-func (_c *ApiAuditLogCreate) SetActorType(v apiauditlog.ActorType) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetActorType(v apiauditlog.ActorType) *APIAuditLogCreate {
 	_c.mutation.SetActorType(v)
 	return _c
 }
 
 // SetActorID sets the "actor_id" field.
-func (_c *ApiAuditLogCreate) SetActorID(v string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetActorID(v string) *APIAuditLogCreate {
 	_c.mutation.SetActorID(v)
 	return _c
 }
 
 // SetActorName sets the "actor_name" field.
-func (_c *ApiAuditLogCreate) SetActorName(v string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetActorName(v string) *APIAuditLogCreate {
 	_c.mutation.SetActorName(v)
 	return _c
 }
 
 // SetKeyPrefix sets the "key_prefix" field.
-func (_c *ApiAuditLogCreate) SetKeyPrefix(v string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetKeyPrefix(v string) *APIAuditLogCreate {
 	_c.mutation.SetKeyPrefix(v)
 	return _c
 }
 
 // SetNillableKeyPrefix sets the "key_prefix" field if the given value is not nil.
-func (_c *ApiAuditLogCreate) SetNillableKeyPrefix(v *string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetNillableKeyPrefix(v *string) *APIAuditLogCreate {
 	if v != nil {
 		_c.SetKeyPrefix(*v)
 	}
@@ -53,25 +53,25 @@ func (_c *ApiAuditLogCreate) SetNillableKeyPrefix(v *string) *ApiAuditLogCreate 
 }
 
 // SetMethod sets the "method" field.
-func (_c *ApiAuditLogCreate) SetMethod(v string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetMethod(v string) *APIAuditLogCreate {
 	_c.mutation.SetMethod(v)
 	return _c
 }
 
 // SetAction sets the "action" field.
-func (_c *ApiAuditLogCreate) SetAction(v string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetAction(v string) *APIAuditLogCreate {
 	_c.mutation.SetAction(v)
 	return _c
 }
 
 // SetIsWrite sets the "is_write" field.
-func (_c *ApiAuditLogCreate) SetIsWrite(v bool) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetIsWrite(v bool) *APIAuditLogCreate {
 	_c.mutation.SetIsWrite(v)
 	return _c
 }
 
 // SetNillableIsWrite sets the "is_write" field if the given value is not nil.
-func (_c *ApiAuditLogCreate) SetNillableIsWrite(v *bool) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetNillableIsWrite(v *bool) *APIAuditLogCreate {
 	if v != nil {
 		_c.SetIsWrite(*v)
 	}
@@ -79,13 +79,13 @@ func (_c *ApiAuditLogCreate) SetNillableIsWrite(v *bool) *ApiAuditLogCreate {
 }
 
 // SetResource sets the "resource" field.
-func (_c *ApiAuditLogCreate) SetResource(v string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetResource(v string) *APIAuditLogCreate {
 	_c.mutation.SetResource(v)
 	return _c
 }
 
 // SetNillableResource sets the "resource" field if the given value is not nil.
-func (_c *ApiAuditLogCreate) SetNillableResource(v *string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetNillableResource(v *string) *APIAuditLogCreate {
 	if v != nil {
 		_c.SetResource(*v)
 	}
@@ -93,13 +93,13 @@ func (_c *ApiAuditLogCreate) SetNillableResource(v *string) *ApiAuditLogCreate {
 }
 
 // SetRequestSummary sets the "request_summary" field.
-func (_c *ApiAuditLogCreate) SetRequestSummary(v string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetRequestSummary(v string) *APIAuditLogCreate {
 	_c.mutation.SetRequestSummary(v)
 	return _c
 }
 
 // SetNillableRequestSummary sets the "request_summary" field if the given value is not nil.
-func (_c *ApiAuditLogCreate) SetNillableRequestSummary(v *string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetNillableRequestSummary(v *string) *APIAuditLogCreate {
 	if v != nil {
 		_c.SetRequestSummary(*v)
 	}
@@ -107,13 +107,13 @@ func (_c *ApiAuditLogCreate) SetNillableRequestSummary(v *string) *ApiAuditLogCr
 }
 
 // SetReason sets the "reason" field.
-func (_c *ApiAuditLogCreate) SetReason(v string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetReason(v string) *APIAuditLogCreate {
 	_c.mutation.SetReason(v)
 	return _c
 }
 
 // SetNillableReason sets the "reason" field if the given value is not nil.
-func (_c *ApiAuditLogCreate) SetNillableReason(v *string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetNillableReason(v *string) *APIAuditLogCreate {
 	if v != nil {
 		_c.SetReason(*v)
 	}
@@ -121,19 +121,19 @@ func (_c *ApiAuditLogCreate) SetNillableReason(v *string) *ApiAuditLogCreate {
 }
 
 // SetStatusCode sets the "status_code" field.
-func (_c *ApiAuditLogCreate) SetStatusCode(v string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetStatusCode(v string) *APIAuditLogCreate {
 	_c.mutation.SetStatusCode(v)
 	return _c
 }
 
 // SetErrorMessage sets the "error_message" field.
-func (_c *ApiAuditLogCreate) SetErrorMessage(v string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetErrorMessage(v string) *APIAuditLogCreate {
 	_c.mutation.SetErrorMessage(v)
 	return _c
 }
 
 // SetNillableErrorMessage sets the "error_message" field if the given value is not nil.
-func (_c *ApiAuditLogCreate) SetNillableErrorMessage(v *string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetNillableErrorMessage(v *string) *APIAuditLogCreate {
 	if v != nil {
 		_c.SetErrorMessage(*v)
 	}
@@ -141,13 +141,13 @@ func (_c *ApiAuditLogCreate) SetNillableErrorMessage(v *string) *ApiAuditLogCrea
 }
 
 // SetDurationMs sets the "duration_ms" field.
-func (_c *ApiAuditLogCreate) SetDurationMs(v int64) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetDurationMs(v int64) *APIAuditLogCreate {
 	_c.mutation.SetDurationMs(v)
 	return _c
 }
 
 // SetNillableDurationMs sets the "duration_ms" field if the given value is not nil.
-func (_c *ApiAuditLogCreate) SetNillableDurationMs(v *int64) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetNillableDurationMs(v *int64) *APIAuditLogCreate {
 	if v != nil {
 		_c.SetDurationMs(*v)
 	}
@@ -155,13 +155,13 @@ func (_c *ApiAuditLogCreate) SetNillableDurationMs(v *int64) *ApiAuditLogCreate 
 }
 
 // SetClientIP sets the "client_ip" field.
-func (_c *ApiAuditLogCreate) SetClientIP(v string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetClientIP(v string) *APIAuditLogCreate {
 	_c.mutation.SetClientIP(v)
 	return _c
 }
 
 // SetNillableClientIP sets the "client_ip" field if the given value is not nil.
-func (_c *ApiAuditLogCreate) SetNillableClientIP(v *string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetNillableClientIP(v *string) *APIAuditLogCreate {
 	if v != nil {
 		_c.SetClientIP(*v)
 	}
@@ -169,13 +169,13 @@ func (_c *ApiAuditLogCreate) SetNillableClientIP(v *string) *ApiAuditLogCreate {
 }
 
 // SetUserAgent sets the "user_agent" field.
-func (_c *ApiAuditLogCreate) SetUserAgent(v string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetUserAgent(v string) *APIAuditLogCreate {
 	_c.mutation.SetUserAgent(v)
 	return _c
 }
 
 // SetNillableUserAgent sets the "user_agent" field if the given value is not nil.
-func (_c *ApiAuditLogCreate) SetNillableUserAgent(v *string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetNillableUserAgent(v *string) *APIAuditLogCreate {
 	if v != nil {
 		_c.SetUserAgent(*v)
 	}
@@ -183,13 +183,13 @@ func (_c *ApiAuditLogCreate) SetNillableUserAgent(v *string) *ApiAuditLogCreate 
 }
 
 // SetCreatedAt sets the "created_at" field.
-func (_c *ApiAuditLogCreate) SetCreatedAt(v time.Time) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetCreatedAt(v time.Time) *APIAuditLogCreate {
 	_c.mutation.SetCreatedAt(v)
 	return _c
 }
 
 // SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_c *ApiAuditLogCreate) SetNillableCreatedAt(v *time.Time) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetNillableCreatedAt(v *time.Time) *APIAuditLogCreate {
 	if v != nil {
 		_c.SetCreatedAt(*v)
 	}
@@ -197,32 +197,32 @@ func (_c *ApiAuditLogCreate) SetNillableCreatedAt(v *time.Time) *ApiAuditLogCrea
 }
 
 // SetID sets the "id" field.
-func (_c *ApiAuditLogCreate) SetID(v string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetID(v string) *APIAuditLogCreate {
 	_c.mutation.SetID(v)
 	return _c
 }
 
 // SetNillableID sets the "id" field if the given value is not nil.
-func (_c *ApiAuditLogCreate) SetNillableID(v *string) *ApiAuditLogCreate {
+func (_c *APIAuditLogCreate) SetNillableID(v *string) *APIAuditLogCreate {
 	if v != nil {
 		_c.SetID(*v)
 	}
 	return _c
 }
 
-// Mutation returns the ApiAuditLogMutation object of the builder.
-func (_c *ApiAuditLogCreate) Mutation() *ApiAuditLogMutation {
+// Mutation returns the APIAuditLogMutation object of the builder.
+func (_c *APIAuditLogCreate) Mutation() *APIAuditLogMutation {
 	return _c.mutation
 }
 
-// Save creates the ApiAuditLog in the database.
-func (_c *ApiAuditLogCreate) Save(ctx context.Context) (*ApiAuditLog, error) {
+// Save creates the APIAuditLog in the database.
+func (_c *APIAuditLogCreate) Save(ctx context.Context) (*APIAuditLog, error) {
 	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
 // SaveX calls Save and panics if Save returns an error.
-func (_c *ApiAuditLogCreate) SaveX(ctx context.Context) *ApiAuditLog {
+func (_c *APIAuditLogCreate) SaveX(ctx context.Context) *APIAuditLog {
 	v, err := _c.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -231,20 +231,20 @@ func (_c *ApiAuditLogCreate) SaveX(ctx context.Context) *ApiAuditLog {
 }
 
 // Exec executes the query.
-func (_c *ApiAuditLogCreate) Exec(ctx context.Context) error {
+func (_c *APIAuditLogCreate) Exec(ctx context.Context) error {
 	_, err := _c.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_c *ApiAuditLogCreate) ExecX(ctx context.Context) {
+func (_c *APIAuditLogCreate) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *ApiAuditLogCreate) defaults() {
+func (_c *APIAuditLogCreate) defaults() {
 	if _, ok := _c.mutation.KeyPrefix(); !ok {
 		v := apiauditlog.DefaultKeyPrefix
 		_c.mutation.SetKeyPrefix(v)
@@ -292,73 +292,73 @@ func (_c *ApiAuditLogCreate) defaults() {
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_c *ApiAuditLogCreate) check() error {
+func (_c *APIAuditLogCreate) check() error {
 	if _, ok := _c.mutation.ActorType(); !ok {
-		return &ValidationError{Name: "actor_type", err: errors.New(`ent: missing required field "ApiAuditLog.actor_type"`)}
+		return &ValidationError{Name: "actor_type", err: errors.New(`ent: missing required field "APIAuditLog.actor_type"`)}
 	}
 	if v, ok := _c.mutation.ActorType(); ok {
 		if err := apiauditlog.ActorTypeValidator(v); err != nil {
-			return &ValidationError{Name: "actor_type", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.actor_type": %w`, err)}
+			return &ValidationError{Name: "actor_type", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.actor_type": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.ActorID(); !ok {
-		return &ValidationError{Name: "actor_id", err: errors.New(`ent: missing required field "ApiAuditLog.actor_id"`)}
+		return &ValidationError{Name: "actor_id", err: errors.New(`ent: missing required field "APIAuditLog.actor_id"`)}
 	}
 	if v, ok := _c.mutation.ActorID(); ok {
 		if err := apiauditlog.ActorIDValidator(v); err != nil {
-			return &ValidationError{Name: "actor_id", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.actor_id": %w`, err)}
+			return &ValidationError{Name: "actor_id", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.actor_id": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.ActorName(); !ok {
-		return &ValidationError{Name: "actor_name", err: errors.New(`ent: missing required field "ApiAuditLog.actor_name"`)}
+		return &ValidationError{Name: "actor_name", err: errors.New(`ent: missing required field "APIAuditLog.actor_name"`)}
 	}
 	if v, ok := _c.mutation.ActorName(); ok {
 		if err := apiauditlog.ActorNameValidator(v); err != nil {
-			return &ValidationError{Name: "actor_name", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.actor_name": %w`, err)}
+			return &ValidationError{Name: "actor_name", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.actor_name": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Method(); !ok {
-		return &ValidationError{Name: "method", err: errors.New(`ent: missing required field "ApiAuditLog.method"`)}
+		return &ValidationError{Name: "method", err: errors.New(`ent: missing required field "APIAuditLog.method"`)}
 	}
 	if v, ok := _c.mutation.Method(); ok {
 		if err := apiauditlog.MethodValidator(v); err != nil {
-			return &ValidationError{Name: "method", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.method": %w`, err)}
+			return &ValidationError{Name: "method", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.method": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Action(); !ok {
-		return &ValidationError{Name: "action", err: errors.New(`ent: missing required field "ApiAuditLog.action"`)}
+		return &ValidationError{Name: "action", err: errors.New(`ent: missing required field "APIAuditLog.action"`)}
 	}
 	if v, ok := _c.mutation.Action(); ok {
 		if err := apiauditlog.ActionValidator(v); err != nil {
-			return &ValidationError{Name: "action", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.action": %w`, err)}
+			return &ValidationError{Name: "action", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.action": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.IsWrite(); !ok {
-		return &ValidationError{Name: "is_write", err: errors.New(`ent: missing required field "ApiAuditLog.is_write"`)}
+		return &ValidationError{Name: "is_write", err: errors.New(`ent: missing required field "APIAuditLog.is_write"`)}
 	}
 	if _, ok := _c.mutation.StatusCode(); !ok {
-		return &ValidationError{Name: "status_code", err: errors.New(`ent: missing required field "ApiAuditLog.status_code"`)}
+		return &ValidationError{Name: "status_code", err: errors.New(`ent: missing required field "APIAuditLog.status_code"`)}
 	}
 	if v, ok := _c.mutation.StatusCode(); ok {
 		if err := apiauditlog.StatusCodeValidator(v); err != nil {
-			return &ValidationError{Name: "status_code", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.status_code": %w`, err)}
+			return &ValidationError{Name: "status_code", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.status_code": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.DurationMs(); !ok {
-		return &ValidationError{Name: "duration_ms", err: errors.New(`ent: missing required field "ApiAuditLog.duration_ms"`)}
+		return &ValidationError{Name: "duration_ms", err: errors.New(`ent: missing required field "APIAuditLog.duration_ms"`)}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
-		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "ApiAuditLog.created_at"`)}
+		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "APIAuditLog.created_at"`)}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := apiauditlog.IDValidator(v); err != nil {
-			return &ValidationError{Name: "id", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.id": %w`, err)}
+			return &ValidationError{Name: "id", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.id": %w`, err)}
 		}
 	}
 	return nil
 }
 
-func (_c *ApiAuditLogCreate) sqlSave(ctx context.Context) (*ApiAuditLog, error) {
+func (_c *APIAuditLogCreate) sqlSave(ctx context.Context) (*APIAuditLog, error) {
 	if err := _c.check(); err != nil {
 		return nil, err
 	}
@@ -373,7 +373,7 @@ func (_c *ApiAuditLogCreate) sqlSave(ctx context.Context) (*ApiAuditLog, error) 
 		if id, ok := _spec.ID.Value.(string); ok {
 			_node.ID = id
 		} else {
-			return nil, fmt.Errorf("unexpected ApiAuditLog.ID type: %T", _spec.ID.Value)
+			return nil, fmt.Errorf("unexpected APIAuditLog.ID type: %T", _spec.ID.Value)
 		}
 	}
 	_c.mutation.id = &_node.ID
@@ -381,9 +381,9 @@ func (_c *ApiAuditLogCreate) sqlSave(ctx context.Context) (*ApiAuditLog, error) 
 	return _node, nil
 }
 
-func (_c *ApiAuditLogCreate) createSpec() (*ApiAuditLog, *sqlgraph.CreateSpec) {
+func (_c *APIAuditLogCreate) createSpec() (*APIAuditLog, *sqlgraph.CreateSpec) {
 	var (
-		_node = &ApiAuditLog{config: _c.config}
+		_node = &APIAuditLog{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(apiauditlog.Table, sqlgraph.NewFieldSpec(apiauditlog.FieldID, field.TypeString))
 	)
 	if id, ok := _c.mutation.ID(); ok {
@@ -457,27 +457,27 @@ func (_c *ApiAuditLogCreate) createSpec() (*ApiAuditLog, *sqlgraph.CreateSpec) {
 	return _node, _spec
 }
 
-// ApiAuditLogCreateBulk is the builder for creating many ApiAuditLog entities in bulk.
-type ApiAuditLogCreateBulk struct {
+// APIAuditLogCreateBulk is the builder for creating many APIAuditLog entities in bulk.
+type APIAuditLogCreateBulk struct {
 	config
 	err      error
-	builders []*ApiAuditLogCreate
+	builders []*APIAuditLogCreate
 }
 
-// Save creates the ApiAuditLog entities in the database.
-func (_c *ApiAuditLogCreateBulk) Save(ctx context.Context) ([]*ApiAuditLog, error) {
+// Save creates the APIAuditLog entities in the database.
+func (_c *APIAuditLogCreateBulk) Save(ctx context.Context) ([]*APIAuditLog, error) {
 	if _c.err != nil {
 		return nil, _c.err
 	}
 	specs := make([]*sqlgraph.CreateSpec, len(_c.builders))
-	nodes := make([]*ApiAuditLog, len(_c.builders))
+	nodes := make([]*APIAuditLog, len(_c.builders))
 	mutators := make([]Mutator, len(_c.builders))
 	for i := range _c.builders {
 		func(i int, root context.Context) {
 			builder := _c.builders[i]
 			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
-				mutation, ok := m.(*ApiAuditLogMutation)
+				mutation, ok := m.(*APIAuditLogMutation)
 				if !ok {
 					return nil, fmt.Errorf("unexpected mutation type %T", m)
 				}
@@ -520,7 +520,7 @@ func (_c *ApiAuditLogCreateBulk) Save(ctx context.Context) ([]*ApiAuditLog, erro
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_c *ApiAuditLogCreateBulk) SaveX(ctx context.Context) []*ApiAuditLog {
+func (_c *APIAuditLogCreateBulk) SaveX(ctx context.Context) []*APIAuditLog {
 	v, err := _c.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -529,13 +529,13 @@ func (_c *ApiAuditLogCreateBulk) SaveX(ctx context.Context) []*ApiAuditLog {
 }
 
 // Exec executes the query.
-func (_c *ApiAuditLogCreateBulk) Exec(ctx context.Context) error {
+func (_c *APIAuditLogCreateBulk) Exec(ctx context.Context) error {
 	_, err := _c.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_c *ApiAuditLogCreateBulk) ExecX(ctx context.Context) {
+func (_c *APIAuditLogCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
 	}

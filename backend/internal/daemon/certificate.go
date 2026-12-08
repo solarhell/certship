@@ -27,6 +27,7 @@ func canRedeploy(dom *ent.Domain, info discovery.DomainInfo, snapshot discovery.
 	return cert, true
 }
 
+// reusableCertificate 校验本地证书材料:证书与私钥匹配、覆盖 domain、当前已生效且到期晚于 threshold。
 // Local material must validate independently of cloud observation dates in DB.
 func reusableCertificate(domain, certPEM, keyPEM string, threshold time.Time) (*x509.Certificate, error) {
 	pair, err := tls.X509KeyPair([]byte(certPEM), []byte(keyPEM))
@@ -37,7 +38,7 @@ func reusableCertificate(domain, certPEM, keyPEM string, threshold time.Time) (*
 	if err != nil {
 		return nil, err
 	}
-	if err := cert.VerifyHostname(domain); err != nil {
+	if err = cert.VerifyHostname(domain); err != nil {
 		return nil, err
 	}
 	if cert.NotBefore.After(time.Now()) || !cert.NotAfter.After(threshold) {
@@ -51,7 +52,7 @@ func saveCertificate(ctx context.Context, dom *ent.Domain, certPEM, keyPEM strin
 	if err != nil {
 		return err
 	}
-	if err := dom.Update().SetCertPem(certPEM).SetKeyPem(keyPEM).
+	if err = dom.Update().SetCertPem(certPEM).SetKeyPem(keyPEM).
 		SetIssuedAt(cert.NotBefore).SetExpiresAt(cert.NotAfter).Exec(ctx); err != nil {
 		return fmt.Errorf("保存签发材料失败，停止部署: %w", err)
 	}

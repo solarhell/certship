@@ -1,260 +1,182 @@
-package discovery
+package discovery_test
 
 import (
-	"context"
-	"errors"
 	"slices"
 	"testing"
-	"time"
 
-	"github.com/solarhell/certship/internal/alidns"
-	cdn "github.com/solarhell/certship/internal/cdn"
-	"github.com/solarhell/certship/internal/oss"
+	"github.com/solarhell/certship/internal/discovery"
 	"github.com/solarhell/certship/pkg/ent"
-	"go.uber.org/zap"
 )
 
-func TestOwnershipDiscoveryAndMismatches(t *testing.T) {
-	wolo := &ent.CloudAccount{ID: "acc-wolo", Name: "阿里云 卧龙科技", AccessKeyID: "ak-wolo"}
-	geze := &ent.CloudAccount{ID: "acc-geze", Name: "阿里云 葛泽华", AccessKeyID: "ak-geze"}
-	accounts := []*ent.CloudAccount{wolo, geze}
+func ownershipAccounts() []*ent.CloudAccount {
+	return []*ent.CloudAccount{
+		account("acc-wolo", "阿里云 卧龙科技", "ak-wolo"),
+		account("acc-geze", "阿里云 葛泽华", "ak-geze"),
+	}
+}
 
-	t.Run("aligned OSS and CDN+OSS domains have no issues", func(t *testing.T) {
-		src := sources{
-			scanOSS: func(_ context.Context, acc *ent.CloudAccount) (oss.ScanResult, error) {
-				if acc.ID != wolo.ID {
-					return oss.ScanResult{}, nil
-				}
-				return oss.ScanResult{
-					Buckets:        []string{"b-oss", "b-cdn"},
-					CoveredBuckets: []string{"b-oss", "b-cdn"},
-					Domains: []oss.DomainInfo{
-						{Domain: "a.wolo.work", Bucket: "b-oss", Account: acc, CertKnown: true},
-						{Domain: "b.wolo.work", Bucket: "b-cdn", Account: acc, CertKnown: true},
-					},
-				}, nil
-			},
-			listCDN: func(ak, _ string) ([]cdn.DomainInfo, error) {
-				if ak != wolo.AccessKeyID {
-					return nil, nil
-				}
-				return []cdn.DomainInfo{{Domain: "b.wolo.work", SourceBucket: "b-cdn"}}, nil
-			},
-			describeCert: func(string, string, string) (*cdn.CertInfo, error) { return nil, nil },
-			listDNSZones: func(_ context.Context, acc *ent.CloudAccount) ([]string, error) {
-				if acc.ID == wolo.ID {
-					return []string{"wolo.work"}, nil
-				}
-				return nil, nil
-			},
-			inspectZone: func(context.Context, string) (alidns.ZoneInfo, error) {
-				return alidns.ZoneInfo{Zone: "wolo.work", AliyunNS: true, Nameservers: []string{"dns10.hichina.com", "dns9.hichina.com"}}, nil
-			},
+// ownership 是一个域名在 OSS / CDN / DNS 三个平面的期望归属与错配诊断。
+type ownership struct {
+	oss, cdn, dns string
+	issues        []discovery.OwnershipIssue
+	ossBucket     string
+}
+
+// checkOwnership 断言域名在 OSS / CDN / DNS 三个平面的账号归属、OSSBucket 与错配诊断。
+func checkOwnership(t *testing.T, res discovery.Result, domain string, want ownership) {
+	t.Helper()
+	info, ok := res.Lookup(domain)
+	if !ok {
+		t.Fatalf("missing %s", domain)
+	}
+	if got := accountID(info.OSSAccount); got != want.oss {
+		t.Fatalf("%s OSS account=%s, want %s", domain, got, want.oss)
+	}
+	if got := accountID(info.CDNAccount); got != want.cdn {
+		t.Fatalf("%s CDN account=%s, want %s", domain, got, want.cdn)
+	}
+	if got := accountID(info.DNSAccount); got != want.dns {
+		t.Fatalf("%s DNS account=%s, want %s", domain, got, want.dns)
+	}
+	if info.OSSBucket != want.ossBucket {
+		t.Fatalf("%s OSSBucket=%q, want %q", domain, info.OSSBucket, want.ossBucket)
+	}
+	if !slices.Equal(info.OwnershipIssues, want.issues) {
+		t.Fatalf("%s issues=%v, want %v", domain, info.OwnershipIssues, want.issues)
+	}
+}
+
+func accountID(acc *ent.CloudAccount) string {
+	if acc == nil {
+		return ""
+	}
+	return acc.ID
+}
+
+func TestAlignedOwnershipHasNoIssues(t *testing.T) {
+	t.Parallel()
+	cloud := fakeCloud{
+		accounts: map[string]fakeAccount{
+			"ak-wolo": cloudAccount(
+				withBuckets(bucket("b-oss", "a.wolo.work"), bucket("b-cdn", "b.wolo.work")),
+				withCDN(cdnDomain("b.wolo.work", ossSource("b-cdn"), false)),
+				withZones("wolo.work"),
+			),
+			"ak-geze": cloudAccount(),
+		},
+		dnsZones: map[string][]string{"wolo.work": {"dns10.hichina.com", "dns9.hichina.com"}},
+	}
+	res := cloud.run(t, ownershipAccounts())
+	if !res.Complete() {
+		t.Fatal("expected complete result")
+	}
+	for _, dom := range []string{"a.wolo.work", "b.wolo.work"} {
+		info, ok := res.Lookup(dom)
+		if !ok {
+			t.Fatalf("missing domain %s", dom)
 		}
-
-		res := run(t.Context(), zap.NewNop(), accounts, src)
-		if !res.Complete() {
-			t.Fatal("expected complete result")
+		if info.DNSStatus != discovery.DNSStatusManaged || accountID(info.DNSAccount) != "acc-wolo" {
+			t.Fatalf("%s unexpected DNS ownership: %+v", dom, info)
 		}
-		for _, dom := range []string{"a.wolo.work", "b.wolo.work"} {
-			info, ok := res.Lookup(dom)
-			if !ok {
-				t.Fatalf("missing domain %s", dom)
-			}
-			if info.DNSStatus != DNSStatusManaged || info.DNSAccount == nil || info.DNSAccount.ID != wolo.ID {
-				t.Fatalf("%s unexpected DNS ownership: %+v", dom, info)
-			}
-			if len(info.OwnershipIssues) != 0 {
-				t.Fatalf("%s expected no issues, got %v", dom, info.OwnershipIssues)
-			}
+		if !slices.Equal(info.DNSNameservers, []string{"dns10.hichina.com", "dns9.hichina.com"}) {
+			t.Fatalf("%s nameservers=%v", dom, info.DNSNameservers)
 		}
-	})
-
-	t.Run("cross account DNS and CDN-OSS mismatches", func(t *testing.T) {
-		src := sources{
-			scanOSS: func(_ context.Context, acc *ent.CloudAccount) (oss.ScanResult, error) {
-				switch acc.ID {
-				case geze.ID:
-					return oss.ScanResult{
-						Buckets:        []string{"jingshiai", "yunheyangzhou"},
-						CoveredBuckets: []string{"jingshiai", "yunheyangzhou"},
-						Domains: []oss.DomainInfo{
-							{Domain: "enjoysee.com", Bucket: "jingshiai", Account: acc, CertKnown: true},
-							{Domain: "yangzhou.enjoysee.com", Bucket: "yunheyangzhou", Account: acc, CertKnown: true},
-						},
-					}, nil
-				case wolo.ID:
-					return oss.ScanResult{
-						Buckets:        []string{"wolo-origin"},
-						CoveredBuckets: []string{"wolo-origin"},
-						Domains: []oss.DomainInfo{
-							{Domain: "both-split.wolo.work", Bucket: "wolo-origin", Account: acc, CertKnown: true},
-						},
-					}, nil
-				default:
-					return oss.ScanResult{}, nil
-				}
-			},
-			listCDN: func(ak, _ string) ([]cdn.DomainInfo, error) {
-				if ak != geze.AccessKeyID {
-					return nil, nil
-				}
-				return []cdn.DomainInfo{
-					{Domain: "enjoysee.com", SourceBucket: "jingshiai"},
-					{Domain: "both-split.wolo.work", SourceBucket: "wolo-origin"},
-					{Domain: "cdn-only-split.wolo.work", SourceBucket: "wolo-origin"},
-				}, nil
-			},
-			describeCert: func(string, string, string) (*cdn.CertInfo, error) {
-				return &cdn.CertInfo{ValidEndDate: time.Now().Add(30 * 24 * time.Hour)}, nil
-			},
-			listDNSZones: func(_ context.Context, acc *ent.CloudAccount) ([]string, error) {
-				if acc.ID == wolo.ID {
-					return []string{"enjoysee.com", "wolo.work"}, nil
-				}
-				return nil, nil
-			},
-			inspectZone: func(_ context.Context, domain string) (alidns.ZoneInfo, error) {
-				if domain == "enjoysee.com" || domain == "yangzhou.enjoysee.com" {
-					return alidns.ZoneInfo{Zone: "enjoysee.com", AliyunNS: true, Nameservers: []string{"dns10.hichina.com"}}, nil
-				}
-				return alidns.ZoneInfo{Zone: "wolo.work", AliyunNS: true, Nameservers: []string{"dns10.hichina.com"}}, nil
-			},
+		if len(info.OwnershipIssues) != 0 {
+			t.Fatalf("%s expected no issues, got %v", dom, info.OwnershipIssues)
 		}
+	}
+}
 
-		res := run(t.Context(), zap.NewNop(), accounts, src)
+func TestCrossAccountDNSAndCDNOSSMismatches(t *testing.T) {
+	t.Parallel()
+	cloud := fakeCloud{
+		accounts: map[string]fakeAccount{
+			"ak-geze": cloudAccount(
+				withBuckets(bucket("jingshiai", "enjoysee.com"), bucket("yunheyangzhou", "yangzhou.enjoysee.com")),
+				withCDN(
+					cdnDomain("enjoysee.com", ossSource("jingshiai"), false),
+					cdnDomain("both-split.wolo.work", ossSource("wolo-origin"), false),
+					cdnDomain("cdn-only-split.wolo.work", ossSource("wolo-origin"), false),
+				),
+			),
+			"ak-wolo": cloudAccount(
+				withBuckets(bucket("wolo-origin", "both-split.wolo.work")),
+				withZones("enjoysee.com", "wolo.work"),
+			),
+		},
+		dnsZones: map[string][]string{
+			"enjoysee.com": {"dns10.hichina.com"},
+			"wolo.work":    {"dns10.hichina.com"},
+		},
+	}
+	res := cloud.run(t, ownershipAccounts())
 
-		check := func(domain string, wantOSS, wantCDN, wantDNS string, wantIssues []OwnershipIssue, wantOSSBucket string) {
-			t.Helper()
-			info, ok := res.Lookup(domain)
-			if !ok {
-				t.Fatalf("missing %s", domain)
-			}
-			gotOSS, gotCDN, gotDNS := "", "", ""
-			if info.OSSAccount != nil {
-				gotOSS = info.OSSAccount.ID
-			}
-			if info.CDNAccount != nil {
-				gotCDN = info.CDNAccount.ID
-			}
-			if info.DNSAccount != nil {
-				gotDNS = info.DNSAccount.ID
-			}
-			if gotOSS != wantOSS || gotCDN != wantCDN || gotDNS != wantDNS {
-				t.Fatalf("%s accounts=(oss:%s cdn:%s dns:%s), want (%s %s %s)", domain, gotOSS, gotCDN, gotDNS, wantOSS, wantCDN, wantDNS)
-			}
-			if info.OSSBucket != wantOSSBucket {
-				t.Fatalf("%s OSSBucket=%q, want %q", domain, info.OSSBucket, wantOSSBucket)
-			}
-			if !slices.Equal(info.OwnershipIssues, wantIssues) {
-				t.Fatalf("%s issues=%v, want %v", domain, info.OwnershipIssues, wantIssues)
-			}
-		}
+	crossDNS := []discovery.OwnershipIssue{discovery.IssueCrossAccountDNS}
+	bothIssues := []discovery.OwnershipIssue{discovery.IssueCrossAccountCDNOSS, discovery.IssueCrossAccountDNS}
+	checkOwnership(t, res, "enjoysee.com", ownership{oss: "acc-geze", cdn: "acc-geze", dns: "acc-wolo", issues: crossDNS, ossBucket: "jingshiai"})
+	checkOwnership(t, res, "yangzhou.enjoysee.com", ownership{oss: "acc-geze", cdn: "", dns: "acc-wolo", issues: crossDNS, ossBucket: "yunheyangzhou"})
+	checkOwnership(t, res, "both-split.wolo.work", ownership{oss: "acc-wolo", cdn: "acc-geze", dns: "acc-wolo", issues: bothIssues, ossBucket: "wolo-origin"})
+	// 纯 CDN 域名从 bucket 归属反查回源 OSS 账号，但 OSSBucket 保持为空。
+	checkOwnership(t, res, "cdn-only-split.wolo.work", ownership{oss: "acc-wolo", cdn: "acc-geze", dns: "acc-wolo", issues: bothIssues, ossBucket: ""})
+}
 
-		check("enjoysee.com", geze.ID, geze.ID, wolo.ID, []OwnershipIssue{IssueCrossAccountDNS}, "jingshiai")
-		check("yangzhou.enjoysee.com", geze.ID, "", wolo.ID, []OwnershipIssue{IssueCrossAccountDNS}, "yunheyangzhou")
-		check("both-split.wolo.work", wolo.ID, geze.ID, wolo.ID, []OwnershipIssue{IssueCrossAccountCDNOSS, IssueCrossAccountDNS}, "wolo-origin")
-		// Pure CDN domain resolves origin OSSAccount from bucketOwners while keeping OSSBucket empty.
-		check("cdn-only-split.wolo.work", wolo.ID, geze.ID, wolo.ID, []OwnershipIssue{IssueCrossAccountCDNOSS, IssueCrossAccountDNS}, "")
-	})
+func TestExternalUnmanagedAmbiguousAndMissingOSS(t *testing.T) {
+	t.Parallel()
+	cloud := fakeCloud{
+		accounts: map[string]fakeAccount{
+			"ak-geze": cloudAccount(
+				withBuckets(bucket("wolodatacom", "wolodata.com"), bucket("sightupcn", "sightup.cn"), bucket("dup-bucket", "dup.example.org")),
+				withCDN(cdnDomain("ext-cdn.sightup.cn", ossSource("missing-bucket"), false)),
+				// wolodata.com 在 AliDNS 里是残留 zone；dup.example.org 同时存在于两个账号
+				withZones("wolodata.com", "dup.example.org"),
+			),
+			"ak-wolo": cloudAccount(withZones("dup.example.org")),
+		},
+		dnsZones: map[string][]string{
+			"wolodata.com":    {"ns1.cloudflare.com", "ns2.cloudflare.com"},
+			"sightup.cn":      {"dns1.hichina.com"},
+			"dup.example.org": {"dns1.hichina.com"},
+		},
+	}
+	res := cloud.run(t, ownershipAccounts())
 
-	t.Run("external DNS ignores stale AliDNS zone and detects unmanaged/ambiguous/missing-oss", func(t *testing.T) {
-		src := sources{
-			scanOSS: func(_ context.Context, acc *ent.CloudAccount) (oss.ScanResult, error) {
-				if acc.ID != geze.ID {
-					return oss.ScanResult{}, nil
-				}
-				return oss.ScanResult{
-					Buckets:        []string{"wolodatacom", "sightupcn", "dup"},
-					CoveredBuckets: []string{"wolodatacom", "sightupcn", "dup"},
-					Domains: []oss.DomainInfo{
-						{Domain: "wolodata.com", Bucket: "wolodatacom", Account: acc, CertKnown: true},
-						{Domain: "sightup.cn", Bucket: "sightupcn", Account: acc, CertKnown: true},
-						{Domain: "dup.example.org", Bucket: "dup", Account: acc, CertKnown: true},
-					},
-				}, nil
-			},
-			listCDN: func(ak, _ string) ([]cdn.DomainInfo, error) {
-				if ak != geze.AccessKeyID {
-					return nil, nil
-				}
-				return []cdn.DomainInfo{{Domain: "ext-cdn.sightup.cn", SourceBucket: "missing-bucket"}}, nil
-			},
-			describeCert: func(string, string, string) (*cdn.CertInfo, error) { return nil, nil },
-			listDNSZones: func(_ context.Context, acc *ent.CloudAccount) ([]string, error) {
-				if acc.ID == geze.ID {
-					// wolodata.com exists as a stale zone in AliDNS, dup.example.org exists in both accounts
-					return []string{"wolodata.com", "dup.example.org"}, nil
-				}
-				return []string{"dup.example.org"}, nil
-			},
-			inspectZone: func(_ context.Context, domain string) (alidns.ZoneInfo, error) {
-				switch domain {
-				case "wolodata.com":
-					return alidns.ZoneInfo{Zone: "wolodata.com", AliyunNS: false, Nameservers: []string{"ns1.cloudflare.com", "ns2.cloudflare.com"}}, nil
-				case "sightup.cn", "ext-cdn.sightup.cn":
-					return alidns.ZoneInfo{Zone: "sightup.cn", AliyunNS: true, Nameservers: []string{"dns1.hichina.com"}}, nil
-				default:
-					return alidns.ZoneInfo{Zone: "dup.example.org", AliyunNS: true, Nameservers: []string{"dns1.hichina.com"}}, nil
-				}
-			},
-		}
+	woloData, _ := res.Lookup("wolodata.com")
+	if woloData.DNSStatus != discovery.DNSStatusExternalDNS || woloData.DNSAccount != nil ||
+		!slices.Equal(woloData.OwnershipIssues, []discovery.OwnershipIssue{discovery.IssueDNSExternal}) {
+		t.Fatalf("wolodata.com unexpected external DNS state: %+v", woloData)
+	}
+	sightup, _ := res.Lookup("sightup.cn")
+	if sightup.DNSStatus != discovery.DNSStatusUnmanagedAccount ||
+		!slices.Equal(sightup.OwnershipIssues, []discovery.OwnershipIssue{discovery.IssueDNSAccountMissing}) {
+		t.Fatalf("sightup.cn unexpected unmanaged state: %+v", sightup)
+	}
+	dup, _ := res.Lookup("dup.example.org")
+	if dup.DNSStatus != discovery.DNSStatusAmbiguous ||
+		!slices.Equal(dup.OwnershipIssues, []discovery.OwnershipIssue{discovery.IssueDNSAmbiguous}) {
+		t.Fatalf("dup.example.org unexpected ambiguous state: %+v", dup)
+	}
+	extCDN, _ := res.Lookup("ext-cdn.sightup.cn")
+	if !slices.Equal(extCDN.OwnershipIssues, []discovery.OwnershipIssue{discovery.IssueOSSAccountMissing, discovery.IssueDNSAccountMissing}) {
+		t.Fatalf("ext-cdn.sightup.cn unexpected issues: %v", extCDN.OwnershipIssues)
+	}
+}
 
-		res := run(t.Context(), zap.NewNop(), accounts, src)
-
-		woloData, _ := res.Lookup("wolodata.com")
-		if woloData.DNSStatus != DNSStatusExternalDNS || woloData.DNSAccount != nil || !slices.Equal(woloData.OwnershipIssues, []OwnershipIssue{IssueDNSExternal}) {
-			t.Fatalf("wolodata.com unexpected external DNS state: %+v", woloData)
-		}
-
-		sightup, _ := res.Lookup("sightup.cn")
-		if sightup.DNSStatus != DNSStatusUnmanagedAccount || !slices.Equal(sightup.OwnershipIssues, []OwnershipIssue{IssueDNSAccountMissing}) {
-			t.Fatalf("sightup.cn unexpected unmanaged state: %+v", sightup)
-		}
-
-		dup, _ := res.Lookup("dup.example.org")
-		if dup.DNSStatus != DNSStatusAmbiguous || !slices.Equal(dup.OwnershipIssues, []OwnershipIssue{IssueDNSAmbiguous}) {
-			t.Fatalf("dup.example.org unexpected ambiguous state: %+v", dup)
-		}
-
-		extCDN, _ := res.Lookup("ext-cdn.sightup.cn")
-		if !slices.Equal(extCDN.OwnershipIssues, []OwnershipIssue{IssueOSSAccountMissing, IssueDNSAccountMissing}) {
-			t.Fatalf("ext-cdn.sightup.cn unexpected issues: %v", extCDN.OwnershipIssues)
-		}
-	})
-
-	t.Run("partial AliDNS listing failure yields unknown rather than unmanaged and keeps Result.Complete true", func(t *testing.T) {
-		src := sources{
-			scanOSS: func(_ context.Context, acc *ent.CloudAccount) (oss.ScanResult, error) {
-				if acc.ID != wolo.ID {
-					return oss.ScanResult{}, nil
-				}
-				return oss.ScanResult{
-					Buckets:        []string{"b"},
-					CoveredBuckets: []string{"b"},
-					Domains:        []oss.DomainInfo{{Domain: "a.example.com", Bucket: "b", Account: acc, CertKnown: true}},
-				}, nil
-			},
-			listCDN:      func(string, string) ([]cdn.DomainInfo, error) { return nil, nil },
-			describeCert: func(string, string, string) (*cdn.CertInfo, error) { return nil, nil },
-			listDNSZones: func(_ context.Context, acc *ent.CloudAccount) ([]string, error) {
-				if acc.ID == geze.ID {
-					return nil, errors.New("alidns throttled")
-				}
-				return []string{}, nil
-			},
-			inspectZone: func(context.Context, string) (alidns.ZoneInfo, error) {
-				return alidns.ZoneInfo{Zone: "example.com", AliyunNS: true, Nameservers: []string{"dns1.hichina.com"}}, nil
-			},
-		}
-
-		res := run(t.Context(), zap.NewNop(), accounts, src)
-		if !res.Complete() {
-			t.Fatal("partial DNS failure must not mark OSS/CDN inventory incomplete")
-		}
-		info, _ := res.Lookup("a.example.com")
-		if info.DNSStatus != DNSStatusUnknown || !slices.Equal(info.OwnershipIssues, []OwnershipIssue{IssueDNSUnknown}) {
-			t.Fatalf("expected unknown DNS status on partial list failure, got %+v", info)
-		}
-	})
+func TestPartialDNSListingFailureYieldsUnknown(t *testing.T) {
+	t.Parallel()
+	cloud := fakeCloud{
+		accounts: map[string]fakeAccount{
+			"ak-wolo": cloudAccount(withBuckets(bucket("bucket-a", "a.example.com"))),
+			"ak-geze": cloudAccount(failZones),
+		},
+		dnsZones: map[string][]string{"example.com": {"dns1.hichina.com"}},
+	}
+	res := cloud.run(t, ownershipAccounts())
+	if !res.Complete() {
+		t.Fatalf("partial DNS failure must not mark OSS/CDN inventory incomplete: %+v", res)
+	}
+	info, _ := res.Lookup("a.example.com")
+	if info.DNSStatus != discovery.DNSStatusUnknown ||
+		!slices.Equal(info.OwnershipIssues, []discovery.OwnershipIssue{discovery.IssueDNSUnknown}) {
+		t.Fatalf("expected unknown DNS status on partial list failure, got %+v", info)
+	}
 }

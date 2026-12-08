@@ -11,9 +11,8 @@ const (
 	ActorTypeAPIKey = "api_key"
 )
 
+// ctxMarker 是 AuthContext 在 context 中的私有键类型。
 type ctxMarker struct{}
-
-var ctxMarkerKey = &ctxMarker{}
 
 // AuthContext carries the authenticated user session or scoped API key into handlers and audit middleware.
 type AuthContext struct {
@@ -22,8 +21,25 @@ type AuthContext struct {
 	UserID    string
 	User      *ent.User
 	APIKeyID  string
-	APIKey    *ent.ApiKey
+	APIKey    *ent.APIKey
 	Scopes    map[string]bool
+}
+
+func SetInContext(ctx context.Context, info AuthContext) context.Context {
+	return context.WithValue(ctx, ctxMarker{}, info)
+}
+
+func Extract(ctx context.Context) (AuthContext, bool) {
+	info, ok := ctx.Value(ctxMarker{}).(AuthContext)
+	return info, ok
+}
+
+func MustExtract(ctx context.Context) AuthContext {
+	info, ok := Extract(ctx)
+	if !ok {
+		panic("ctx does not contain AuthContext")
+	}
+	return info
 }
 
 func (a AuthContext) IsUser() bool {
@@ -60,21 +76,4 @@ func (a AuthContext) KeyPrefix() string {
 		return a.APIKey.KeyPrefix
 	}
 	return ""
-}
-
-func SetInContext(ctx context.Context, info AuthContext) context.Context {
-	return context.WithValue(ctx, ctxMarkerKey, info)
-}
-
-func Extract(ctx context.Context) (AuthContext, bool) {
-	info, ok := ctx.Value(ctxMarkerKey).(AuthContext)
-	return info, ok
-}
-
-func MustExtract(ctx context.Context) AuthContext {
-	info, ok := Extract(ctx)
-	if !ok {
-		panic("ctx does not contain AuthContext")
-	}
-	return info
 }

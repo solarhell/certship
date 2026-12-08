@@ -6,11 +6,11 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
-// ApiAuditLog is the predicate function for apiauditlog builders.
-type ApiAuditLog func(*sql.Selector)
+// APIAuditLog is the predicate function for apiauditlog builders.
+type APIAuditLog func(*sql.Selector)
 
-// ApiKey is the predicate function for apikey builders.
-type ApiKey func(*sql.Selector)
+// APIKey is the predicate function for apikey builders.
+type APIKey func(*sql.Selector)
 
 // AppSettings is the predicate function for appsettings builders.
 type AppSettings func(*sql.Selector)

@@ -1,0 +1,263 @@
+// Package fakealiyun 提供测试用的假阿里云：OSS、CDN/AliDNS OpenAPI 与权威 DNS。
+//
+// 各云客户端经 WithEndpoint 类选项指向这里，测试即可走真实的盘点、预检与部署流程而不访问外网。
+package fakealiyun
+
+import (
+	"fmt"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/miekg/dns"
+
+	"github.com/solarhell/certship/internal/alidns"
+	"github.com/solarhell/certship/internal/cdn"
+	"github.com/solarhell/certship/internal/discovery"
+	"github.com/solarhell/certship/internal/oss"
+)
+
+// certLifetime 是假证书的有效期长度，用于由到期时间倒推生效时间。
+const certLifetime = 90 * 24 * time.Hour
+
+// Cname 是 OSS bucket 上的一个自定义域名；CertEnd 为零值表示未绑定证书。
+type Cname struct {
+	Domain  string
+	CertEnd time.Time
+}
+
+// CDNDomain 是 CDN 上一个 online、已开 HTTPS 的加速域名；CertEnd 为零值表示未绑定证书。
+type CDNDomain struct {
+	Domain  string
+	Source  string // 回源地址，如 bucket.oss-cn-hangzhou.aliyuncs.com
+	CertEnd time.Time
+}
+
+// Account 是按 AccessKeyID 区分的一个阿里云账号在各云 API 上的现状。
+type Account struct {
+	Buckets    map[string][]Cname // bucket -> 自定义域名
+	CDNDomains []CDNDomain
+	Zones      []string // AliDNS 托管的 zone
+}
+
+// Cloud 是一组假的阿里云服务。
+type Cloud struct {
+	Accounts map[string]Account  // AccessKeyID -> 账号现状
+	DNSZones map[string][]string // zone -> 权威 NS
+
+	mu       sync.Mutex
+	deployed []string
+}
+
+// Endpoints 是启动后的假云服务入口。
+type Endpoints struct {
+	Resolver string // 权威 DNS 地址，填入设置里的递归 DNS
+	OSS      []oss.ScannerOption
+	CDN      []cdn.Option
+	AliDNS   []alidns.Option
+}
+
+// Discovery 返回让云资源盘点访问假云的选项。
+func (e Endpoints) Discovery() []discovery.Option {
+	return []discovery.Option{
+		discovery.WithOSSOptions(e.OSS...),
+		discovery.WithCDNOptions(e.CDN...),
+		discovery.WithAliDNSOptions(e.AliDNS...),
+	}
+}
+
+// Start 启动假云服务，测试结束时自动关闭。
+func (c *Cloud) Start(t *testing.T) Endpoints {
+	t.Helper()
+	ossServer := httptest.NewTestServer(t, http.HandlerFunc(c.serveOSS))
+	ossClient := ossServer.Client()
+	apiServer := httptest.NewTestServer(t, http.HandlerFunc(c.serveOpenAPI))
+	apiClient := apiServer.Client()
+	apiURL, err := url.Parse(apiServer.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Endpoints{
+		Resolver: StartDNS(t, c.DNSZones),
+		OSS:      []oss.ScannerOption{oss.WithEndpoint(ossServer.URL, ossClient)},
+		CDN:      []cdn.Option{cdn.WithEndpoint(apiURL, apiClient)},
+		AliDNS:   []alidns.Option{alidns.WithEndpoint(apiURL, apiClient)},
+	}
+}
+
+// Deployed 返回经 SetCdnDomainSSLCertificate 部署过证书的 CDN 域名（按调用顺序，可重复）。
+func (c *Cloud) Deployed() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return slices.Clone(c.deployed)
+}
+
+// ResetDeployed 清空部署记录。
+func (c *Cloud) ResetDeployed() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.deployed = nil
+}
+
+// AccessKeyID 从 OSS V4 / ACS3 签名的 Credential 字段取出 AccessKeyID。
+func AccessKeyID(r *http.Request) string {
+	_, cred, ok := strings.Cut(r.Header.Get("Authorization"), "Credential=")
+	if !ok {
+		return ""
+	}
+	end := strings.IndexAny(cred, "/,")
+	if end < 0 {
+		return cred
+	}
+	return cred[:end]
+}
+
+// opensslTime 按 OSS ListCname 的 OpenSSL 风格格式化证书时间。
+func opensslTime(t time.Time) string {
+	return t.UTC().Format("Jan _2 15:04:05 2006 MST")
+}
+
+// serveOSS 以 path-style 应答 ListBuckets（GET /）与 ListCname（GET /<bucket>/?cname）。
+func (c *Cloud) serveOSS(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/xml")
+	acc := c.Accounts[AccessKeyID(r)]
+	bucketName := strings.Trim(r.URL.Path, "/")
+	var b strings.Builder
+	if bucketName == "" {
+		b.WriteString(`<ListAllMyBucketsResult><Buckets>`)
+		for name := range acc.Buckets {
+			fmt.Fprintf(&b, `<Bucket><Name>%s</Name><Location>oss-cn-hangzhou</Location></Bucket>`, name)
+		}
+		b.WriteString(`</Buckets><IsTruncated>false</IsTruncated></ListAllMyBucketsResult>`)
+		_, _ = w.Write([]byte(b.String()))
+		return
+	}
+	cnames, ok := acc.Buckets[bucketName]
+	if !ok {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`<Error><Code>NoSuchBucket</Code><Message>fixture</Message><RequestId>test</RequestId></Error>`))
+		return
+	}
+	b.WriteString(`<ListCnameResult>`)
+	for _, cname := range cnames {
+		fmt.Fprintf(&b, `<Cname><Domain>%s</Domain><Status>Enabled</Status>`, cname.Domain)
+		if !cname.CertEnd.IsZero() {
+			fmt.Fprintf(&b, `<Certificate><Status>Enabled</Status><ValidStartDate>%s</ValidStartDate><ValidEndDate>%s</ValidEndDate></Certificate>`,
+				opensslTime(cname.CertEnd.Add(-certLifetime)), opensslTime(cname.CertEnd))
+		}
+		b.WriteString(`</Cname>`)
+	}
+	b.WriteString(`</ListCnameResult>`)
+	_, _ = w.Write([]byte(b.String()))
+}
+
+// writeUnsupported 对未模拟的 OpenAPI 动作返回阿里云格式的错误。
+func writeUnsupported(w http.ResponseWriter) {
+	w.WriteHeader(http.StatusBadRequest)
+	_, _ = w.Write([]byte(`{"RequestId":"r","Code":"UnsupportedAction","Message":"not simulated by fakealiyun"}`))
+}
+
+// serveOpenAPI 按 X-Acs-Action 应答 CDN 与 AliDNS 的 OpenAPI 请求。
+func (c *Cloud) serveOpenAPI(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	acc := c.Accounts[AccessKeyID(r)]
+	switch r.Header.Get("X-Acs-Action") {
+	case "DescribeDomains":
+		items := make([]string, 0, len(acc.Zones))
+		for _, zone := range acc.Zones {
+			items = append(items, fmt.Sprintf(`{"DomainName":%q}`, zone))
+		}
+		_, _ = fmt.Fprintf(w, `{"RequestId":"r","TotalCount":%d,"PageNumber":1,"PageSize":100,"Domains":{"Domain":[%s]}}`,
+			len(items), strings.Join(items, ","))
+	case "DescribeUserDomains":
+		items := make([]string, 0, len(acc.CDNDomains))
+		for _, d := range acc.CDNDomains {
+			items = append(items, fmt.Sprintf(`{"DomainName":%q,"DomainStatus":"online","SslProtocol":"on","Sources":{"Source":[{"Content":%q}]}}`,
+				d.Domain, d.Source))
+		}
+		_, _ = fmt.Fprintf(w, `{"RequestId":"r","PageNumber":1,"PageSize":50,"TotalCount":%d,"Domains":{"PageData":[%s]}}`,
+			len(items), strings.Join(items, ","))
+	case "DescribeDomainCertificateInfo":
+		for _, d := range acc.CDNDomains {
+			if d.Domain == r.FormValue("DomainName") && !d.CertEnd.IsZero() {
+				_, _ = fmt.Fprintf(w, `{"RequestId":"r","CertInfos":{"CertInfo":[{"ServerCertificateStatus":"on","CertStartTime":%q,"CertExpireTime":%q}]}}`,
+					d.CertEnd.Add(-certLifetime).UTC().Format(time.RFC3339), d.CertEnd.UTC().Format(time.RFC3339))
+				return
+			}
+		}
+		_, _ = w.Write([]byte(`{"RequestId":"r","CertInfos":{"CertInfo":[]}}`))
+	case "DescribeCdnDomainDetail":
+		_, _ = w.Write([]byte(`{"RequestId":"r","GetDomainDetailModel":{"DomainStatus":"online"}}`))
+	case "SetCdnDomainSSLCertificate":
+		c.mu.Lock()
+		c.deployed = append(c.deployed, r.FormValue("DomainName"))
+		c.mu.Unlock()
+		_, _ = w.Write([]byte(`{"RequestId":"r"}`))
+	default:
+		writeUnsupported(w)
+	}
+}
+
+// StartDNS 启动一个只认 zones 的权威 DNS：zone 顶点应答 SOA 与 NS，其余名字返回 NXDOMAIN。
+// 返回其 UDP 地址，测试结束时自动关闭。
+func StartDNS(t *testing.T, zones map[string][]string) string {
+	t.Helper()
+	conn, err := new(net.ListenConfig).ListenPacket(t.Context(), "udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	started := make(chan struct{})
+	server := new(dns.Server)
+	server.PacketConn = conn
+	server.NotifyStartedFunc = func() { close(started) }
+	server.Handler = dns.HandlerFunc(func(w dns.ResponseWriter, req *dns.Msg) {
+		_ = w.WriteMsg(dnsAnswer(req, zones))
+	})
+	go func() {
+		if serveErr := server.ActivateAndServe(); serveErr != nil {
+			t.Errorf("DNS server failed: %v", serveErr)
+		}
+	}()
+	<-started
+	t.Cleanup(func() { _ = server.Shutdown() })
+	return conn.LocalAddr().String()
+}
+
+func dnsAnswer(req *dns.Msg, zones map[string][]string) *dns.Msg {
+	resp := new(dns.Msg).SetReply(req)
+	q := req.Question[0]
+	nameservers, ok := zones[strings.TrimSuffix(strings.ToLower(q.Name), ".")]
+	if !ok {
+		resp.Rcode = dns.RcodeNameError
+		return resp
+	}
+	switch q.Qtype {
+	case dns.TypeSOA:
+		resp.Answer = []dns.RR{&dns.SOA{
+			Hdr:     rrHeader(q.Name, dns.TypeSOA),
+			Ns:      dns.Fqdn(nameservers[0]),
+			Mbox:    "hostmaster." + q.Name,
+			Serial:  1,
+			Refresh: 0,
+			Retry:   0,
+			Expire:  0,
+			Minttl:  0,
+		}}
+	case dns.TypeNS:
+		for _, ns := range nameservers {
+			resp.Answer = append(resp.Answer, &dns.NS{Hdr: rrHeader(q.Name, dns.TypeNS), Ns: dns.Fqdn(ns)})
+		}
+	default:
+	}
+	return resp
+}
+
+func rrHeader(name string, rrtype uint16) dns.RR_Header {
+	return dns.RR_Header{Name: name, Rrtype: rrtype, Class: dns.ClassINET, Ttl: 0, Rdlength: 0}
+}

@@ -38,23 +38,23 @@ func (s *Server) ListAuditLogs(ctx context.Context, req *certshipv1.ListAuditLog
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 
-	limit := model.NormalizeLimit(req.Limit)
+	limit := model.NormalizeLimit(req.GetLimit())
 	query = query.Order(
 		apiauditlog.ByCreatedAt(sql.OrderDesc()),
 		apiauditlog.ByID(sql.OrderDesc()),
-	).Limit(int(limit + 1))
+	).Limit(limit + 1)
 
-	if req.Cursor != nil && *req.Cursor != "" {
-		cursorID, err := model.DecodeCursor(*req.Cursor)
-		if err != nil {
+	if req.GetCursor() != "" {
+		cursorID, decodeErr := model.DecodeCursor(req.GetCursor())
+		if decodeErr != nil {
 			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效的分页游标")
 		}
-		lastRecord, err := db.ApiAuditLog.Get(ctx, cursorID)
-		if err != nil {
-			if ent.IsNotFound(err) {
+		lastRecord, getErr := db.APIAuditLog.Get(ctx, cursorID)
+		if getErr != nil {
+			if ent.IsNotFound(getErr) {
 				return nil, connect.Errorf(connect.CodeInvalidArgument, "游标无效：记录不存在")
 			}
-			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+			return nil, connect.NewError(connect.CodeInternal, getErr.Error()).WithCause(getErr)
 		}
 		query = query.Where(
 			apiauditlog.Or(
@@ -73,7 +73,7 @@ func (s *Server) ListAuditLogs(ctx context.Context, req *certshipv1.ListAuditLog
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 
-	hasMore := len(rows) > int(limit)
+	hasMore := len(rows) > limit
 	if hasMore {
 		rows = rows[:limit]
 	}
@@ -104,7 +104,8 @@ func (s *Server) ListAuditLogs(ctx context.Context, req *certshipv1.ListAuditLog
 	resp := &certshipv1.ListAuditLogsResponse{
 		Logs:       items,
 		HasMore:    hasMore,
-		TotalCount: uint64(totalCount),
+		TotalCount: model.CountToUint64(totalCount),
+		NextCursor: nil,
 	}
 	if hasMore && len(rows) > 0 {
 		nc := model.EncodeCursor(rows[len(rows)-1].ID)
@@ -113,11 +114,11 @@ func (s *Server) ListAuditLogs(ctx context.Context, req *certshipv1.ListAuditLog
 	return resp, nil
 }
 
-func buildFilteredQuery(db *ent.Client, req *certshipv1.ListAuditLogsRequest) (*ent.ApiAuditLogQuery, error) {
-	q := db.ApiAuditLog.Query()
+func buildFilteredQuery(db *ent.Client, req *certshipv1.ListAuditLogsRequest) (*ent.APIAuditLogQuery, error) {
+	q := db.APIAuditLog.Query()
 
-	if req.ActorType != nil && strings.TrimSpace(*req.ActorType) != "" {
-		raw := strings.TrimSpace(*req.ActorType)
+	if strings.TrimSpace(req.GetActorType()) != "" {
+		raw := strings.TrimSpace(req.GetActorType())
 		switch apiauditlog.ActorType(raw) {
 		case apiauditlog.ActorTypeAPIKey, apiauditlog.ActorTypeUser:
 			q = q.Where(apiauditlog.ActorTypeEQ(apiauditlog.ActorType(raw)))
@@ -125,10 +126,10 @@ func buildFilteredQuery(db *ent.Client, req *certshipv1.ListAuditLogsRequest) (*
 			return nil, connect.Errorf(connect.CodeInvalidArgument, "actor_type 无效，仅支持 api_key / user")
 		}
 	}
-	if req.ApiKeyId != nil && strings.TrimSpace(*req.ApiKeyId) != "" {
+	if strings.TrimSpace(req.GetApiKeyId()) != "" {
 		q = q.Where(
 			apiauditlog.ActorTypeEQ(apiauditlog.ActorTypeAPIKey),
-			apiauditlog.ActorIDEQ(strings.TrimSpace(*req.ApiKeyId)),
+			apiauditlog.ActorIDEQ(strings.TrimSpace(req.GetApiKeyId())),
 		)
 	}
 	if req.GetWritesOnly() {
@@ -137,21 +138,26 @@ func buildFilteredQuery(db *ent.Client, req *certshipv1.ListAuditLogsRequest) (*
 	if req.GetFailuresOnly() {
 		q = q.Where(apiauditlog.StatusCodeNEQ("ok"))
 	}
-	if req.Action != nil && strings.TrimSpace(*req.Action) != "" {
-		q = q.Where(apiauditlog.ActionEQ(strings.TrimSpace(*req.Action)))
+	if strings.TrimSpace(req.GetAction()) != "" {
+		q = q.Where(apiauditlog.ActionEQ(strings.TrimSpace(req.GetAction())))
 	}
-	if req.Resource != nil && strings.TrimSpace(*req.Resource) != "" {
-		q = q.Where(apiauditlog.ResourceContainsFold(strings.TrimSpace(*req.Resource)))
+	if strings.TrimSpace(req.GetResource()) != "" {
+		q = q.Where(apiauditlog.ResourceContainsFold(strings.TrimSpace(req.GetResource())))
 	}
-	if req.Since != nil && strings.TrimSpace(*req.Since) != "" {
-		t, err := time.Parse(time.RFC3339, strings.TrimSpace(*req.Since))
+	return applyTimeRange(q, req)
+}
+
+// applyTimeRange 按 since / until（RFC3339）过滤创建时间。
+func applyTimeRange(q *ent.APIAuditLogQuery, req *certshipv1.ListAuditLogsRequest) (*ent.APIAuditLogQuery, error) {
+	if raw := strings.TrimSpace(req.GetSince()); raw != "" {
+		t, err := time.Parse(time.RFC3339, raw)
 		if err != nil {
 			return nil, connect.Errorf(connect.CodeInvalidArgument, "since 必须为 RFC3339 时间")
 		}
 		q = q.Where(apiauditlog.CreatedAtGTE(t.UTC()))
 	}
-	if req.Until != nil && strings.TrimSpace(*req.Until) != "" {
-		t, err := time.Parse(time.RFC3339, strings.TrimSpace(*req.Until))
+	if raw := strings.TrimSpace(req.GetUntil()); raw != "" {
+		t, err := time.Parse(time.RFC3339, raw)
 		if err != nil {
 			return nil, connect.Errorf(connect.CodeInvalidArgument, "until 必须为 RFC3339 时间")
 		}

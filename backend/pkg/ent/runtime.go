@@ -21,7 +21,7 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
-	apiauditlogFields := entschema.ApiAuditLog{}.Fields()
+	apiauditlogFields := entschema.APIAuditLog{}.Fields()
 	_ = apiauditlogFields
 	// apiauditlogDescActorID is the schema descriptor for actor_id field.
 	apiauditlogDescActorID := apiauditlogFields[2].Descriptor()
@@ -89,7 +89,7 @@ func init() {
 	apiauditlog.DefaultID = apiauditlogDescID.Default.(func() string)
 	// apiauditlog.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	apiauditlog.IDValidator = apiauditlogDescID.Validators[0].(func(string) error)
-	apikeyFields := entschema.ApiKey{}.Fields()
+	apikeyFields := entschema.APIKey{}.Fields()
 	_ = apikeyFields
 	// apikeyDescName is the schema descriptor for name field.
 	apikeyDescName := apikeyFields[1].Descriptor()

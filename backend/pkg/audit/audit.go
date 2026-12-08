@@ -43,7 +43,7 @@ type Entry struct {
 }
 
 // ExtractMetadata extracts target resource, optional reason field, and redacted JSON summary from a protobuf message.
-func ExtractMetadata(msg proto.Message) (resource, summaryJSON, reason string) {
+func ExtractMetadata(msg proto.Message) (string, string, string) {
 	if msg == nil {
 		return "", "{}", ""
 	}
@@ -53,7 +53,7 @@ func ExtractMetadata(msg proto.Message) (resource, summaryJSON, reason string) {
 	}
 
 	summary := make(map[string]any)
-	var domainVal, idVal, nameVal string
+	var domainVal, idVal, nameVal, reason string
 
 	ref.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
 		name := string(fd.Name())
@@ -84,6 +84,7 @@ func ExtractMetadata(msg proto.Message) (resource, summaryJSON, reason string) {
 		return true
 	})
 
+	var resource string
 	switch {
 	case domainVal != "":
 		resource = domainVal
@@ -91,6 +92,7 @@ func ExtractMetadata(msg proto.Message) (resource, summaryJSON, reason string) {
 		resource = idVal
 	case nameVal != "":
 		resource = nameVal
+	default:
 	}
 
 	encoded, err := json.Marshal(summary)
@@ -166,7 +168,7 @@ func Record(ctx context.Context, entry Entry) {
 	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 
-	err := database.GetClient().ApiAuditLog.Create().
+	err := database.GetClient().APIAuditLog.Create().
 		SetActorType(entry.ActorType).
 		SetActorID(entry.ActorID).
 		SetActorName(defaultIfEmpty(entry.ActorName, entry.ActorID)).
@@ -195,13 +197,13 @@ func defaultIfEmpty(v, fallback string) string {
 	return v
 }
 
-func truncate(s string, max int) string {
-	if len(s) <= max {
+func truncate(s string, limit int) string {
+	if len(s) <= limit {
 		return s
 	}
 	runes := []rune(s)
-	if len(runes) <= max {
+	if len(runes) <= limit {
 		return s
 	}
-	return string(runes[:max])
+	return string(runes[:limit])
 }

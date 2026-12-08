@@ -12,10 +12,10 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
-	// ApiAuditLog is the client for interacting with the ApiAuditLog builders.
-	ApiAuditLog *ApiAuditLogClient
-	// ApiKey is the client for interacting with the ApiKey builders.
-	ApiKey *ApiKeyClient
+	// APIAuditLog is the client for interacting with the APIAuditLog builders.
+	APIAuditLog *APIAuditLogClient
+	// APIKey is the client for interacting with the APIKey builders.
+	APIKey *APIKeyClient
 	// AppSettings is the client for interacting with the AppSettings builders.
 	AppSettings *AppSettingsClient
 	// AuthToken is the client for interacting with the AuthToken builders.
@@ -161,8 +161,8 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
-	tx.ApiAuditLog = NewApiAuditLogClient(tx.config)
-	tx.ApiKey = NewApiKeyClient(tx.config)
+	tx.APIAuditLog = NewAPIAuditLogClient(tx.config)
+	tx.APIKey = NewAPIKeyClient(tx.config)
 	tx.AppSettings = NewAppSettingsClient(tx.config)
 	tx.AuthToken = NewAuthTokenClient(tx.config)
 	tx.CloudAccount = NewCloudAccountClient(tx.config)
@@ -179,7 +179,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: ApiAuditLog.QueryXXX(), the query will be executed
+// applies a query, for example: APIAuditLog.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

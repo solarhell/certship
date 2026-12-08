@@ -13,21 +13,23 @@ import (
 )
 
 // layouts 按优先级排列,第一个匹配即返回
-var layouts = []string{
-	// OSS ListCname:OpenSSL 的 ASN1_TIME_print 格式,日为个位数时补空格
-	"Jan _2 15:04:05 2006 MST",
-	time.RFC3339,
-	"2006-01-02T15:04:05Z",
-	"2006-01-02 15:04:05",
+func layouts() [4]string {
+	return [...]string{
+		// OSS ListCname:OpenSSL 的 ASN1_TIME_print 格式,日为个位数时补空格
+		"Jan _2 15:04:05 2006 MST",
+		time.RFC3339,
+		"2006-01-02T15:04:05Z",
+		"2006-01-02 15:04:05",
+	}
 }
 
 // Parse 解析证书有效期。无法解析或结果为零值时返回 ok=false。
-func Parse(s string) (t time.Time, ok bool) {
+func Parse(s string) (time.Time, bool) {
 	if s == "" {
 		return time.Time{}, false
 	}
 
-	for _, layout := range layouts {
+	for _, layout := range layouts() {
 		if parsed, err := time.Parse(layout, s); err == nil && !parsed.IsZero() {
 			return parsed, true
 		}

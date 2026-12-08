@@ -1,44 +1,356 @@
+# 统一 golangci-lint 配置（golangci-lint v2.15+，Go 1.27+）
+#
+# 来源：github.com/solarhell/golangci-config（wolotech/golangci-config 为同内容副本）。
+# 所有 Go 仓库共用这一份，原样复制到仓库根目录，不要在使用方仓库里改；
+# 要改规则先改中心仓库，再同步到各仓库。
+# 底稿：maratori/golangci-lint-config（MIT，见 NOTICE），在其上叠加团队强约束：
+#   - 只用新标准库：encoding/json/v2、uuid、math/rand/v2、log/slog、errors；
+#   - 测试禁 mock、禁真实 sleep、HTTP 入口测试用 httptest.NewTestServer；
+#   - 测试放在 xxx_test 包，只经导出 API 验证可观察行为。
 version: "2"
 
-linters:
+run:
+  modules-download-mode: readonly
+  relative-path-mode: gomod
+  timeout: 10m
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 50
+
+formatters:
   enable:
+    - gofmt
+    - gci
+  settings:
+    gofmt:
+      rewrite-rules:
+        - pattern: "interface{}"
+          replacement: "any"
+    # import 分组：标准库 → 第三方 → 自家组织 → 本模块（从 go.mod 读取），组间空行。
+    gci:
+      sections:
+        - standard
+        - default
+        - prefix(github.com/solarhell,github.com/wolotech,github.com/wolodata,github.com/wcproto,github.com/loomagent,buf.build/gen/go)
+        - localmodule
+      custom-order: true
+  exclusions:
+    generated: strict
+
+linters:
+  default: standard # errcheck govet ineffassign staticcheck unused
+  enable:
+    # ---- 正确性 ----
+    - asasalint
+    - bidichk
+    - bodyclose
+    - canonicalheader
+    - contextcheck
+    - durationcheck
+    - errname
+    - errorlint
+    - exhaustive
+    - exhaustruct_v5
+    - fatcontext
+    - gocheckcompilerdirectives
+    - gochecksumtype
+    - gosec
+    - makezero
+    - musttag
+    - nilerr
+    - nilnesserr
+    - nilnil
+    - noctx
+    - nosprintfhostport
+    - reassign
+    - recvcheck
+    - rowserrcheck
+    - spancheck
+    - sqlclosecheck
+    - wastedassign
+    # ---- 现代 Go 与标准库 ----
     - depguard
-    - forbidigo
+    - exptostd
     - modernize
+    - usestdlibvars
+    - protogetter
+    - sloglint
+    - mirror
+    - perfsprint
+    # ---- 测试 ----
+    - forbidigo
+    - paralleltest
+    - testableexamples
+    - testifylint
+    - testpackage
     - thelper
     - tparallel
     - usetesting
+    # ---- 代码质量与复杂度 ----
+    - asciicheck
+    - cyclop
+    - dupl
+    - embeddedstructfieldcheck
+    - funcorder
+    - funlen
+    - gochecknoglobals
+    - gochecknoinits
+    - gocognit
+    - goconst
+    - gocritic
+    - gocyclo
+    - godoclint
+    - gomoddirectives
+    - goprintffuncname
+    - iface
+    - iotamixing
+    - loggercheck
+    - nakedret
+    - nestif
+    - nolintlint
+    - nonamedreturns
+    - predeclared
+    - revive
+    - unconvert
+    - unparam
+    - unqueryvet
+    - whitespace
+
   settings:
+    cyclop:
+      max-complexity: 30
+      package-average: 10.0
+
     depguard:
       rules:
-        no-json-v1:
-          list-mode: lax
-          files:
-            - "$all"
-            - "!**/pkg/ent/**"
+        modern-stdlib:
+          files: ["$all"]
           deny:
+            # depguard 按前缀匹配，必须带 $，否则会连 encoding/json/v2、jsontext 一起禁掉。
             - pkg: "encoding/json$"
-              desc: "Use stdlib encoding/json/v2 or encoding/json/jsontext instead of v1 encoding/json."
+              desc: "用 encoding/json/v2 或 encoding/json/jsontext"
+            - pkg: "github.com/bytedance/sonic"
+              desc: "用 encoding/json/v2"
+            - pkg: "github.com/json-iterator/go"
+              desc: "用 encoding/json/v2"
+            - pkg: "github.com/goccy/go-json"
+              desc: "用 encoding/json/v2"
+            - pkg: "github.com/segmentio/encoding/json"
+              desc: "用 encoding/json/v2"
+            - pkg: "github.com/google/uuid"
+              desc: "用 Go 1.27 标准库 uuid"
+            - pkg: "github.com/gofrs/uuid"
+              desc: "用 Go 1.27 标准库 uuid"
+            - pkg: "github.com/satori/go.uuid"
+              desc: "用 Go 1.27 标准库 uuid"
+            - pkg: "math/rand$"
+              desc: "用 math/rand/v2"
+            - pkg: "io/ioutil"
+              desc: "用 io 与 os"
+            - pkg: "golang.org/x/exp/slices"
+              desc: "用标准库 slices"
+            - pkg: "golang.org/x/exp/maps"
+              desc: "用标准库 maps"
+            - pkg: "golang.org/x/exp/slog"
+              desc: "用标准库 log/slog"
+            - pkg: "golang.org/x/exp/constraints"
+              desc: "用标准库 cmp"
+            - pkg: "github.com/pkg/errors"
+              desc: "用标准库 errors 与 fmt.Errorf %w"
+            - pkg: "golang.org/x/xerrors"
+              desc: "用标准库 errors 与 fmt.Errorf %w"
+            - pkg: "github.com/golang/protobuf"
+              desc: "用 google.golang.org/protobuf"
+        no-mock:
+          files: ["$all"]
+          deny:
+            - pkg: "github.com/stretchr/testify/mock"
+              desc: "禁止 mock，用真实依赖或校验请求的 fake"
+            - pkg: "github.com/golang/mock"
+              desc: "禁止 mock，用真实依赖或校验请求的 fake"
+            - pkg: "go.uber.org/mock"
+              desc: "禁止 mock，用真实依赖或校验请求的 fake"
+            - pkg: "github.com/vektra/mockery"
+              desc: "禁止 mock，用真实依赖或校验请求的 fake"
+            - pkg: "github.com/DATA-DOG/go-sqlmock"
+              desc: "禁止 mock，用真实数据库"
+            - pkg: "github.com/pashagolub/pgxmock"
+              desc: "禁止 mock，用真实数据库"
+            - pkg: "github.com/go-redis/redismock"
+              desc: "禁止 mock，用真实 Redis"
+            - pkg: "github.com/jarcoal/httpmock"
+              desc: "禁止 mock，用 httptest.NewTestServer"
+            - pkg: "github.com/h2non/gock"
+              desc: "禁止 mock，用 httptest.NewTestServer"
+        slog-only:
+          files: ["!**/main.go"]
+          deny:
+            - pkg: "log$"
+              desc: "用 log/slog"
+
+    embeddedstructfieldcheck:
+      forbid-mutex: true
+
+    errcheck:
+      check-type-assertions: true
+
+    exhaustive:
+      check:
+        - switch
+        - mapliteral
+      default-signifies-exhaustive: false
+      default-case-required: true
+
+    # 结构体字面量必须显式写出全部字段（含零值）。只豁免字段多、按惯例只填部分
+    # 字段的第三方配置类型；项目自己的类型一律不豁免。
+    exhaustruct_v5:
+      ignore-patterns:
+        - ^net/http\.Client$
+        - ^net/http\.Cookie$
+        - ^net/http\.Request$
+        - ^net/http\.Response$
+        - ^net/http\.Server$
+        - ^net/http\.Transport$
+        - ^golang\.org/x/net/http2\.Server$
+        - ^net/url\.URL$
+        - ^os/exec\.Cmd$
+        - ^reflect\.StructField$
+        - ^crypto/tls\.Config$
+        - ^log/slog\.HandlerOptions$
+        - ^github\.com/spf13/cobra\.Command$
+        - ^github\.com/spf13/cobra\.CompletionOptions$
+        - ^github\.com/prometheus/client_golang/.+Opts$
+        - ^github\.com/redis/go-redis/v9\.Options$
+        - ^github\.com/golang-jwt/jwt/v5\.RegisteredClaims$
+        - ^github\.com/rs/cors\.Options$
+        - ^connectrpc\.com/cors\.Options$
+        - ^go\.uber\.org/zap/zapcore\.EncoderConfig$
+        - ^golang\.org/x/tools/go/analysis\.Analyzer$
+        - ^google\.golang\.org/protobuf/.+Options$
+        - ^gopkg\.in/yaml\.v3\.Node$
+        - ^github\.com/testcontainers/testcontainers-go.+Request$
+      allow-empty-returns: true
+      allow-empty-declarations: false
+
     forbidigo:
       analyze-types: true
       forbid:
+        - pattern: '^print(ln)?$'
+          msg: "不要提交调试输出"
+        - pattern: '^fmt\.Print(f|ln)?$'
+          msg: "用 log/slog，命令行输出写 os.Stdout 并处理错误"
+        # 以下三条只在测试中生效，见 exclusions。
         - pattern: '^time\.Sleep$'
-          msg: "Use synctest.Test and synctest.Sleep for test time."
+          msg: "测试时间逻辑用 synctest.Test 与 synctest.Sleep"
+        - pattern: '^httptest\.New(TLS|Unstarted)?Server$'
+          msg: "HTTP 测试用 httptest.NewTestServer（内存网络，配合 synctest）"
+
+    funcorder:
+      struct-method: false
+
+    funlen:
+      lines: 100
+      statements: 50
+
+    gochecksumtype:
+      default-signifies-exhaustive: false
+
+    gocognit:
+      min-complexity: 20
+
+    gocritic:
+      settings:
+        captLocal:
+          paramsOnly: false
+        underef:
+          skipRecvDeref: false
+
+    godoclint:
+      enable:
+        - no-unused-link
+        - require-stdlib-doclink
+
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+      settings:
+        shadow:
+          strict: true
+
+
+    nakedret:
+      max-func-lines: 0
+
+    nolintlint:
+      allow-no-explanation: [funlen, gocognit]
+      require-explanation: true
+      require-specific: true
+
+    perfsprint:
+      strconcat: false
+      error-format: false
+
+    reassign:
+      patterns:
+        - ".*"
+
+    rowserrcheck:
+      packages:
+        - github.com/jmoiron/sqlx
+
+    sloglint:
+      no-global: all
+      context: scope
+
+    staticcheck:
+      checks:
+        - all
+        - -ST1000 # 包注释
+        - -ST1016 # 接收者命名一致
+        - -QF1008 # 省略嵌入字段
+
     usetesting:
       context-background: true
       context-todo: true
       os-chdir: true
       os-mkdir-temp: true
       os-setenv: true
-      os-temp-dir: true
       os-create-temp: true
-  exclusions:
-    generated: lax
-    rules:
-      - path-except: '_test\.go$'
-        linters:
-          - forbidigo
+      os-temp-dir: true
 
-run:
-  modules-download-mode: readonly
-  timeout: 5m
+  exclusions:
+    generated: strict
+    warn-unused: false # 共用配置，部分规则在某些仓库天然用不上
+    presets:
+      - std-error-handling
+      - common-false-positives
+    rules:
+      # 时间与 HTTP 测试服务器的禁令只针对测试；业务代码可以 sleep、起真实 server。
+      - path-except: '_test\.go$'
+        linters: [forbidigo]
+        text: 'time\.Sleep|httptest\.'
+      # 命令入口可以直接打印。
+      - path: '(^|/)(cmd|tools)/'
+        linters: [forbidigo]
+        text: 'fmt\.Print'
+      - text: 'should have a package comment'
+        linters: [revive]
+      - text: 'exported \S+ \S+ should have comment( \(or a comment on this block\))? or be unexported'
+        linters: [revive]
+      - text: 'package comment should be of the form ".+"'
+        source: '// ?(nolint|TODO)'
+        linters: [revive]
+      - text: 'comment on exported \S+ \S+ should be of the form ".+"'
+        source: '// ?(nolint|TODO)'
+        linters: [revive, staticcheck]
+      - path: '_test\.go$'
+        linters:
+          - bodyclose
+          - dupl
+          - errcheck
+          - funlen
+          - goconst
+          - gosec
+          - noctx

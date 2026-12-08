@@ -15,52 +15,52 @@ import (
 	"github.com/solarhell/certship/pkg/ent/predicate"
 )
 
-// ApiAuditLogQuery is the builder for querying ApiAuditLog entities.
-type ApiAuditLogQuery struct {
+// APIAuditLogQuery is the builder for querying APIAuditLog entities.
+type APIAuditLogQuery struct {
 	config
 	ctx        *QueryContext
 	order      []apiauditlog.OrderOption
 	inters     []Interceptor
-	predicates []predicate.ApiAuditLog
+	predicates []predicate.APIAuditLog
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
 }
 
-// Where adds a new predicate for the ApiAuditLogQuery builder.
-func (_q *ApiAuditLogQuery) Where(ps ...predicate.ApiAuditLog) *ApiAuditLogQuery {
+// Where adds a new predicate for the APIAuditLogQuery builder.
+func (_q *APIAuditLogQuery) Where(ps ...predicate.APIAuditLog) *APIAuditLogQuery {
 	_q.predicates = append(_q.predicates, ps...)
 	return _q
 }
 
 // Limit the number of records to be returned by this query.
-func (_q *ApiAuditLogQuery) Limit(limit int) *ApiAuditLogQuery {
+func (_q *APIAuditLogQuery) Limit(limit int) *APIAuditLogQuery {
 	_q.ctx.Limit = &limit
 	return _q
 }
 
 // Offset to start from.
-func (_q *ApiAuditLogQuery) Offset(offset int) *ApiAuditLogQuery {
+func (_q *APIAuditLogQuery) Offset(offset int) *APIAuditLogQuery {
 	_q.ctx.Offset = &offset
 	return _q
 }
 
 // Unique configures the query builder to filter duplicate records on query.
 // By default, unique is set to true, and can be disabled using this method.
-func (_q *ApiAuditLogQuery) Unique(unique bool) *ApiAuditLogQuery {
+func (_q *APIAuditLogQuery) Unique(unique bool) *APIAuditLogQuery {
 	_q.ctx.Unique = &unique
 	return _q
 }
 
 // Order specifies how the records should be ordered.
-func (_q *ApiAuditLogQuery) Order(o ...apiauditlog.OrderOption) *ApiAuditLogQuery {
+func (_q *APIAuditLogQuery) Order(o ...apiauditlog.OrderOption) *APIAuditLogQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
 
-// First returns the first ApiAuditLog entity from the query.
-// Returns a *NotFoundError when no ApiAuditLog was found.
-func (_q *ApiAuditLogQuery) First(ctx context.Context) (*ApiAuditLog, error) {
+// First returns the first APIAuditLog entity from the query.
+// Returns a *NotFoundError when no APIAuditLog was found.
+func (_q *APIAuditLogQuery) First(ctx context.Context) (*APIAuditLog, error) {
 	nodes, err := _q.Limit(1).All(setContextOp(ctx, _q.ctx, ent.OpQueryFirst))
 	if err != nil {
 		return nil, err
@@ -72,7 +72,7 @@ func (_q *ApiAuditLogQuery) First(ctx context.Context) (*ApiAuditLog, error) {
 }
 
 // FirstX is like First, but panics if an error occurs.
-func (_q *ApiAuditLogQuery) FirstX(ctx context.Context) *ApiAuditLog {
+func (_q *APIAuditLogQuery) FirstX(ctx context.Context) *APIAuditLog {
 	node, err := _q.First(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -80,9 +80,9 @@ func (_q *ApiAuditLogQuery) FirstX(ctx context.Context) *ApiAuditLog {
 	return node
 }
 
-// FirstID returns the first ApiAuditLog ID from the query.
-// Returns a *NotFoundError when no ApiAuditLog ID was found.
-func (_q *ApiAuditLogQuery) FirstID(ctx context.Context) (id string, err error) {
+// FirstID returns the first APIAuditLog ID from the query.
+// Returns a *NotFoundError when no APIAuditLog ID was found.
+func (_q *APIAuditLogQuery) FirstID(ctx context.Context) (id string, err error) {
 	var ids []string
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
@@ -95,7 +95,7 @@ func (_q *ApiAuditLogQuery) FirstID(ctx context.Context) (id string, err error) 
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *ApiAuditLogQuery) FirstIDX(ctx context.Context) string {
+func (_q *APIAuditLogQuery) FirstIDX(ctx context.Context) string {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -103,10 +103,10 @@ func (_q *ApiAuditLogQuery) FirstIDX(ctx context.Context) string {
 	return id
 }
 
-// Only returns a single ApiAuditLog entity found by the query, ensuring it only returns one.
-// Returns a *NotSingularError when more than one ApiAuditLog entity is found.
-// Returns a *NotFoundError when no ApiAuditLog entities are found.
-func (_q *ApiAuditLogQuery) Only(ctx context.Context) (*ApiAuditLog, error) {
+// Only returns a single APIAuditLog entity found by the query, ensuring it only returns one.
+// Returns a *NotSingularError when more than one APIAuditLog entity is found.
+// Returns a *NotFoundError when no APIAuditLog entities are found.
+func (_q *APIAuditLogQuery) Only(ctx context.Context) (*APIAuditLog, error) {
 	nodes, err := _q.Limit(2).All(setContextOp(ctx, _q.ctx, ent.OpQueryOnly))
 	if err != nil {
 		return nil, err
@@ -122,7 +122,7 @@ func (_q *ApiAuditLogQuery) Only(ctx context.Context) (*ApiAuditLog, error) {
 }
 
 // OnlyX is like Only, but panics if an error occurs.
-func (_q *ApiAuditLogQuery) OnlyX(ctx context.Context) *ApiAuditLog {
+func (_q *APIAuditLogQuery) OnlyX(ctx context.Context) *APIAuditLog {
 	node, err := _q.Only(ctx)
 	if err != nil {
 		panic(err)
@@ -130,10 +130,10 @@ func (_q *ApiAuditLogQuery) OnlyX(ctx context.Context) *ApiAuditLog {
 	return node
 }
 
-// OnlyID is like Only, but returns the only ApiAuditLog ID in the query.
-// Returns a *NotSingularError when more than one ApiAuditLog ID is found.
+// OnlyID is like Only, but returns the only APIAuditLog ID in the query.
+// Returns a *NotSingularError when more than one APIAuditLog ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *ApiAuditLogQuery) OnlyID(ctx context.Context) (id string, err error) {
+func (_q *APIAuditLogQuery) OnlyID(ctx context.Context) (id string, err error) {
 	var ids []string
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
@@ -150,7 +150,7 @@ func (_q *ApiAuditLogQuery) OnlyID(ctx context.Context) (id string, err error) {
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *ApiAuditLogQuery) OnlyIDX(ctx context.Context) string {
+func (_q *APIAuditLogQuery) OnlyIDX(ctx context.Context) string {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -158,18 +158,18 @@ func (_q *ApiAuditLogQuery) OnlyIDX(ctx context.Context) string {
 	return id
 }
 
-// All executes the query and returns a list of ApiAuditLogs.
-func (_q *ApiAuditLogQuery) All(ctx context.Context) ([]*ApiAuditLog, error) {
+// All executes the query and returns a list of APIAuditLogs.
+func (_q *APIAuditLogQuery) All(ctx context.Context) ([]*APIAuditLog, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryAll)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return nil, err
 	}
-	qr := querierAll[[]*ApiAuditLog, *ApiAuditLogQuery]()
-	return withInterceptors[[]*ApiAuditLog](ctx, _q, qr, _q.inters)
+	qr := querierAll[[]*APIAuditLog, *APIAuditLogQuery]()
+	return withInterceptors[[]*APIAuditLog](ctx, _q, qr, _q.inters)
 }
 
 // AllX is like All, but panics if an error occurs.
-func (_q *ApiAuditLogQuery) AllX(ctx context.Context) []*ApiAuditLog {
+func (_q *APIAuditLogQuery) AllX(ctx context.Context) []*APIAuditLog {
 	nodes, err := _q.All(ctx)
 	if err != nil {
 		panic(err)
@@ -177,8 +177,8 @@ func (_q *ApiAuditLogQuery) AllX(ctx context.Context) []*ApiAuditLog {
 	return nodes
 }
 
-// IDs executes the query and returns a list of ApiAuditLog IDs.
-func (_q *ApiAuditLogQuery) IDs(ctx context.Context) (ids []string, err error) {
+// IDs executes the query and returns a list of APIAuditLog IDs.
+func (_q *APIAuditLogQuery) IDs(ctx context.Context) (ids []string, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
@@ -190,7 +190,7 @@ func (_q *ApiAuditLogQuery) IDs(ctx context.Context) (ids []string, err error) {
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *ApiAuditLogQuery) IDsX(ctx context.Context) []string {
+func (_q *APIAuditLogQuery) IDsX(ctx context.Context) []string {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -199,16 +199,16 @@ func (_q *ApiAuditLogQuery) IDsX(ctx context.Context) []string {
 }
 
 // Count returns the count of the given query.
-func (_q *ApiAuditLogQuery) Count(ctx context.Context) (int, error) {
+func (_q *APIAuditLogQuery) Count(ctx context.Context) (int, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryCount)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return 0, err
 	}
-	return withInterceptors[int](ctx, _q, querierCount[*ApiAuditLogQuery](), _q.inters)
+	return withInterceptors[int](ctx, _q, querierCount[*APIAuditLogQuery](), _q.inters)
 }
 
 // CountX is like Count, but panics if an error occurs.
-func (_q *ApiAuditLogQuery) CountX(ctx context.Context) int {
+func (_q *APIAuditLogQuery) CountX(ctx context.Context) int {
 	count, err := _q.Count(ctx)
 	if err != nil {
 		panic(err)
@@ -217,7 +217,7 @@ func (_q *ApiAuditLogQuery) CountX(ctx context.Context) int {
 }
 
 // Exist returns true if the query has elements in the graph.
-func (_q *ApiAuditLogQuery) Exist(ctx context.Context) (bool, error) {
+func (_q *APIAuditLogQuery) Exist(ctx context.Context) (bool, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryExist)
 	switch _, err := _q.FirstID(ctx); {
 	case IsNotFound(err):
@@ -230,7 +230,7 @@ func (_q *ApiAuditLogQuery) Exist(ctx context.Context) (bool, error) {
 }
 
 // ExistX is like Exist, but panics if an error occurs.
-func (_q *ApiAuditLogQuery) ExistX(ctx context.Context) bool {
+func (_q *APIAuditLogQuery) ExistX(ctx context.Context) bool {
 	exist, err := _q.Exist(ctx)
 	if err != nil {
 		panic(err)
@@ -238,18 +238,18 @@ func (_q *ApiAuditLogQuery) ExistX(ctx context.Context) bool {
 	return exist
 }
 
-// Clone returns a duplicate of the ApiAuditLogQuery builder, including all associated steps. It can be
+// Clone returns a duplicate of the APIAuditLogQuery builder, including all associated steps. It can be
 // used to prepare common query builders and use them differently after the clone is made.
-func (_q *ApiAuditLogQuery) Clone() *ApiAuditLogQuery {
+func (_q *APIAuditLogQuery) Clone() *APIAuditLogQuery {
 	if _q == nil {
 		return nil
 	}
-	return &ApiAuditLogQuery{
+	return &APIAuditLogQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
 		order:      append([]apiauditlog.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.ApiAuditLog{}, _q.predicates...),
+		predicates: append([]predicate.APIAuditLog{}, _q.predicates...),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -266,13 +266,13 @@ func (_q *ApiAuditLogQuery) Clone() *ApiAuditLogQuery {
 //		Count int `json:"count,omitempty"`
 //	}
 //
-//	client.ApiAuditLog.Query().
+//	client.APIAuditLog.Query().
 //		GroupBy(apiauditlog.FieldActorType).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
-func (_q *ApiAuditLogQuery) GroupBy(field string, fields ...string) *ApiAuditLogGroupBy {
+func (_q *APIAuditLogQuery) GroupBy(field string, fields ...string) *APIAuditLogGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
-	grbuild := &ApiAuditLogGroupBy{build: _q}
+	grbuild := &APIAuditLogGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
 	grbuild.label = apiauditlog.Label
 	grbuild.scan = grbuild.Scan
@@ -288,23 +288,23 @@ func (_q *ApiAuditLogQuery) GroupBy(field string, fields ...string) *ApiAuditLog
 //		ActorType apiauditlog.ActorType `json:"actor_type,omitempty"`
 //	}
 //
-//	client.ApiAuditLog.Query().
+//	client.APIAuditLog.Query().
 //		Select(apiauditlog.FieldActorType).
 //		Scan(ctx, &v)
-func (_q *ApiAuditLogQuery) Select(fields ...string) *ApiAuditLogSelect {
+func (_q *APIAuditLogQuery) Select(fields ...string) *APIAuditLogSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
-	sbuild := &ApiAuditLogSelect{ApiAuditLogQuery: _q}
+	sbuild := &APIAuditLogSelect{APIAuditLogQuery: _q}
 	sbuild.label = apiauditlog.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
 
-// Aggregate returns a ApiAuditLogSelect configured with the given aggregations.
-func (_q *ApiAuditLogQuery) Aggregate(fns ...AggregateFunc) *ApiAuditLogSelect {
+// Aggregate returns a APIAuditLogSelect configured with the given aggregations.
+func (_q *APIAuditLogQuery) Aggregate(fns ...AggregateFunc) *APIAuditLogSelect {
 	return _q.Select().Aggregate(fns...)
 }
 
-func (_q *ApiAuditLogQuery) prepareQuery(ctx context.Context) error {
+func (_q *APIAuditLogQuery) prepareQuery(ctx context.Context) error {
 	for _, inter := range _q.inters {
 		if inter == nil {
 			return fmt.Errorf("ent: uninitialized interceptor (forgotten import ent/runtime?)")
@@ -330,16 +330,16 @@ func (_q *ApiAuditLogQuery) prepareQuery(ctx context.Context) error {
 	return nil
 }
 
-func (_q *ApiAuditLogQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*ApiAuditLog, error) {
+func (_q *APIAuditLogQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*APIAuditLog, error) {
 	var (
-		nodes = []*ApiAuditLog{}
+		nodes = []*APIAuditLog{}
 		_spec = _q.querySpec()
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
-		return (*ApiAuditLog).scanValues(nil, columns)
+		return (*APIAuditLog).scanValues(nil, columns)
 	}
 	_spec.Assign = func(columns []string, values []any) error {
-		node := &ApiAuditLog{config: _q.config}
+		node := &APIAuditLog{config: _q.config}
 		nodes = append(nodes, node)
 		return node.assignValues(columns, values)
 	}
@@ -355,7 +355,7 @@ func (_q *ApiAuditLogQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 	return nodes, nil
 }
 
-func (_q *ApiAuditLogQuery) sqlCount(ctx context.Context) (int, error) {
+func (_q *APIAuditLogQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
 	_spec.Node.Columns = _q.ctx.Fields
 	if len(_q.ctx.Fields) > 0 {
@@ -364,7 +364,7 @@ func (_q *ApiAuditLogQuery) sqlCount(ctx context.Context) (int, error) {
 	return sqlgraph.CountNodes(ctx, _q.driver, _spec)
 }
 
-func (_q *ApiAuditLogQuery) querySpec() *sqlgraph.QuerySpec {
+func (_q *APIAuditLogQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec := sqlgraph.NewQuerySpec(apiauditlog.Table, apiauditlog.Columns, sqlgraph.NewFieldSpec(apiauditlog.FieldID, field.TypeString))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
@@ -404,7 +404,7 @@ func (_q *ApiAuditLogQuery) querySpec() *sqlgraph.QuerySpec {
 	return _spec
 }
 
-func (_q *ApiAuditLogQuery) sqlQuery(ctx context.Context) *sql.Selector {
+func (_q *APIAuditLogQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
 	t1 := builder.Table(apiauditlog.Table)
 	columns := _q.ctx.Fields
@@ -436,28 +436,28 @@ func (_q *ApiAuditLogQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	return selector
 }
 
-// ApiAuditLogGroupBy is the group-by builder for ApiAuditLog entities.
-type ApiAuditLogGroupBy struct {
+// APIAuditLogGroupBy is the group-by builder for APIAuditLog entities.
+type APIAuditLogGroupBy struct {
 	selector
-	build *ApiAuditLogQuery
+	build *APIAuditLogQuery
 }
 
 // Aggregate adds the given aggregation functions to the group-by query.
-func (_g *ApiAuditLogGroupBy) Aggregate(fns ...AggregateFunc) *ApiAuditLogGroupBy {
+func (_g *APIAuditLogGroupBy) Aggregate(fns ...AggregateFunc) *APIAuditLogGroupBy {
 	_g.fns = append(_g.fns, fns...)
 	return _g
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_g *ApiAuditLogGroupBy) Scan(ctx context.Context, v any) error {
+func (_g *APIAuditLogGroupBy) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _g.build.ctx, ent.OpQueryGroupBy)
 	if err := _g.build.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*ApiAuditLogQuery, *ApiAuditLogGroupBy](ctx, _g.build, _g, _g.build.inters, v)
+	return scanWithInterceptors[*APIAuditLogQuery, *APIAuditLogGroupBy](ctx, _g.build, _g, _g.build.inters, v)
 }
 
-func (_g *ApiAuditLogGroupBy) sqlScan(ctx context.Context, root *ApiAuditLogQuery, v any) error {
+func (_g *APIAuditLogGroupBy) sqlScan(ctx context.Context, root *APIAuditLogQuery, v any) error {
 	selector := root.sqlQuery(ctx).Select()
 	aggregation := make([]string, 0, len(_g.fns))
 	for _, fn := range _g.fns {
@@ -484,28 +484,28 @@ func (_g *ApiAuditLogGroupBy) sqlScan(ctx context.Context, root *ApiAuditLogQuer
 	return sql.ScanSlice(rows, v)
 }
 
-// ApiAuditLogSelect is the builder for selecting fields of ApiAuditLog entities.
-type ApiAuditLogSelect struct {
-	*ApiAuditLogQuery
+// APIAuditLogSelect is the builder for selecting fields of APIAuditLog entities.
+type APIAuditLogSelect struct {
+	*APIAuditLogQuery
 	selector
 }
 
 // Aggregate adds the given aggregation functions to the selector query.
-func (_s *ApiAuditLogSelect) Aggregate(fns ...AggregateFunc) *ApiAuditLogSelect {
+func (_s *APIAuditLogSelect) Aggregate(fns ...AggregateFunc) *APIAuditLogSelect {
 	_s.fns = append(_s.fns, fns...)
 	return _s
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_s *ApiAuditLogSelect) Scan(ctx context.Context, v any) error {
+func (_s *APIAuditLogSelect) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _s.ctx, ent.OpQuerySelect)
 	if err := _s.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*ApiAuditLogQuery, *ApiAuditLogSelect](ctx, _s.ApiAuditLogQuery, _s, _s.inters, v)
+	return scanWithInterceptors[*APIAuditLogQuery, *APIAuditLogSelect](ctx, _s.APIAuditLogQuery, _s, _s.inters, v)
 }
 
-func (_s *ApiAuditLogSelect) sqlScan(ctx context.Context, root *ApiAuditLogQuery, v any) error {
+func (_s *APIAuditLogSelect) sqlScan(ctx context.Context, root *APIAuditLogQuery, v any) error {
 	selector := root.sqlQuery(ctx)
 	aggregation := make([]string, 0, len(_s.fns))
 	for _, fn := range _s.fns {

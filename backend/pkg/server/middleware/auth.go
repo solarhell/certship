@@ -12,8 +12,8 @@ import (
 	"github.com/solarhell/certship/pkg/ctxadmin"
 	"github.com/solarhell/certship/pkg/database"
 	"github.com/solarhell/certship/pkg/ent"
-	entapikey "github.com/solarhell/certship/pkg/ent/apikey"
 	"github.com/solarhell/certship/pkg/ent/apiauditlog"
+	entapikey "github.com/solarhell/certship/pkg/ent/apikey"
 	entauthtoken "github.com/solarhell/certship/pkg/ent/authtoken"
 	entuser "github.com/solarhell/certship/pkg/ent/user"
 	"github.com/solarhell/certship/pkg/module/apikey"
@@ -54,7 +54,7 @@ func NewAuthInterceptor() connect.ServerInterceptor {
 				ctx = ctxadmin.SetInContext(ctx, authCtx)
 			}
 
-			meta := &capturedRequest{}
+			meta := &capturedRequest{resource: "", summary: "", reason: ""}
 			wrappedStream := &auditStream{ServerStream: stream, meta: meta}
 
 			if !Allowed(authCtx, policy.Access) {
@@ -78,6 +78,7 @@ type capturedRequest struct {
 
 type auditStream struct {
 	connect.ServerStream
+
 	meta *capturedRequest
 }
 
@@ -186,7 +187,7 @@ func authenticateAPIKey(ctx context.Context, token, clientIP string, now time.Ti
 		return ctxadmin.AuthContext{}, connect.Errorf(connect.CodeUnauthenticated, "API Key 无效")
 	}
 	db := database.GetClient()
-	record, err := db.ApiKey.Query().
+	record, err := db.APIKey.Query().
 		Where(entapikey.KeyHashEQ(apikey.Hash(token))).
 		Only(ctx)
 	if err != nil {
@@ -203,7 +204,7 @@ func authenticateAPIKey(ctx context.Context, token, clientIP string, now time.Ti
 		return ctxadmin.AuthContext{}, connect.Errorf(connect.CodeUnauthenticated, "API Key 已过期")
 	}
 
-	upd := db.ApiKey.UpdateOne(record).
+	upd := db.APIKey.UpdateOne(record).
 		SetLastUsedAt(now).
 		SetUseCount(record.UseCount + 1)
 	if clientIP != "" {
@@ -219,6 +220,8 @@ func authenticateAPIKey(ctx context.Context, token, clientIP string, now time.Ti
 	return ctxadmin.AuthContext{
 		ActorType: ctxadmin.ActorTypeAPIKey,
 		Token:     token,
+		UserID:    "",
+		User:      nil,
 		APIKeyID:  record.ID,
 		APIKey:    record,
 		Scopes:    scopes,
@@ -266,5 +269,8 @@ func authenticateUserJWT(ctx context.Context, token string, now time.Time) (ctxa
 		Token:     token,
 		UserID:    userID,
 		User:      u,
+		APIKeyID:  "",
+		APIKey:    nil,
+		Scopes:    nil,
 	}, nil
 }

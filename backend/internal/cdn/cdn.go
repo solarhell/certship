@@ -3,6 +3,8 @@ package cdn
 import (
 	"errors"
 	"fmt"
+	"net/http"
+	"net/url"
 	"time"
 
 	cdn "github.com/alibabacloud-go/cdn-20180510/v10/client"
@@ -16,22 +18,56 @@ import (
 
 // Manager 负责阿里云 CDN 域名检测和证书部署
 type Manager struct {
-	logger *zap.Logger
+	logger     *zap.Logger
+	protocol   string
+	endpoint   string
+	httpClient dara.HttpClient
 }
 
-func NewManager(logger *zap.Logger) *Manager {
-	return &Manager{logger: logger}
+// Option 调整 Manager 的构造参数。
+type Option func(*Manager)
+
+// WithEndpoint 让 Manager 访问 baseURL（如 http://host:port）指定的 CDN OpenAPI endpoint，
+// 并用 httpClient 发送请求。用于私有化/测试 endpoint；默认访问 https://cdn.aliyuncs.com。
+func WithEndpoint(baseURL *url.URL, httpClient *http.Client) Option {
+	return func(m *Manager) {
+		m.protocol = baseURL.Scheme
+		m.endpoint = baseURL.Host
+		m.httpClient = stdHTTPClient{client: httpClient}
+	}
 }
 
-func newClient(accessKeyID, accessKeySecret string) (*cdn.Client, error) {
-	config := &openapi.Config{
-		AccessKeyId:     new(accessKeyID),
-		AccessKeySecret: new(accessKeySecret),
-		Endpoint:        new("cdn.aliyuncs.com"),
-		ReadTimeout:     new(15000),
-		ConnectTimeout:  new(5000),
+func NewManager(logger *zap.Logger, opts ...Option) *Manager {
+	m := &Manager{logger: logger, protocol: "", endpoint: "cdn.aliyuncs.com", httpClient: nil}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+func (m *Manager) newClient(accessKeyID, accessKeySecret string) (*cdn.Client, error) {
+	config := new(openapi.Config).
+		SetAccessKeyId(accessKeyID).
+		SetAccessKeySecret(accessKeySecret).
+		SetEndpoint(m.endpoint).
+		SetReadTimeout(15000).
+		SetConnectTimeout(5000)
+	if m.protocol != "" {
+		config.SetProtocol(m.protocol)
+	}
+	if m.httpClient != nil {
+		config.HttpClient = m.httpClient
 	}
 	return cdn.NewClient(config)
+}
+
+// stdHTTPClient 把 *[http.Client] 适配成阿里云 SDK 的 HttpClient。
+type stdHTTPClient struct {
+	client *http.Client
+}
+
+func (c stdHTTPClient) Call(request *http.Request, _ *http.Transport) (*http.Response, error) {
+	return c.client.Do(request) //nolint:gosec // G704: 只转发 SDK 按配置 endpoint 构造的请求，URL 不来自外部输入
 }
 
 // errDomainNotFound 是阿里云对"域名不在该账号 CDN 下"返回的错误码
@@ -42,13 +78,12 @@ const errDomainNotFound = "InvalidDomain.NotFound"
 // 返回 (false, nil) 表示确认域名不在或未上线;返回 error 表示查不到,
 // 调用方不能把它当成"域名不存在"——限流和权限问题都会走到这里。
 func (m *Manager) CheckOnline(accessKeyID, accessKeySecret, domain string) (bool, error) {
-	client, err := newClient(accessKeyID, accessKeySecret)
+	client, err := m.newClient(accessKeyID, accessKeySecret)
 	if err != nil {
 		return false, fmt.Errorf("创建 CDN 客户端失败: %w", err)
 	}
 
-	req := &cdn.DescribeCdnDomainDetailRequest{}
-	req.SetDomainName(domain)
+	req := new(cdn.DescribeCdnDomainDetailRequest).SetDomainName(domain)
 
 	resp, err := client.DescribeCdnDomainDetail(req)
 	if err != nil {
@@ -76,13 +111,12 @@ func isDomainNotFound(err error) bool {
 
 // NeedDeploy 检查 CDN 域名的证书是否过期或未配置，需要重新部署
 func (m *Manager) NeedDeploy(accessKeyID, accessKeySecret, domain string) bool {
-	client, err := newClient(accessKeyID, accessKeySecret)
+	client, err := m.newClient(accessKeyID, accessKeySecret)
 	if err != nil {
 		return false
 	}
 
-	req := &cdn.DescribeDomainCertificateInfoRequest{}
-	req.SetDomainName(domain)
+	req := new(cdn.DescribeDomainCertificateInfoRequest).SetDomainName(domain)
 
 	resp, err := client.DescribeDomainCertificateInfo(req)
 	if err != nil {
@@ -115,17 +149,17 @@ func (m *Manager) NeedDeploy(accessKeyID, accessKeySecret, domain string) bool {
 
 // DeployCert 调用 SetCdnDomainSSLCertificate 部署证书到 CDN 域名
 func (m *Manager) DeployCert(accessKeyID, accessKeySecret, domain, certPEM, keyPEM string) error {
-	client, err := newClient(accessKeyID, accessKeySecret)
+	client, err := m.newClient(accessKeyID, accessKeySecret)
 	if err != nil {
 		return fmt.Errorf("创建 CDN 客户端失败: %w", err)
 	}
 
-	req := &cdn.SetCdnDomainSSLCertificateRequest{}
-	req.SetDomainName(domain)
-	req.SetSSLProtocol("on")
-	req.SetCertType("upload")
-	req.SetSSLPub(certPEM)
-	req.SetSSLPri(keyPEM)
+	req := new(cdn.SetCdnDomainSSLCertificateRequest).
+		SetDomainName(domain).
+		SetSSLProtocol("on").
+		SetCertType("upload").
+		SetSSLPub(certPEM).
+		SetSSLPri(keyPEM)
 
 	_, err = client.SetCdnDomainSSLCertificate(req)
 	if err != nil {

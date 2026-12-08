@@ -1,4 +1,4 @@
-package audit
+package audit_test
 
 import (
 	json "encoding/json/v2"
@@ -6,10 +6,12 @@ import (
 	"testing"
 
 	certshipv1 "github.com/solarhell/certship/pkg/api/certship/v1"
+	"github.com/solarhell/certship/pkg/audit"
 )
 
 func TestExtractMetadataRedactsSecrets(t *testing.T) {
-	resource, summaryJSON, _ := ExtractMetadata(&certshipv1.CreateCloudAccountRequest{
+	t.Parallel()
+	resource, summaryJSON, _ := audit.ExtractMetadata(&certshipv1.CreateCloudAccountRequest{
 		Name:            "阿里云 测试",
 		AccessKeyId:     "LTAI5tTestKey",
 		AccessKeySecret: "super-secret-value-12345",
@@ -31,7 +33,8 @@ func TestExtractMetadataRedactsSecrets(t *testing.T) {
 }
 
 func TestExtractMetadataWebhookURLAndReason(t *testing.T) {
-	resource, summaryJSON, _ := ExtractMetadata(&certshipv1.CreateNotificationChannelRequest{
+	t.Parallel()
+	resource, summaryJSON, _ := audit.ExtractMetadata(&certshipv1.CreateNotificationChannelRequest{
 		Name:       "飞书群",
 		Type:       "feishu",
 		WebhookUrl: "https://open.feishu.cn/open-apis/bot/v2/hook/secret-hook-token",
@@ -48,7 +51,7 @@ func TestExtractMetadataWebhookURLAndReason(t *testing.T) {
 	}
 
 	reason := "verify RAM fix before renew"
-	domainRes, _, gotReason := ExtractMetadata(&certshipv1.CreateRenewTaskRequest{
+	domainRes, _, gotReason := audit.ExtractMetadata(&certshipv1.CreateRenewTaskRequest{
 		Domain: "www.grtfz.com",
 		Reason: &reason,
 	})

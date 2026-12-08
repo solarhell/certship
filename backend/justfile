@@ -26,14 +26,13 @@ ent:
     go generate ./pkg/entgenerate
     go mod tidy -v
 
-# Format, fix, vet and lint Go code (modifies files).
+# Format, fix, vet and lint Go code (modifies files). Rules come from the shared solarhell/golangci-config.
 lint:
     go mod tidy -v
-    goimports-reviser -format -set-alias -project-name {{ go_module_name }} -rm-unused ./...
     go fix ./...
+    golangci-lint fmt ./...
     go vet ./...
-    golangci-lint run --fix
-    staticcheck ./...
+    golangci-lint run --fix ./...
 
 # Build a local binary for the current platform.
 build-local:
@@ -41,7 +40,5 @@ build-local:
 
 # Install development tools.
 init:
-    go install github.com/incu6us/goimports-reviser/v3@latest
-    go install honnef.co/go/tools/cmd/staticcheck@latest
     go install entgo.io/ent/cmd/ent@v0.14.5
     brew install golangci-lint

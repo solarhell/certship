@@ -1,10 +1,13 @@
-package alidns
+package alidns_test
 
 import (
 	"testing"
+
+	"github.com/solarhell/certship/internal/alidns"
 )
 
 func TestParseResolvers(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		raw  string
@@ -21,7 +24,8 @@ func TestParseResolvers(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := ParseResolvers(tc.raw)
+			t.Parallel()
+			got := alidns.ParseResolvers(tc.raw)
 			if len(got) != len(tc.want) {
 				t.Fatalf("ParseResolvers(%q) = %v, want %v", tc.raw, got, tc.want)
 			}

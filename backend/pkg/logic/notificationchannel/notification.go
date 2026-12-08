@@ -43,15 +43,15 @@ func (s *Server) ListNotificationChannels(ctx context.Context, _ *certshipv1.Lis
 }
 
 func (s *Server) CreateNotificationChannel(ctx context.Context, req *certshipv1.CreateNotificationChannelRequest) (*certshipv1.CreateNotificationChannelResponse, error) {
-	if req.Name == "" || req.WebhookUrl == "" {
+	if req.GetName() == "" || req.GetWebhookUrl() == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "name 和 webhook_url 不能为空")
 	}
 
 	c, err := database.GetClient().NotificationChannel.Create().
-		SetName(req.Name).
+		SetName(req.GetName()).
 		SetType("feishu").
-		SetWebhookURL(req.WebhookUrl).
-		SetEnabled(req.Enabled).
+		SetWebhookURL(req.GetWebhookUrl()).
+		SetEnabled(req.GetEnabled()).
 		Save(ctx)
 	if err != nil {
 		s.logger.Error("创建通知渠道失败", zap.Error(err))
@@ -62,19 +62,19 @@ func (s *Server) CreateNotificationChannel(ctx context.Context, req *certshipv1.
 }
 
 func (s *Server) UpdateNotificationChannel(ctx context.Context, req *certshipv1.UpdateNotificationChannelRequest) (*certshipv1.UpdateNotificationChannelResponse, error) {
-	if req.Id == "" {
+	if req.GetId() == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "id 不能为空")
 	}
 
-	updater := database.GetClient().NotificationChannel.UpdateOneID(req.Id)
-	if req.Name != "" {
-		updater = updater.SetName(req.Name)
+	updater := database.GetClient().NotificationChannel.UpdateOneID(req.GetId())
+	if req.GetName() != "" {
+		updater = updater.SetName(req.GetName())
 	}
-	if req.WebhookUrl != "" {
-		updater = updater.SetWebhookURL(req.WebhookUrl)
+	if req.GetWebhookUrl() != "" {
+		updater = updater.SetWebhookURL(req.GetWebhookUrl())
 	}
 	if req.Enabled != nil {
-		updater = updater.SetEnabled(*req.Enabled)
+		updater = updater.SetEnabled(req.GetEnabled())
 	}
 
 	if err := updater.Exec(ctx); err != nil {
@@ -89,11 +89,11 @@ func (s *Server) UpdateNotificationChannel(ctx context.Context, req *certshipv1.
 }
 
 func (s *Server) DeleteNotificationChannel(ctx context.Context, req *certshipv1.DeleteNotificationChannelRequest) (*certshipv1.DeleteNotificationChannelResponse, error) {
-	if req.Id == "" {
+	if req.GetId() == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "id 不能为空")
 	}
 
-	if err := database.GetClient().NotificationChannel.DeleteOneID(req.Id).Exec(ctx); err != nil {
+	if err := database.GetClient().NotificationChannel.DeleteOneID(req.GetId()).Exec(ctx); err != nil {
 		if ent.IsNotFound(err) {
 			return nil, connect.Errorf(connect.CodeNotFound, "通知渠道不存在")
 		}

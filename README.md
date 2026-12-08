@@ -241,7 +241,7 @@ ACME 注册信息使用 Lego v5 格式，账号记录损坏或缺少私钥时直
 RPC 后端使用 [Connect Go v2](https://connectrpc.com/docs/go/migrating-to-v2/)。Proto 接口依赖 BSR 生成，`backend/buf.gen.yaml` 中的远程插件不固定版本。
 
 ```bash
-# 后端 lint（go vet + golangci-lint + staticcheck）
+# 后端 lint（go vet + golangci-lint，规则为 solarhell/golangci-config 统一配置，勿改 backend/.golangci.yml）
 cd backend && just lint
 
 # ent schema 修改后重新生成
@@ -256,8 +256,8 @@ just ent
 
 `go test -race ./...` 覆盖资源清单为空、分页/查询不完整、CDN 降级保护、跨账号部署、云端证书日期优先和并发任务缓存等场景。
 
-本地 PostgreSQL 上可额外验证托管意图保留、部署失败后复用签发材料及任务并发领取。测试自动创建并删除独立数据库，不调用阿里云或 ACME：
+本地 PostgreSQL 上可额外验证托管意图保留、部署失败后复用签发材料、任务并发领取、扫描周期补部署，以及证书列表的筛选、排序与 DNS 归属诊断。测试自动创建并删除独立数据库或 schema，阿里云由测试内的假服务代替，不调用真实阿里云或 ACME：
 
 ```bash
-CERTSHIP_TEST_POSTGRES_DSN='host=127.0.0.1 port=5432 user=postgres password=test dbname=postgres sslmode=disable' go test -race ./internal/daemon -run TestManagementAndDeploymentRetry
+CERTSHIP_TEST_POSTGRES_DSN='host=127.0.0.1 port=5432 user=postgres password=test dbname=postgres sslmode=disable' go test -race ./internal/daemon ./pkg/logic/... ./pkg/server/...
 ```

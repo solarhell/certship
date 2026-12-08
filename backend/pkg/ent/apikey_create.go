@@ -13,27 +13,27 @@ import (
 	"github.com/solarhell/certship/pkg/ent/apikey"
 )
 
-// ApiKeyCreate is the builder for creating a ApiKey entity.
-type ApiKeyCreate struct {
+// APIKeyCreate is the builder for creating a APIKey entity.
+type APIKeyCreate struct {
 	config
-	mutation *ApiKeyMutation
+	mutation *APIKeyMutation
 	hooks    []Hook
 }
 
 // SetName sets the "name" field.
-func (_c *ApiKeyCreate) SetName(v string) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetName(v string) *APIKeyCreate {
 	_c.mutation.SetName(v)
 	return _c
 }
 
 // SetDescription sets the "description" field.
-func (_c *ApiKeyCreate) SetDescription(v string) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetDescription(v string) *APIKeyCreate {
 	_c.mutation.SetDescription(v)
 	return _c
 }
 
 // SetNillableDescription sets the "description" field if the given value is not nil.
-func (_c *ApiKeyCreate) SetNillableDescription(v *string) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetNillableDescription(v *string) *APIKeyCreate {
 	if v != nil {
 		_c.SetDescription(*v)
 	}
@@ -41,31 +41,31 @@ func (_c *ApiKeyCreate) SetNillableDescription(v *string) *ApiKeyCreate {
 }
 
 // SetKeyPrefix sets the "key_prefix" field.
-func (_c *ApiKeyCreate) SetKeyPrefix(v string) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetKeyPrefix(v string) *APIKeyCreate {
 	_c.mutation.SetKeyPrefix(v)
 	return _c
 }
 
 // SetKeyHash sets the "key_hash" field.
-func (_c *ApiKeyCreate) SetKeyHash(v string) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetKeyHash(v string) *APIKeyCreate {
 	_c.mutation.SetKeyHash(v)
 	return _c
 }
 
 // SetScopes sets the "scopes" field.
-func (_c *ApiKeyCreate) SetScopes(v []string) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetScopes(v []string) *APIKeyCreate {
 	_c.mutation.SetScopes(v)
 	return _c
 }
 
 // SetNeverExpires sets the "never_expires" field.
-func (_c *ApiKeyCreate) SetNeverExpires(v bool) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetNeverExpires(v bool) *APIKeyCreate {
 	_c.mutation.SetNeverExpires(v)
 	return _c
 }
 
 // SetNillableNeverExpires sets the "never_expires" field if the given value is not nil.
-func (_c *ApiKeyCreate) SetNillableNeverExpires(v *bool) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetNillableNeverExpires(v *bool) *APIKeyCreate {
 	if v != nil {
 		_c.SetNeverExpires(*v)
 	}
@@ -73,13 +73,13 @@ func (_c *ApiKeyCreate) SetNillableNeverExpires(v *bool) *ApiKeyCreate {
 }
 
 // SetExpiresAt sets the "expires_at" field.
-func (_c *ApiKeyCreate) SetExpiresAt(v time.Time) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetExpiresAt(v time.Time) *APIKeyCreate {
 	_c.mutation.SetExpiresAt(v)
 	return _c
 }
 
 // SetNillableExpiresAt sets the "expires_at" field if the given value is not nil.
-func (_c *ApiKeyCreate) SetNillableExpiresAt(v *time.Time) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetNillableExpiresAt(v *time.Time) *APIKeyCreate {
 	if v != nil {
 		_c.SetExpiresAt(*v)
 	}
@@ -87,13 +87,13 @@ func (_c *ApiKeyCreate) SetNillableExpiresAt(v *time.Time) *ApiKeyCreate {
 }
 
 // SetStatus sets the "status" field.
-func (_c *ApiKeyCreate) SetStatus(v apikey.Status) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetStatus(v apikey.Status) *APIKeyCreate {
 	_c.mutation.SetStatus(v)
 	return _c
 }
 
 // SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *ApiKeyCreate) SetNillableStatus(v *apikey.Status) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetNillableStatus(v *apikey.Status) *APIKeyCreate {
 	if v != nil {
 		_c.SetStatus(*v)
 	}
@@ -101,13 +101,13 @@ func (_c *ApiKeyCreate) SetNillableStatus(v *apikey.Status) *ApiKeyCreate {
 }
 
 // SetRevokedAt sets the "revoked_at" field.
-func (_c *ApiKeyCreate) SetRevokedAt(v time.Time) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetRevokedAt(v time.Time) *APIKeyCreate {
 	_c.mutation.SetRevokedAt(v)
 	return _c
 }
 
 // SetNillableRevokedAt sets the "revoked_at" field if the given value is not nil.
-func (_c *ApiKeyCreate) SetNillableRevokedAt(v *time.Time) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetNillableRevokedAt(v *time.Time) *APIKeyCreate {
 	if v != nil {
 		_c.SetRevokedAt(*v)
 	}
@@ -115,13 +115,13 @@ func (_c *ApiKeyCreate) SetNillableRevokedAt(v *time.Time) *ApiKeyCreate {
 }
 
 // SetLastUsedAt sets the "last_used_at" field.
-func (_c *ApiKeyCreate) SetLastUsedAt(v time.Time) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetLastUsedAt(v time.Time) *APIKeyCreate {
 	_c.mutation.SetLastUsedAt(v)
 	return _c
 }
 
 // SetNillableLastUsedAt sets the "last_used_at" field if the given value is not nil.
-func (_c *ApiKeyCreate) SetNillableLastUsedAt(v *time.Time) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetNillableLastUsedAt(v *time.Time) *APIKeyCreate {
 	if v != nil {
 		_c.SetLastUsedAt(*v)
 	}
@@ -129,13 +129,13 @@ func (_c *ApiKeyCreate) SetNillableLastUsedAt(v *time.Time) *ApiKeyCreate {
 }
 
 // SetLastUsedIP sets the "last_used_ip" field.
-func (_c *ApiKeyCreate) SetLastUsedIP(v string) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetLastUsedIP(v string) *APIKeyCreate {
 	_c.mutation.SetLastUsedIP(v)
 	return _c
 }
 
 // SetNillableLastUsedIP sets the "last_used_ip" field if the given value is not nil.
-func (_c *ApiKeyCreate) SetNillableLastUsedIP(v *string) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetNillableLastUsedIP(v *string) *APIKeyCreate {
 	if v != nil {
 		_c.SetLastUsedIP(*v)
 	}
@@ -143,13 +143,13 @@ func (_c *ApiKeyCreate) SetNillableLastUsedIP(v *string) *ApiKeyCreate {
 }
 
 // SetUseCount sets the "use_count" field.
-func (_c *ApiKeyCreate) SetUseCount(v int64) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetUseCount(v int64) *APIKeyCreate {
 	_c.mutation.SetUseCount(v)
 	return _c
 }
 
 // SetNillableUseCount sets the "use_count" field if the given value is not nil.
-func (_c *ApiKeyCreate) SetNillableUseCount(v *int64) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetNillableUseCount(v *int64) *APIKeyCreate {
 	if v != nil {
 		_c.SetUseCount(*v)
 	}
@@ -157,19 +157,19 @@ func (_c *ApiKeyCreate) SetNillableUseCount(v *int64) *ApiKeyCreate {
 }
 
 // SetCreatedBy sets the "created_by" field.
-func (_c *ApiKeyCreate) SetCreatedBy(v string) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetCreatedBy(v string) *APIKeyCreate {
 	_c.mutation.SetCreatedBy(v)
 	return _c
 }
 
 // SetCreatedAt sets the "created_at" field.
-func (_c *ApiKeyCreate) SetCreatedAt(v time.Time) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetCreatedAt(v time.Time) *APIKeyCreate {
 	_c.mutation.SetCreatedAt(v)
 	return _c
 }
 
 // SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_c *ApiKeyCreate) SetNillableCreatedAt(v *time.Time) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetNillableCreatedAt(v *time.Time) *APIKeyCreate {
 	if v != nil {
 		_c.SetCreatedAt(*v)
 	}
@@ -177,13 +177,13 @@ func (_c *ApiKeyCreate) SetNillableCreatedAt(v *time.Time) *ApiKeyCreate {
 }
 
 // SetUpdatedAt sets the "updated_at" field.
-func (_c *ApiKeyCreate) SetUpdatedAt(v time.Time) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetUpdatedAt(v time.Time) *APIKeyCreate {
 	_c.mutation.SetUpdatedAt(v)
 	return _c
 }
 
 // SetNillableUpdatedAt sets the "updated_at" field if the given value is not nil.
-func (_c *ApiKeyCreate) SetNillableUpdatedAt(v *time.Time) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetNillableUpdatedAt(v *time.Time) *APIKeyCreate {
 	if v != nil {
 		_c.SetUpdatedAt(*v)
 	}
@@ -191,32 +191,32 @@ func (_c *ApiKeyCreate) SetNillableUpdatedAt(v *time.Time) *ApiKeyCreate {
 }
 
 // SetID sets the "id" field.
-func (_c *ApiKeyCreate) SetID(v string) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetID(v string) *APIKeyCreate {
 	_c.mutation.SetID(v)
 	return _c
 }
 
 // SetNillableID sets the "id" field if the given value is not nil.
-func (_c *ApiKeyCreate) SetNillableID(v *string) *ApiKeyCreate {
+func (_c *APIKeyCreate) SetNillableID(v *string) *APIKeyCreate {
 	if v != nil {
 		_c.SetID(*v)
 	}
 	return _c
 }
 
-// Mutation returns the ApiKeyMutation object of the builder.
-func (_c *ApiKeyCreate) Mutation() *ApiKeyMutation {
+// Mutation returns the APIKeyMutation object of the builder.
+func (_c *APIKeyCreate) Mutation() *APIKeyMutation {
 	return _c.mutation
 }
 
-// Save creates the ApiKey in the database.
-func (_c *ApiKeyCreate) Save(ctx context.Context) (*ApiKey, error) {
+// Save creates the APIKey in the database.
+func (_c *APIKeyCreate) Save(ctx context.Context) (*APIKey, error) {
 	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
 // SaveX calls Save and panics if Save returns an error.
-func (_c *ApiKeyCreate) SaveX(ctx context.Context) *ApiKey {
+func (_c *APIKeyCreate) SaveX(ctx context.Context) *APIKey {
 	v, err := _c.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -225,20 +225,20 @@ func (_c *ApiKeyCreate) SaveX(ctx context.Context) *ApiKey {
 }
 
 // Exec executes the query.
-func (_c *ApiKeyCreate) Exec(ctx context.Context) error {
+func (_c *APIKeyCreate) Exec(ctx context.Context) error {
 	_, err := _c.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_c *ApiKeyCreate) ExecX(ctx context.Context) {
+func (_c *APIKeyCreate) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *ApiKeyCreate) defaults() {
+func (_c *APIKeyCreate) defaults() {
 	if _, ok := _c.mutation.Description(); !ok {
 		v := apikey.DefaultDescription
 		_c.mutation.SetDescription(v)
@@ -274,71 +274,71 @@ func (_c *ApiKeyCreate) defaults() {
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_c *ApiKeyCreate) check() error {
+func (_c *APIKeyCreate) check() error {
 	if _, ok := _c.mutation.Name(); !ok {
-		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "ApiKey.name"`)}
+		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "APIKey.name"`)}
 	}
 	if v, ok := _c.mutation.Name(); ok {
 		if err := apikey.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "ApiKey.name": %w`, err)}
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "APIKey.name": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.KeyPrefix(); !ok {
-		return &ValidationError{Name: "key_prefix", err: errors.New(`ent: missing required field "ApiKey.key_prefix"`)}
+		return &ValidationError{Name: "key_prefix", err: errors.New(`ent: missing required field "APIKey.key_prefix"`)}
 	}
 	if v, ok := _c.mutation.KeyPrefix(); ok {
 		if err := apikey.KeyPrefixValidator(v); err != nil {
-			return &ValidationError{Name: "key_prefix", err: fmt.Errorf(`ent: validator failed for field "ApiKey.key_prefix": %w`, err)}
+			return &ValidationError{Name: "key_prefix", err: fmt.Errorf(`ent: validator failed for field "APIKey.key_prefix": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.KeyHash(); !ok {
-		return &ValidationError{Name: "key_hash", err: errors.New(`ent: missing required field "ApiKey.key_hash"`)}
+		return &ValidationError{Name: "key_hash", err: errors.New(`ent: missing required field "APIKey.key_hash"`)}
 	}
 	if v, ok := _c.mutation.KeyHash(); ok {
 		if err := apikey.KeyHashValidator(v); err != nil {
-			return &ValidationError{Name: "key_hash", err: fmt.Errorf(`ent: validator failed for field "ApiKey.key_hash": %w`, err)}
+			return &ValidationError{Name: "key_hash", err: fmt.Errorf(`ent: validator failed for field "APIKey.key_hash": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Scopes(); !ok {
-		return &ValidationError{Name: "scopes", err: errors.New(`ent: missing required field "ApiKey.scopes"`)}
+		return &ValidationError{Name: "scopes", err: errors.New(`ent: missing required field "APIKey.scopes"`)}
 	}
 	if _, ok := _c.mutation.NeverExpires(); !ok {
-		return &ValidationError{Name: "never_expires", err: errors.New(`ent: missing required field "ApiKey.never_expires"`)}
+		return &ValidationError{Name: "never_expires", err: errors.New(`ent: missing required field "APIKey.never_expires"`)}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
-		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "ApiKey.status"`)}
+		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "APIKey.status"`)}
 	}
 	if v, ok := _c.mutation.Status(); ok {
 		if err := apikey.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "ApiKey.status": %w`, err)}
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "APIKey.status": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.UseCount(); !ok {
-		return &ValidationError{Name: "use_count", err: errors.New(`ent: missing required field "ApiKey.use_count"`)}
+		return &ValidationError{Name: "use_count", err: errors.New(`ent: missing required field "APIKey.use_count"`)}
 	}
 	if _, ok := _c.mutation.CreatedBy(); !ok {
-		return &ValidationError{Name: "created_by", err: errors.New(`ent: missing required field "ApiKey.created_by"`)}
+		return &ValidationError{Name: "created_by", err: errors.New(`ent: missing required field "APIKey.created_by"`)}
 	}
 	if v, ok := _c.mutation.CreatedBy(); ok {
 		if err := apikey.CreatedByValidator(v); err != nil {
-			return &ValidationError{Name: "created_by", err: fmt.Errorf(`ent: validator failed for field "ApiKey.created_by": %w`, err)}
+			return &ValidationError{Name: "created_by", err: fmt.Errorf(`ent: validator failed for field "APIKey.created_by": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
-		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "ApiKey.created_at"`)}
+		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "APIKey.created_at"`)}
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
-		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "ApiKey.updated_at"`)}
+		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "APIKey.updated_at"`)}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := apikey.IDValidator(v); err != nil {
-			return &ValidationError{Name: "id", err: fmt.Errorf(`ent: validator failed for field "ApiKey.id": %w`, err)}
+			return &ValidationError{Name: "id", err: fmt.Errorf(`ent: validator failed for field "APIKey.id": %w`, err)}
 		}
 	}
 	return nil
 }
 
-func (_c *ApiKeyCreate) sqlSave(ctx context.Context) (*ApiKey, error) {
+func (_c *APIKeyCreate) sqlSave(ctx context.Context) (*APIKey, error) {
 	if err := _c.check(); err != nil {
 		return nil, err
 	}
@@ -353,7 +353,7 @@ func (_c *ApiKeyCreate) sqlSave(ctx context.Context) (*ApiKey, error) {
 		if id, ok := _spec.ID.Value.(string); ok {
 			_node.ID = id
 		} else {
-			return nil, fmt.Errorf("unexpected ApiKey.ID type: %T", _spec.ID.Value)
+			return nil, fmt.Errorf("unexpected APIKey.ID type: %T", _spec.ID.Value)
 		}
 	}
 	_c.mutation.id = &_node.ID
@@ -361,9 +361,9 @@ func (_c *ApiKeyCreate) sqlSave(ctx context.Context) (*ApiKey, error) {
 	return _node, nil
 }
 
-func (_c *ApiKeyCreate) createSpec() (*ApiKey, *sqlgraph.CreateSpec) {
+func (_c *APIKeyCreate) createSpec() (*APIKey, *sqlgraph.CreateSpec) {
 	var (
-		_node = &ApiKey{config: _c.config}
+		_node = &APIKey{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(apikey.Table, sqlgraph.NewFieldSpec(apikey.FieldID, field.TypeString))
 	)
 	if id, ok := _c.mutation.ID(); ok {
@@ -433,27 +433,27 @@ func (_c *ApiKeyCreate) createSpec() (*ApiKey, *sqlgraph.CreateSpec) {
 	return _node, _spec
 }
 
-// ApiKeyCreateBulk is the builder for creating many ApiKey entities in bulk.
-type ApiKeyCreateBulk struct {
+// APIKeyCreateBulk is the builder for creating many APIKey entities in bulk.
+type APIKeyCreateBulk struct {
 	config
 	err      error
-	builders []*ApiKeyCreate
+	builders []*APIKeyCreate
 }
 
-// Save creates the ApiKey entities in the database.
-func (_c *ApiKeyCreateBulk) Save(ctx context.Context) ([]*ApiKey, error) {
+// Save creates the APIKey entities in the database.
+func (_c *APIKeyCreateBulk) Save(ctx context.Context) ([]*APIKey, error) {
 	if _c.err != nil {
 		return nil, _c.err
 	}
 	specs := make([]*sqlgraph.CreateSpec, len(_c.builders))
-	nodes := make([]*ApiKey, len(_c.builders))
+	nodes := make([]*APIKey, len(_c.builders))
 	mutators := make([]Mutator, len(_c.builders))
 	for i := range _c.builders {
 		func(i int, root context.Context) {
 			builder := _c.builders[i]
 			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
-				mutation, ok := m.(*ApiKeyMutation)
+				mutation, ok := m.(*APIKeyMutation)
 				if !ok {
 					return nil, fmt.Errorf("unexpected mutation type %T", m)
 				}
@@ -496,7 +496,7 @@ func (_c *ApiKeyCreateBulk) Save(ctx context.Context) ([]*ApiKey, error) {
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_c *ApiKeyCreateBulk) SaveX(ctx context.Context) []*ApiKey {
+func (_c *APIKeyCreateBulk) SaveX(ctx context.Context) []*APIKey {
 	v, err := _c.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -505,13 +505,13 @@ func (_c *ApiKeyCreateBulk) SaveX(ctx context.Context) []*ApiKey {
 }
 
 // Exec executes the query.
-func (_c *ApiKeyCreateBulk) Exec(ctx context.Context) error {
+func (_c *APIKeyCreateBulk) Exec(ctx context.Context) error {
 	_, err := _c.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_c *ApiKeyCreateBulk) ExecX(ctx context.Context) {
+func (_c *APIKeyCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
 	}

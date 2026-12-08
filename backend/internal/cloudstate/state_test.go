@@ -1,151 +1,136 @@
-package cloudstate
+package cloudstate_test
 
 import (
-	"context"
-	"errors"
-	"sync"
-	"sync/atomic"
+	"fmt"
+	"os"
 	"testing"
 	"time"
 
-	"github.com/solarhell/certship/internal/discovery"
+	pgx "github.com/jackc/pgx/v5"
+	"go.uber.org/zap"
+
+	"github.com/solarhell/certship/internal/cloudstate"
+	"github.com/solarhell/certship/internal/config"
+	"github.com/solarhell/certship/pkg/database"
 )
 
-func TestRefreshCoalescesAndInvalidates(t *testing.T) {
-	c := newCache()
-	var calls atomic.Int32
-	load := func() (discovery.Result, error) { calls.Add(1); return discovery.Result{ObservedAt: time.Now()}, nil }
-	var group sync.WaitGroup
-	for range 20 {
-		group.Go(func() {
-			if _, err := c.refresh(t.Context(), [32]byte{1}, false, load); err != nil {
-				t.Error(err)
-			}
-		})
+// setupDatabase 在 CERTSHIP_TEST_POSTGRES_DSN 指向的实例上建一个临时库并接入 database 包。
+// 库里没有启用的云账号，因此每次观测都不会访问阿里云。
+func setupDatabase(t *testing.T) {
+	t.Helper()
+	dsn := os.Getenv("CERTSHIP_TEST_POSTGRES_DSN")
+	if dsn == "" {
+		t.Skip("CERTSHIP_TEST_POSTGRES_DSN not set")
 	}
-	group.Wait()
-	if calls.Load() != 1 {
-		t.Fatalf("concurrent refreshes called cloud %d times", calls.Load())
-	}
-	if _, err := c.refresh(t.Context(), [32]byte{2}, false, load); err != nil {
-		t.Fatal(err)
-	}
-	if calls.Load() != 2 {
-		t.Fatal("account/config change reused previous inventory")
-	}
-	if _, err := c.refresh(t.Context(), [32]byte{2}, true, load); err != nil {
-		t.Fatal(err)
-	}
-	if calls.Load() != 3 {
-		t.Fatal("explicit user refresh did not query cloud")
-	}
-}
-
-func TestRefreshFailureDoesNotReturnOldInventory(t *testing.T) {
-	c := newCache()
-	key := [32]byte{1}
-	old := discovery.Result{ObservedAt: time.Now()}
-	_, _ = c.refresh(t.Context(), key, true, func() (discovery.Result, error) { return old, nil })
-	failure := errors.New("cloud unavailable")
-	result, err := c.refresh(t.Context(), key, true, func() (discovery.Result, error) { return discovery.Result{}, failure })
-	if !errors.Is(err, failure) || !result.Result.ObservedAt.IsZero() {
-		t.Fatal("failed explicit refresh returned stale cloud state")
-	}
-}
-
-func TestRefreshWaitIsCancellable(t *testing.T) {
-	c := newCache()
-	c.gate <- struct{}{}
-	ctx, cancel := context.WithCancel(t.Context())
-	cancel()
-	_, err := c.refresh(ctx, [32]byte{}, false, func() (discovery.Result, error) {
-		t.Fatal("cancelled waiter scanned cloud")
-		return discovery.Result{}, nil
-	})
-	if !errors.Is(err, context.Canceled) {
-		t.Fatal(err)
-	}
-}
-
-func TestRefreshSinceRejectsStaleAndCoalescesConcurrentWaiters(t *testing.T) {
-	c := newCache()
-	key := [32]byte{1}
-	t0 := time.Now()
-
-	// Seed cache with an older observation.
-	first, err := c.refreshAt(t.Context(), key, false, time.Time{}, func() (discovery.Result, error) {
-		return discovery.Result{ObservedAt: t0}, nil
-	})
+	ctx := t.Context()
+	cfg, err := pgx.ParseConfig(dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !first.Result.ObservedAt.Equal(t0) || first.FromCache {
-		t.Fatalf("expected fresh t0=%v, got %+v", t0, first)
-	}
-
-	// Reusing with a requirement older than t0 should hit cache without calling load.
-	var calls atomic.Int32
-	cached, err := c.refreshAt(t.Context(), key, false, t0.Add(-time.Second), func() (discovery.Result, error) {
-		calls.Add(1)
-		return discovery.Result{}, nil
-	})
+	admin, err := pgx.ConnectConfig(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if calls.Load() != 0 || !cached.Result.ObservedAt.Equal(t0) || !cached.FromCache {
-		t.Fatalf("expected cache hit without load, calls=%d cached=%+v", calls.Load(), cached)
+	t.Cleanup(func() { _ = admin.Close(ctx) })
+	name := fmt.Sprintf("certship_cloudstate_test_%d", os.Getpid())
+	if _, err = admin.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{name}.Sanitize()); err != nil {
+		t.Fatal(err)
 	}
+	t.Cleanup(func() { _, _ = admin.Exec(ctx, "DROP DATABASE "+pgx.Identifier{name}.Sanitize()+" WITH (FORCE)") })
+	database.Setup(config.DatabaseConfig{Host: cfg.Host, Port: uint(cfg.Port), Username: cfg.User, Password: cfg.Password, DB: name})
+	t.Cleanup(func() { _ = database.GetClient().Close() })
+}
 
-	// Multiple concurrent waiters with minObservedAt > t0 arriving while load is in flight
-	// should coalesce into a single load whose ObservedAt satisfies all of them.
-	entered := make(chan struct{})
-	release := make(chan struct{})
-	t1 := t0.Add(time.Second)
-	t2 := t0.Add(2 * time.Second)
-	t3 := t0.Add(3 * time.Second)
+// 进程级观测缓存只有一份，以下步骤必须按顺序在同一个测试里执行。
+func TestObservationCacheThroughPublicAPI(t *testing.T) {
+	t.Parallel()
+	setupDatabase(t)
 
-	slowLoad := func() (discovery.Result, error) {
-		if calls.Add(1) == 1 {
-			close(entered)
-			<-release
-		}
-		return discovery.Result{ObservedAt: t3}, nil
+	if _, ok := cloudstate.LastObservation(); ok {
+		t.Fatal("LastObservation reported an observation before any scan")
 	}
+	first := checkFreshThenCached(t)
+	forced := checkForcedRefresh(t, first)
+	checkRefreshSince(t, forced)
+	checkResolverChangeInvalidates(t)
 
-	var group sync.WaitGroup
-	firstStarted := make(chan struct{})
-	group.Go(func() {
-		close(firstStarted)
-		res, err := c.refreshAt(t.Context(), key, false, t1, slowLoad)
-		if err != nil {
-			t.Error(err)
-			return
-		}
-		if res.Result.ObservedAt.Before(t1) {
-			t.Errorf("waiter 1 got stale observation %v < %v", res.Result.ObservedAt, t1)
-		}
-	})
-	<-firstStarted
-	<-entered
-
-	for _, minObs := range []time.Time{t1, t2, t3} {
-		group.Go(func() {
-			res, err := c.refreshAt(t.Context(), key, false, minObs, slowLoad)
-			if err != nil {
-				t.Error(err)
-				return
-			}
-			if res.Result.ObservedAt.Before(minObs) {
-				t.Errorf("waiter got stale observation %v < %v", res.Result.ObservedAt, minObs)
-			}
-		})
+	if _, err := cloudstate.Resolve(t.Context(), zap.NewNop(), "missing.example.com", false); err == nil {
+		t.Fatal("domain absent from cloud observation was resolved")
 	}
-	// Close release on the next turn; the concurrent goroutines will either already be blocked on c.gate
-	// or run right after and observe the freshly populated cache with ObservedAt == t3 >= minObs.
-	close(release)
-	group.Wait()
+}
 
-	if calls.Load() != 1 {
-		t.Fatalf("expected concurrent waiters to coalesce into 1 load, got %d", calls.Load())
+// checkFreshThenCached：首次观测走扫描，紧接着的观测与 LastObservation 复用缓存。
+func checkFreshThenCached(t *testing.T) cloudstate.Observation {
+	t.Helper()
+	first, err := cloudstate.RefreshWithMeta(t.Context(), zap.NewNop(), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.FromCache || first.Result.ObservedAt.IsZero() || !first.Result.Complete() || len(first.Result.Domains) != 0 {
+		t.Fatalf("first observation = %+v", first)
+	}
+	cached, err := cloudstate.RefreshWithMeta(t.Context(), zap.NewNop(), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cached.FromCache || !cached.Result.ObservedAt.Equal(first.Result.ObservedAt) {
+		t.Fatalf("fresh observation was not reused: %+v", cached)
+	}
+	last, ok := cloudstate.LastObservation()
+	if !ok || !last.FromCache || !last.Result.ObservedAt.Equal(first.Result.ObservedAt) {
+		t.Fatalf("LastObservation = %+v, %v", last, ok)
+	}
+	return first
+}
+
+// checkForcedRefresh：force 总是重新扫描。
+func checkForcedRefresh(t *testing.T, previous cloudstate.Observation) cloudstate.Observation {
+	t.Helper()
+	forced, err := cloudstate.RefreshWithMeta(t.Context(), zap.NewNop(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if forced.FromCache || forced.Result.ObservedAt.Before(previous.Result.ObservedAt) {
+		t.Fatalf("forced refresh reused cache: %+v", forced)
+	}
+	return forced
+}
+
+// checkRefreshSince：观测时间要求早于缓存时直接复用；晚于缓存时必须重新观测。
+func checkRefreshSince(t *testing.T, cached cloudstate.Observation) {
+	t.Helper()
+	reused, err := cloudstate.RefreshSince(t.Context(), zap.NewNop(), cached.Result.ObservedAt.Add(-time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reused.ObservedAt.Equal(cached.Result.ObservedAt) {
+		t.Fatalf("older requirement did not reuse cache: %v != %v", reused.ObservedAt, cached.Result.ObservedAt)
+	}
+	minObservedAt := time.Now()
+	since, err := cloudstate.RefreshSince(t.Context(), zap.NewNop(), minObservedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if since.ObservedAt.Before(minObservedAt) {
+		t.Fatalf("RefreshSince returned stale observation %v < %v", since.ObservedAt, minObservedAt)
+	}
+}
+
+// checkResolverChangeInvalidates：解析器配置是缓存键的一部分，改配置后不得复用旧观测。
+func checkResolverChangeInvalidates(t *testing.T) {
+	t.Helper()
+	settings, err := database.GetAppSettings(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = settings.Update().SetDNSResolvers("223.5.5.5:53").Exec(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := cloudstate.RefreshWithMeta(t.Context(), zap.NewNop(), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changed.FromCache {
+		t.Fatal("resolver configuration change reused previous inventory")
 	}
 }

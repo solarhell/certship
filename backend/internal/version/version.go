@@ -1,13 +1,13 @@
 package version
 
 import (
-	"fmt"
-	"runtime"
-
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
+	"fmt"
+	"runtime"
 )
 
+//nolint:gochecknoglobals // 构建时由 justfile 通过 -ldflags -X 注入，只能是包级变量
 var (
 	gitBranch = "unknown"
 	gitCommit = "unknown"

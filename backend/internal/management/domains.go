@@ -3,6 +3,7 @@ package management
 
 import (
 	"context"
+
 	"github.com/solarhell/certship/internal/discovery"
 	"github.com/solarhell/certship/pkg/database"
 	"github.com/solarhell/certship/pkg/ent"
@@ -33,12 +34,12 @@ func Load(ctx context.Context, snapshot discovery.Result) (map[string]*ent.Domai
 		if states[name] != nil {
 			continue
 		}
-		record, err := db.Domain.Create().SetDomain(name).Save(ctx)
-		if ent.IsConstraintError(err) {
-			record, err = db.Domain.Query().Where(domain.DomainEQ(name)).Only(ctx)
+		record, createErr := db.Domain.Create().SetDomain(name).Save(ctx)
+		if ent.IsConstraintError(createErr) {
+			record, createErr = db.Domain.Query().Where(domain.DomainEQ(name)).Only(ctx)
 		}
-		if err != nil {
-			return nil, err
+		if createErr != nil {
+			return nil, createErr
 		}
 		states[name] = record
 	}

@@ -1,4 +1,4 @@
-package acme
+package acme_test
 
 import (
 	"bytes"
@@ -9,123 +9,147 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
+	"errors"
 	"math/big"
 	"testing"
 	"time"
 
 	"github.com/go-acme/lego/v5/certcrypto"
 	"go.uber.org/zap"
+
+	"github.com/solarhell/certship/internal/acme"
 )
 
-func generateTestCert(notAfter time.Time) string {
-	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	template := &x509.Certificate{
-		SerialNumber: big.NewInt(1),
-		Subject:      pkix.Name{CommonName: "test"},
-		NotBefore:    time.Now(),
-		NotAfter:     notAfter,
-	}
-	certDER, _ := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
-	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: certDER}))
-}
-
-func TestEnsureAccountReusesStoredRegistration(t *testing.T) {
+func generateTestCert(t *testing.T, notAfter time.Time) string {
+	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	keyPEM := string(pem.EncodeToMemory(certcrypto.PEMBlock(key)))
-	const accountURL = "https://acme.invalid/acct/123"
-	for _, tc := range []struct {
-		name string
-		json string
-	}{
-		{"lego v5", `{"accountURL":"https://acme.invalid/acct/123","status":"valid","contact":["mailto:acme@certship.dev"],"orders":"https://acme.invalid/orders/123"}`},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			// Existing registrations must return without contacting a CA or generating a new key.
-			account, err := NewManager(zap.NewNop()).EnsureAccount(t.Context(), keyPEM, tc.json)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if account.Registered || account.RegistrationJSON != tc.json {
-				t.Fatal("existing account was replaced or marked for re-registration")
-			}
-			reg := account.user.GetRegistration()
-			if reg.Location != accountURL || reg.Status != "valid" || reg.Orders != "https://acme.invalid/orders/123" || len(reg.Contact) != 1 || reg.Contact[0] != "mailto:acme@certship.dev" {
-				t.Fatalf("registration metadata was not preserved: %+v", reg)
-			}
-			restored, err := certcrypto.ParsePEMPrivateKey([]byte(account.KeyPEM))
-			if err != nil {
-				t.Fatal(err)
-			}
-			want, err := x509.MarshalPKIXPublicKey(key.Public())
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, err := x509.MarshalPKIXPublicKey(restored.Public())
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !bytes.Equal(got, want) {
-				t.Fatal("stored account key changed")
-			}
-		})
+	template := new(x509.Certificate)
+	template.SerialNumber = big.NewInt(1)
+	template.Subject = pkix.Name{
+		Country:            nil,
+		Organization:       nil,
+		OrganizationalUnit: nil,
+		Locality:           nil,
+		Province:           nil,
+		StreetAddress:      nil,
+		PostalCode:         nil,
+		SerialNumber:       "",
+		CommonName:         "test",
+		Names:              nil,
+		ExtraNames:         nil,
 	}
-}
-
-func TestBuildUserRejectsInvalidStoredAccount(t *testing.T) {
-	mgr := NewManager(zap.NewNop())
-	u, err := mgr.buildUser("", "")
+	template.NotBefore = time.Now()
+	template.NotAfter = notAfter
+	certDER, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	keyPEM := string(pem.EncodeToMemory(certcrypto.PEMBlock(u.key)))
-	for _, raw := range []string{`{`, `null`, `{}`, `{"status":"valid"}`, `{"accountURL":123}`, `{"uri":"https://acme.invalid/acct/1","body":{"status":"valid"}}`} {
-		t.Run(raw, func(t *testing.T) {
-			if _, err := mgr.buildUser(keyPEM, raw); err == nil {
-				t.Fatal("invalid registration must not silently trigger a new registration")
+	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Headers: nil, Bytes: certDER}))
+}
+
+func generateAccountKeyPEM(t *testing.T) (*ecdsa.PrivateKey, string) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key, string(pem.EncodeToMemory(certcrypto.PEMBlock(key)))
+}
+
+func TestEnsureAccountReusesStoredRegistration(t *testing.T) {
+	t.Parallel()
+	key, keyPEM := generateAccountKeyPEM(t)
+	const registration = `{"accountURL":"https://acme.invalid/acct/123","status":"valid","contact":["mailto:acme@certship.dev"],"orders":"https://acme.invalid/orders/123"}`
+
+	// Existing registrations must return without contacting a CA or generating a new key.
+	account, err := acme.NewManager(zap.NewNop()).EnsureAccount(t.Context(), keyPEM, registration)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if account.Registered || account.RegistrationJSON != registration {
+		t.Fatal("existing account was replaced or marked for re-registration")
+	}
+	restored, err := certcrypto.ParsePEMPrivateKey([]byte(account.KeyPEM))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := x509.MarshalPKIXPublicKey(key.Public())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := x509.MarshalPKIXPublicKey(restored.Public())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Fatal("stored account key changed")
+	}
+}
+
+// 存量账号信息无效时必须报错，而不是悄悄重新注册（会换掉账号密钥）。
+func TestEnsureAccountRejectsInvalidStoredAccount(t *testing.T) {
+	t.Parallel()
+	_, keyPEM := generateAccountKeyPEM(t)
+	cases := []struct {
+		name         string
+		keyPEM       string
+		registration string
+	}{
+		{"truncated json", keyPEM, `{`},
+		{"null", keyPEM, `null`},
+		{"empty object", keyPEM, `{}`},
+		{"missing account url", keyPEM, `{"status":"valid"}`},
+		{"wrong account url type", keyPEM, `{"accountURL":123}`},
+		{"legacy lego v4 shape", keyPEM, `{"uri":"https://acme.invalid/acct/1","body":{"status":"valid"}}`},
+		{"registration without its key", "", `{"accountURL":"https://acme.invalid/acct/1","status":"valid"}`},
+		{"invalid stored key", "not a key", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if _, err := acme.NewManager(zap.NewNop()).EnsureAccount(t.Context(), tc.keyPEM, tc.registration); err == nil {
+				t.Fatal("invalid stored account must be rejected")
 			}
 		})
-	}
-	if _, err := mgr.buildUser("", `{"accountURL":"https://acme.invalid/acct/1","status":"valid"}`); err == nil {
-		t.Fatal("stored registration without its original key must be rejected")
-	}
-	if _, err := mgr.buildUser("not a key", ""); err == nil {
-		t.Fatal("invalid stored key must be rejected")
 	}
 }
 
 func TestObtainCertCanceledBeforeStarting(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err := NewManager(zap.NewNop()).ObtainCert(ctx, nil, ObtainOptions{}); err != context.Canceled {
+	opts := acme.ObtainOptions{Domains: nil, AccessKeyID: "", AccessKeySecret: "", Resolvers: nil}
+	if _, err := acme.NewManager(zap.NewNop()).ObtainCert(ctx, nil, opts); !errors.Is(err, context.Canceled) {
 		t.Fatalf("got %v, want context.Canceled", err)
 	}
 }
 
 func TestEnsureAccountCanceledBeforeStarting(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err := NewManager(zap.NewNop()).EnsureAccount(ctx, "invalid key", ""); err != context.Canceled {
+	if _, err := acme.NewManager(zap.NewNop()).EnsureAccount(ctx, "invalid key", ""); !errors.Is(err, context.Canceled) {
 		t.Fatalf("got %v, want context.Canceled before any account setup", err)
 	}
 }
 
-func TestParseCertExpiry_Invalid(t *testing.T) {
-	if _, err := ParseCertExpiry("not a pem"); err == nil {
+func TestParseCertExpiryInvalid(t *testing.T) {
+	t.Parallel()
+	if _, err := acme.ParseCertExpiry("not a pem"); err == nil {
 		t.Error("expected error for invalid PEM")
 	}
-	if _, err := ParseCertExpiry(""); err == nil {
+	if _, err := acme.ParseCertExpiry(""); err == nil {
 		t.Error("expected error for empty PEM")
 	}
 }
 
-func TestParseCertExpiry_Valid(t *testing.T) {
+func TestParseCertExpiryValid(t *testing.T) {
+	t.Parallel()
 	notAfter := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
-	certPEM := generateTestCert(notAfter)
-
-	expiry, err := ParseCertExpiry(certPEM)
+	expiry, err := acme.ParseCertExpiry(generateTestCert(t, notAfter))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
