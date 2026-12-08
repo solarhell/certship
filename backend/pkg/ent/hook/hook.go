@@ -9,28 +9,28 @@ import (
 	"github.com/solarhell/certship/pkg/ent"
 )
 
-// The ApiAuditLogFunc type is an adapter to allow the use of ordinary
-// function as ApiAuditLog mutator.
-type ApiAuditLogFunc func(context.Context, *ent.ApiAuditLogMutation) (ent.Value, error)
+// The APIAuditLogFunc type is an adapter to allow the use of ordinary
+// function as APIAuditLog mutator.
+type APIAuditLogFunc func(context.Context, *ent.APIAuditLogMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f ApiAuditLogFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.ApiAuditLogMutation); ok {
+func (f APIAuditLogFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.APIAuditLogMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ApiAuditLogMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.APIAuditLogMutation", m)
 }
 
-// The ApiKeyFunc type is an adapter to allow the use of ordinary
-// function as ApiKey mutator.
-type ApiKeyFunc func(context.Context, *ent.ApiKeyMutation) (ent.Value, error)
+// The APIKeyFunc type is an adapter to allow the use of ordinary
+// function as APIKey mutator.
+type APIKeyFunc func(context.Context, *ent.APIKeyMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f ApiKeyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.ApiKeyMutation); ok {
+func (f APIKeyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.APIKeyMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ApiKeyMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.APIKeyMutation", m)
 }
 
 // The AppSettingsFunc type is an adapter to allow the use of ordinary

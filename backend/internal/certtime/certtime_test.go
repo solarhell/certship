@@ -1,11 +1,14 @@
-package certtime
+package certtime_test
 
 import (
 	"testing"
 	"time"
+
+	"github.com/solarhell/certship/internal/certtime"
 )
 
 func TestParse(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		in   string
@@ -28,7 +31,8 @@ func TestParse(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, ok := Parse(tc.in)
+			t.Parallel()
+			got, ok := certtime.Parse(tc.in)
 			if tc.want == "" {
 				if ok {
 					t.Errorf("Parse(%q) = %v, 期望解析失败", tc.in, got)

@@ -8,24 +8,23 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
-	"github.com/google/uuid"
 )
 
-// ApiAuditLog records API Key activity and admin write actions.
-type ApiAuditLog struct {
+// APIAuditLog records API Key activity and admin write actions.
+type APIAuditLog struct {
 	ent.Schema
 }
 
-func (ApiAuditLog) Annotations() []schema.Annotation {
+func (APIAuditLog) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Table("t_api_audit_log"),
 		entsql.WithComments(true),
 	}
 }
 
-func (ApiAuditLog) Fields() []ent.Field {
+func (APIAuditLog) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("id").Unique().Immutable().NotEmpty().DefaultFunc(uuid.NewString).Comment("主键 UUID"),
+		field.String("id").Unique().Immutable().NotEmpty().DefaultFunc(newID).Comment("主键 UUID"),
 		field.Enum("actor_type").Values("api_key", "user").Comment("调用方类型：api_key / user"),
 		field.String("actor_id").NotEmpty().Comment("API Key ID 或 User ID"),
 		field.String("actor_name").NotEmpty().Comment("调用方名称快照"),
@@ -45,7 +44,7 @@ func (ApiAuditLog) Fields() []ent.Field {
 	}
 }
 
-func (ApiAuditLog) Indexes() []ent.Index {
+func (APIAuditLog) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("created_at"),
 		index.Fields("actor_type", "actor_id", "created_at"),

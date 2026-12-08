@@ -14,27 +14,27 @@ import (
 	"github.com/solarhell/certship/pkg/ent/predicate"
 )
 
-// ApiAuditLogUpdate is the builder for updating ApiAuditLog entities.
-type ApiAuditLogUpdate struct {
+// APIAuditLogUpdate is the builder for updating APIAuditLog entities.
+type APIAuditLogUpdate struct {
 	config
 	hooks    []Hook
-	mutation *ApiAuditLogMutation
+	mutation *APIAuditLogMutation
 }
 
-// Where appends a list predicates to the ApiAuditLogUpdate builder.
-func (_u *ApiAuditLogUpdate) Where(ps ...predicate.ApiAuditLog) *ApiAuditLogUpdate {
+// Where appends a list predicates to the APIAuditLogUpdate builder.
+func (_u *APIAuditLogUpdate) Where(ps ...predicate.APIAuditLog) *APIAuditLogUpdate {
 	_u.mutation.Where(ps...)
 	return _u
 }
 
 // SetActorType sets the "actor_type" field.
-func (_u *ApiAuditLogUpdate) SetActorType(v apiauditlog.ActorType) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetActorType(v apiauditlog.ActorType) *APIAuditLogUpdate {
 	_u.mutation.SetActorType(v)
 	return _u
 }
 
 // SetNillableActorType sets the "actor_type" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableActorType(v *apiauditlog.ActorType) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableActorType(v *apiauditlog.ActorType) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetActorType(*v)
 	}
@@ -42,13 +42,13 @@ func (_u *ApiAuditLogUpdate) SetNillableActorType(v *apiauditlog.ActorType) *Api
 }
 
 // SetActorID sets the "actor_id" field.
-func (_u *ApiAuditLogUpdate) SetActorID(v string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetActorID(v string) *APIAuditLogUpdate {
 	_u.mutation.SetActorID(v)
 	return _u
 }
 
 // SetNillableActorID sets the "actor_id" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableActorID(v *string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableActorID(v *string) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetActorID(*v)
 	}
@@ -56,13 +56,13 @@ func (_u *ApiAuditLogUpdate) SetNillableActorID(v *string) *ApiAuditLogUpdate {
 }
 
 // SetActorName sets the "actor_name" field.
-func (_u *ApiAuditLogUpdate) SetActorName(v string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetActorName(v string) *APIAuditLogUpdate {
 	_u.mutation.SetActorName(v)
 	return _u
 }
 
 // SetNillableActorName sets the "actor_name" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableActorName(v *string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableActorName(v *string) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetActorName(*v)
 	}
@@ -70,13 +70,13 @@ func (_u *ApiAuditLogUpdate) SetNillableActorName(v *string) *ApiAuditLogUpdate 
 }
 
 // SetKeyPrefix sets the "key_prefix" field.
-func (_u *ApiAuditLogUpdate) SetKeyPrefix(v string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetKeyPrefix(v string) *APIAuditLogUpdate {
 	_u.mutation.SetKeyPrefix(v)
 	return _u
 }
 
 // SetNillableKeyPrefix sets the "key_prefix" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableKeyPrefix(v *string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableKeyPrefix(v *string) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetKeyPrefix(*v)
 	}
@@ -84,19 +84,19 @@ func (_u *ApiAuditLogUpdate) SetNillableKeyPrefix(v *string) *ApiAuditLogUpdate 
 }
 
 // ClearKeyPrefix clears the value of the "key_prefix" field.
-func (_u *ApiAuditLogUpdate) ClearKeyPrefix() *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) ClearKeyPrefix() *APIAuditLogUpdate {
 	_u.mutation.ClearKeyPrefix()
 	return _u
 }
 
 // SetMethod sets the "method" field.
-func (_u *ApiAuditLogUpdate) SetMethod(v string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetMethod(v string) *APIAuditLogUpdate {
 	_u.mutation.SetMethod(v)
 	return _u
 }
 
 // SetNillableMethod sets the "method" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableMethod(v *string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableMethod(v *string) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetMethod(*v)
 	}
@@ -104,13 +104,13 @@ func (_u *ApiAuditLogUpdate) SetNillableMethod(v *string) *ApiAuditLogUpdate {
 }
 
 // SetAction sets the "action" field.
-func (_u *ApiAuditLogUpdate) SetAction(v string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetAction(v string) *APIAuditLogUpdate {
 	_u.mutation.SetAction(v)
 	return _u
 }
 
 // SetNillableAction sets the "action" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableAction(v *string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableAction(v *string) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetAction(*v)
 	}
@@ -118,13 +118,13 @@ func (_u *ApiAuditLogUpdate) SetNillableAction(v *string) *ApiAuditLogUpdate {
 }
 
 // SetIsWrite sets the "is_write" field.
-func (_u *ApiAuditLogUpdate) SetIsWrite(v bool) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetIsWrite(v bool) *APIAuditLogUpdate {
 	_u.mutation.SetIsWrite(v)
 	return _u
 }
 
 // SetNillableIsWrite sets the "is_write" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableIsWrite(v *bool) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableIsWrite(v *bool) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetIsWrite(*v)
 	}
@@ -132,13 +132,13 @@ func (_u *ApiAuditLogUpdate) SetNillableIsWrite(v *bool) *ApiAuditLogUpdate {
 }
 
 // SetResource sets the "resource" field.
-func (_u *ApiAuditLogUpdate) SetResource(v string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetResource(v string) *APIAuditLogUpdate {
 	_u.mutation.SetResource(v)
 	return _u
 }
 
 // SetNillableResource sets the "resource" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableResource(v *string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableResource(v *string) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetResource(*v)
 	}
@@ -146,19 +146,19 @@ func (_u *ApiAuditLogUpdate) SetNillableResource(v *string) *ApiAuditLogUpdate {
 }
 
 // ClearResource clears the value of the "resource" field.
-func (_u *ApiAuditLogUpdate) ClearResource() *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) ClearResource() *APIAuditLogUpdate {
 	_u.mutation.ClearResource()
 	return _u
 }
 
 // SetRequestSummary sets the "request_summary" field.
-func (_u *ApiAuditLogUpdate) SetRequestSummary(v string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetRequestSummary(v string) *APIAuditLogUpdate {
 	_u.mutation.SetRequestSummary(v)
 	return _u
 }
 
 // SetNillableRequestSummary sets the "request_summary" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableRequestSummary(v *string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableRequestSummary(v *string) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetRequestSummary(*v)
 	}
@@ -166,19 +166,19 @@ func (_u *ApiAuditLogUpdate) SetNillableRequestSummary(v *string) *ApiAuditLogUp
 }
 
 // ClearRequestSummary clears the value of the "request_summary" field.
-func (_u *ApiAuditLogUpdate) ClearRequestSummary() *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) ClearRequestSummary() *APIAuditLogUpdate {
 	_u.mutation.ClearRequestSummary()
 	return _u
 }
 
 // SetReason sets the "reason" field.
-func (_u *ApiAuditLogUpdate) SetReason(v string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetReason(v string) *APIAuditLogUpdate {
 	_u.mutation.SetReason(v)
 	return _u
 }
 
 // SetNillableReason sets the "reason" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableReason(v *string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableReason(v *string) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetReason(*v)
 	}
@@ -186,19 +186,19 @@ func (_u *ApiAuditLogUpdate) SetNillableReason(v *string) *ApiAuditLogUpdate {
 }
 
 // ClearReason clears the value of the "reason" field.
-func (_u *ApiAuditLogUpdate) ClearReason() *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) ClearReason() *APIAuditLogUpdate {
 	_u.mutation.ClearReason()
 	return _u
 }
 
 // SetStatusCode sets the "status_code" field.
-func (_u *ApiAuditLogUpdate) SetStatusCode(v string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetStatusCode(v string) *APIAuditLogUpdate {
 	_u.mutation.SetStatusCode(v)
 	return _u
 }
 
 // SetNillableStatusCode sets the "status_code" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableStatusCode(v *string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableStatusCode(v *string) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetStatusCode(*v)
 	}
@@ -206,13 +206,13 @@ func (_u *ApiAuditLogUpdate) SetNillableStatusCode(v *string) *ApiAuditLogUpdate
 }
 
 // SetErrorMessage sets the "error_message" field.
-func (_u *ApiAuditLogUpdate) SetErrorMessage(v string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetErrorMessage(v string) *APIAuditLogUpdate {
 	_u.mutation.SetErrorMessage(v)
 	return _u
 }
 
 // SetNillableErrorMessage sets the "error_message" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableErrorMessage(v *string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableErrorMessage(v *string) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetErrorMessage(*v)
 	}
@@ -220,20 +220,20 @@ func (_u *ApiAuditLogUpdate) SetNillableErrorMessage(v *string) *ApiAuditLogUpda
 }
 
 // ClearErrorMessage clears the value of the "error_message" field.
-func (_u *ApiAuditLogUpdate) ClearErrorMessage() *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) ClearErrorMessage() *APIAuditLogUpdate {
 	_u.mutation.ClearErrorMessage()
 	return _u
 }
 
 // SetDurationMs sets the "duration_ms" field.
-func (_u *ApiAuditLogUpdate) SetDurationMs(v int64) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetDurationMs(v int64) *APIAuditLogUpdate {
 	_u.mutation.ResetDurationMs()
 	_u.mutation.SetDurationMs(v)
 	return _u
 }
 
 // SetNillableDurationMs sets the "duration_ms" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableDurationMs(v *int64) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableDurationMs(v *int64) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetDurationMs(*v)
 	}
@@ -241,19 +241,19 @@ func (_u *ApiAuditLogUpdate) SetNillableDurationMs(v *int64) *ApiAuditLogUpdate 
 }
 
 // AddDurationMs adds value to the "duration_ms" field.
-func (_u *ApiAuditLogUpdate) AddDurationMs(v int64) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) AddDurationMs(v int64) *APIAuditLogUpdate {
 	_u.mutation.AddDurationMs(v)
 	return _u
 }
 
 // SetClientIP sets the "client_ip" field.
-func (_u *ApiAuditLogUpdate) SetClientIP(v string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetClientIP(v string) *APIAuditLogUpdate {
 	_u.mutation.SetClientIP(v)
 	return _u
 }
 
 // SetNillableClientIP sets the "client_ip" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableClientIP(v *string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableClientIP(v *string) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetClientIP(*v)
 	}
@@ -261,19 +261,19 @@ func (_u *ApiAuditLogUpdate) SetNillableClientIP(v *string) *ApiAuditLogUpdate {
 }
 
 // ClearClientIP clears the value of the "client_ip" field.
-func (_u *ApiAuditLogUpdate) ClearClientIP() *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) ClearClientIP() *APIAuditLogUpdate {
 	_u.mutation.ClearClientIP()
 	return _u
 }
 
 // SetUserAgent sets the "user_agent" field.
-func (_u *ApiAuditLogUpdate) SetUserAgent(v string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetUserAgent(v string) *APIAuditLogUpdate {
 	_u.mutation.SetUserAgent(v)
 	return _u
 }
 
 // SetNillableUserAgent sets the "user_agent" field if the given value is not nil.
-func (_u *ApiAuditLogUpdate) SetNillableUserAgent(v *string) *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) SetNillableUserAgent(v *string) *APIAuditLogUpdate {
 	if v != nil {
 		_u.SetUserAgent(*v)
 	}
@@ -281,23 +281,23 @@ func (_u *ApiAuditLogUpdate) SetNillableUserAgent(v *string) *ApiAuditLogUpdate 
 }
 
 // ClearUserAgent clears the value of the "user_agent" field.
-func (_u *ApiAuditLogUpdate) ClearUserAgent() *ApiAuditLogUpdate {
+func (_u *APIAuditLogUpdate) ClearUserAgent() *APIAuditLogUpdate {
 	_u.mutation.ClearUserAgent()
 	return _u
 }
 
-// Mutation returns the ApiAuditLogMutation object of the builder.
-func (_u *ApiAuditLogUpdate) Mutation() *ApiAuditLogMutation {
+// Mutation returns the APIAuditLogMutation object of the builder.
+func (_u *APIAuditLogUpdate) Mutation() *APIAuditLogMutation {
 	return _u.mutation
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
-func (_u *ApiAuditLogUpdate) Save(ctx context.Context) (int, error) {
+func (_u *APIAuditLogUpdate) Save(ctx context.Context) (int, error) {
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_u *ApiAuditLogUpdate) SaveX(ctx context.Context) int {
+func (_u *APIAuditLogUpdate) SaveX(ctx context.Context) int {
 	affected, err := _u.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -306,54 +306,54 @@ func (_u *ApiAuditLogUpdate) SaveX(ctx context.Context) int {
 }
 
 // Exec executes the query.
-func (_u *ApiAuditLogUpdate) Exec(ctx context.Context) error {
+func (_u *APIAuditLogUpdate) Exec(ctx context.Context) error {
 	_, err := _u.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_u *ApiAuditLogUpdate) ExecX(ctx context.Context) {
+func (_u *APIAuditLogUpdate) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_u *ApiAuditLogUpdate) check() error {
+func (_u *APIAuditLogUpdate) check() error {
 	if v, ok := _u.mutation.ActorType(); ok {
 		if err := apiauditlog.ActorTypeValidator(v); err != nil {
-			return &ValidationError{Name: "actor_type", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.actor_type": %w`, err)}
+			return &ValidationError{Name: "actor_type", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.actor_type": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.ActorID(); ok {
 		if err := apiauditlog.ActorIDValidator(v); err != nil {
-			return &ValidationError{Name: "actor_id", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.actor_id": %w`, err)}
+			return &ValidationError{Name: "actor_id", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.actor_id": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.ActorName(); ok {
 		if err := apiauditlog.ActorNameValidator(v); err != nil {
-			return &ValidationError{Name: "actor_name", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.actor_name": %w`, err)}
+			return &ValidationError{Name: "actor_name", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.actor_name": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Method(); ok {
 		if err := apiauditlog.MethodValidator(v); err != nil {
-			return &ValidationError{Name: "method", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.method": %w`, err)}
+			return &ValidationError{Name: "method", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.method": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Action(); ok {
 		if err := apiauditlog.ActionValidator(v); err != nil {
-			return &ValidationError{Name: "action", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.action": %w`, err)}
+			return &ValidationError{Name: "action", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.action": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.StatusCode(); ok {
 		if err := apiauditlog.StatusCodeValidator(v); err != nil {
-			return &ValidationError{Name: "status_code", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.status_code": %w`, err)}
+			return &ValidationError{Name: "status_code", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.status_code": %w`, err)}
 		}
 	}
 	return nil
 }
 
-func (_u *ApiAuditLogUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+func (_u *APIAuditLogUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
@@ -446,22 +446,22 @@ func (_u *ApiAuditLogUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	return _node, nil
 }
 
-// ApiAuditLogUpdateOne is the builder for updating a single ApiAuditLog entity.
-type ApiAuditLogUpdateOne struct {
+// APIAuditLogUpdateOne is the builder for updating a single APIAuditLog entity.
+type APIAuditLogUpdateOne struct {
 	config
 	fields   []string
 	hooks    []Hook
-	mutation *ApiAuditLogMutation
+	mutation *APIAuditLogMutation
 }
 
 // SetActorType sets the "actor_type" field.
-func (_u *ApiAuditLogUpdateOne) SetActorType(v apiauditlog.ActorType) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetActorType(v apiauditlog.ActorType) *APIAuditLogUpdateOne {
 	_u.mutation.SetActorType(v)
 	return _u
 }
 
 // SetNillableActorType sets the "actor_type" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableActorType(v *apiauditlog.ActorType) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableActorType(v *apiauditlog.ActorType) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetActorType(*v)
 	}
@@ -469,13 +469,13 @@ func (_u *ApiAuditLogUpdateOne) SetNillableActorType(v *apiauditlog.ActorType) *
 }
 
 // SetActorID sets the "actor_id" field.
-func (_u *ApiAuditLogUpdateOne) SetActorID(v string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetActorID(v string) *APIAuditLogUpdateOne {
 	_u.mutation.SetActorID(v)
 	return _u
 }
 
 // SetNillableActorID sets the "actor_id" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableActorID(v *string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableActorID(v *string) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetActorID(*v)
 	}
@@ -483,13 +483,13 @@ func (_u *ApiAuditLogUpdateOne) SetNillableActorID(v *string) *ApiAuditLogUpdate
 }
 
 // SetActorName sets the "actor_name" field.
-func (_u *ApiAuditLogUpdateOne) SetActorName(v string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetActorName(v string) *APIAuditLogUpdateOne {
 	_u.mutation.SetActorName(v)
 	return _u
 }
 
 // SetNillableActorName sets the "actor_name" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableActorName(v *string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableActorName(v *string) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetActorName(*v)
 	}
@@ -497,13 +497,13 @@ func (_u *ApiAuditLogUpdateOne) SetNillableActorName(v *string) *ApiAuditLogUpda
 }
 
 // SetKeyPrefix sets the "key_prefix" field.
-func (_u *ApiAuditLogUpdateOne) SetKeyPrefix(v string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetKeyPrefix(v string) *APIAuditLogUpdateOne {
 	_u.mutation.SetKeyPrefix(v)
 	return _u
 }
 
 // SetNillableKeyPrefix sets the "key_prefix" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableKeyPrefix(v *string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableKeyPrefix(v *string) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetKeyPrefix(*v)
 	}
@@ -511,19 +511,19 @@ func (_u *ApiAuditLogUpdateOne) SetNillableKeyPrefix(v *string) *ApiAuditLogUpda
 }
 
 // ClearKeyPrefix clears the value of the "key_prefix" field.
-func (_u *ApiAuditLogUpdateOne) ClearKeyPrefix() *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) ClearKeyPrefix() *APIAuditLogUpdateOne {
 	_u.mutation.ClearKeyPrefix()
 	return _u
 }
 
 // SetMethod sets the "method" field.
-func (_u *ApiAuditLogUpdateOne) SetMethod(v string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetMethod(v string) *APIAuditLogUpdateOne {
 	_u.mutation.SetMethod(v)
 	return _u
 }
 
 // SetNillableMethod sets the "method" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableMethod(v *string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableMethod(v *string) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetMethod(*v)
 	}
@@ -531,13 +531,13 @@ func (_u *ApiAuditLogUpdateOne) SetNillableMethod(v *string) *ApiAuditLogUpdateO
 }
 
 // SetAction sets the "action" field.
-func (_u *ApiAuditLogUpdateOne) SetAction(v string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetAction(v string) *APIAuditLogUpdateOne {
 	_u.mutation.SetAction(v)
 	return _u
 }
 
 // SetNillableAction sets the "action" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableAction(v *string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableAction(v *string) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetAction(*v)
 	}
@@ -545,13 +545,13 @@ func (_u *ApiAuditLogUpdateOne) SetNillableAction(v *string) *ApiAuditLogUpdateO
 }
 
 // SetIsWrite sets the "is_write" field.
-func (_u *ApiAuditLogUpdateOne) SetIsWrite(v bool) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetIsWrite(v bool) *APIAuditLogUpdateOne {
 	_u.mutation.SetIsWrite(v)
 	return _u
 }
 
 // SetNillableIsWrite sets the "is_write" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableIsWrite(v *bool) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableIsWrite(v *bool) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetIsWrite(*v)
 	}
@@ -559,13 +559,13 @@ func (_u *ApiAuditLogUpdateOne) SetNillableIsWrite(v *bool) *ApiAuditLogUpdateOn
 }
 
 // SetResource sets the "resource" field.
-func (_u *ApiAuditLogUpdateOne) SetResource(v string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetResource(v string) *APIAuditLogUpdateOne {
 	_u.mutation.SetResource(v)
 	return _u
 }
 
 // SetNillableResource sets the "resource" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableResource(v *string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableResource(v *string) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetResource(*v)
 	}
@@ -573,19 +573,19 @@ func (_u *ApiAuditLogUpdateOne) SetNillableResource(v *string) *ApiAuditLogUpdat
 }
 
 // ClearResource clears the value of the "resource" field.
-func (_u *ApiAuditLogUpdateOne) ClearResource() *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) ClearResource() *APIAuditLogUpdateOne {
 	_u.mutation.ClearResource()
 	return _u
 }
 
 // SetRequestSummary sets the "request_summary" field.
-func (_u *ApiAuditLogUpdateOne) SetRequestSummary(v string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetRequestSummary(v string) *APIAuditLogUpdateOne {
 	_u.mutation.SetRequestSummary(v)
 	return _u
 }
 
 // SetNillableRequestSummary sets the "request_summary" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableRequestSummary(v *string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableRequestSummary(v *string) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetRequestSummary(*v)
 	}
@@ -593,19 +593,19 @@ func (_u *ApiAuditLogUpdateOne) SetNillableRequestSummary(v *string) *ApiAuditLo
 }
 
 // ClearRequestSummary clears the value of the "request_summary" field.
-func (_u *ApiAuditLogUpdateOne) ClearRequestSummary() *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) ClearRequestSummary() *APIAuditLogUpdateOne {
 	_u.mutation.ClearRequestSummary()
 	return _u
 }
 
 // SetReason sets the "reason" field.
-func (_u *ApiAuditLogUpdateOne) SetReason(v string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetReason(v string) *APIAuditLogUpdateOne {
 	_u.mutation.SetReason(v)
 	return _u
 }
 
 // SetNillableReason sets the "reason" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableReason(v *string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableReason(v *string) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetReason(*v)
 	}
@@ -613,19 +613,19 @@ func (_u *ApiAuditLogUpdateOne) SetNillableReason(v *string) *ApiAuditLogUpdateO
 }
 
 // ClearReason clears the value of the "reason" field.
-func (_u *ApiAuditLogUpdateOne) ClearReason() *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) ClearReason() *APIAuditLogUpdateOne {
 	_u.mutation.ClearReason()
 	return _u
 }
 
 // SetStatusCode sets the "status_code" field.
-func (_u *ApiAuditLogUpdateOne) SetStatusCode(v string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetStatusCode(v string) *APIAuditLogUpdateOne {
 	_u.mutation.SetStatusCode(v)
 	return _u
 }
 
 // SetNillableStatusCode sets the "status_code" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableStatusCode(v *string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableStatusCode(v *string) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetStatusCode(*v)
 	}
@@ -633,13 +633,13 @@ func (_u *ApiAuditLogUpdateOne) SetNillableStatusCode(v *string) *ApiAuditLogUpd
 }
 
 // SetErrorMessage sets the "error_message" field.
-func (_u *ApiAuditLogUpdateOne) SetErrorMessage(v string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetErrorMessage(v string) *APIAuditLogUpdateOne {
 	_u.mutation.SetErrorMessage(v)
 	return _u
 }
 
 // SetNillableErrorMessage sets the "error_message" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableErrorMessage(v *string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableErrorMessage(v *string) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetErrorMessage(*v)
 	}
@@ -647,20 +647,20 @@ func (_u *ApiAuditLogUpdateOne) SetNillableErrorMessage(v *string) *ApiAuditLogU
 }
 
 // ClearErrorMessage clears the value of the "error_message" field.
-func (_u *ApiAuditLogUpdateOne) ClearErrorMessage() *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) ClearErrorMessage() *APIAuditLogUpdateOne {
 	_u.mutation.ClearErrorMessage()
 	return _u
 }
 
 // SetDurationMs sets the "duration_ms" field.
-func (_u *ApiAuditLogUpdateOne) SetDurationMs(v int64) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetDurationMs(v int64) *APIAuditLogUpdateOne {
 	_u.mutation.ResetDurationMs()
 	_u.mutation.SetDurationMs(v)
 	return _u
 }
 
 // SetNillableDurationMs sets the "duration_ms" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableDurationMs(v *int64) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableDurationMs(v *int64) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetDurationMs(*v)
 	}
@@ -668,19 +668,19 @@ func (_u *ApiAuditLogUpdateOne) SetNillableDurationMs(v *int64) *ApiAuditLogUpda
 }
 
 // AddDurationMs adds value to the "duration_ms" field.
-func (_u *ApiAuditLogUpdateOne) AddDurationMs(v int64) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) AddDurationMs(v int64) *APIAuditLogUpdateOne {
 	_u.mutation.AddDurationMs(v)
 	return _u
 }
 
 // SetClientIP sets the "client_ip" field.
-func (_u *ApiAuditLogUpdateOne) SetClientIP(v string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetClientIP(v string) *APIAuditLogUpdateOne {
 	_u.mutation.SetClientIP(v)
 	return _u
 }
 
 // SetNillableClientIP sets the "client_ip" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableClientIP(v *string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableClientIP(v *string) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetClientIP(*v)
 	}
@@ -688,19 +688,19 @@ func (_u *ApiAuditLogUpdateOne) SetNillableClientIP(v *string) *ApiAuditLogUpdat
 }
 
 // ClearClientIP clears the value of the "client_ip" field.
-func (_u *ApiAuditLogUpdateOne) ClearClientIP() *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) ClearClientIP() *APIAuditLogUpdateOne {
 	_u.mutation.ClearClientIP()
 	return _u
 }
 
 // SetUserAgent sets the "user_agent" field.
-func (_u *ApiAuditLogUpdateOne) SetUserAgent(v string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetUserAgent(v string) *APIAuditLogUpdateOne {
 	_u.mutation.SetUserAgent(v)
 	return _u
 }
 
 // SetNillableUserAgent sets the "user_agent" field if the given value is not nil.
-func (_u *ApiAuditLogUpdateOne) SetNillableUserAgent(v *string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) SetNillableUserAgent(v *string) *APIAuditLogUpdateOne {
 	if v != nil {
 		_u.SetUserAgent(*v)
 	}
@@ -708,36 +708,36 @@ func (_u *ApiAuditLogUpdateOne) SetNillableUserAgent(v *string) *ApiAuditLogUpda
 }
 
 // ClearUserAgent clears the value of the "user_agent" field.
-func (_u *ApiAuditLogUpdateOne) ClearUserAgent() *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) ClearUserAgent() *APIAuditLogUpdateOne {
 	_u.mutation.ClearUserAgent()
 	return _u
 }
 
-// Mutation returns the ApiAuditLogMutation object of the builder.
-func (_u *ApiAuditLogUpdateOne) Mutation() *ApiAuditLogMutation {
+// Mutation returns the APIAuditLogMutation object of the builder.
+func (_u *APIAuditLogUpdateOne) Mutation() *APIAuditLogMutation {
 	return _u.mutation
 }
 
-// Where appends a list predicates to the ApiAuditLogUpdate builder.
-func (_u *ApiAuditLogUpdateOne) Where(ps ...predicate.ApiAuditLog) *ApiAuditLogUpdateOne {
+// Where appends a list predicates to the APIAuditLogUpdate builder.
+func (_u *APIAuditLogUpdateOne) Where(ps ...predicate.APIAuditLog) *APIAuditLogUpdateOne {
 	_u.mutation.Where(ps...)
 	return _u
 }
 
 // Select allows selecting one or more fields (columns) of the returned entity.
 // The default is selecting all fields defined in the entity schema.
-func (_u *ApiAuditLogUpdateOne) Select(field string, fields ...string) *ApiAuditLogUpdateOne {
+func (_u *APIAuditLogUpdateOne) Select(field string, fields ...string) *APIAuditLogUpdateOne {
 	_u.fields = append([]string{field}, fields...)
 	return _u
 }
 
-// Save executes the query and returns the updated ApiAuditLog entity.
-func (_u *ApiAuditLogUpdateOne) Save(ctx context.Context) (*ApiAuditLog, error) {
+// Save executes the query and returns the updated APIAuditLog entity.
+func (_u *APIAuditLogUpdateOne) Save(ctx context.Context) (*APIAuditLog, error) {
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_u *ApiAuditLogUpdateOne) SaveX(ctx context.Context) *ApiAuditLog {
+func (_u *APIAuditLogUpdateOne) SaveX(ctx context.Context) *APIAuditLog {
 	node, err := _u.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -746,61 +746,61 @@ func (_u *ApiAuditLogUpdateOne) SaveX(ctx context.Context) *ApiAuditLog {
 }
 
 // Exec executes the query on the entity.
-func (_u *ApiAuditLogUpdateOne) Exec(ctx context.Context) error {
+func (_u *APIAuditLogUpdateOne) Exec(ctx context.Context) error {
 	_, err := _u.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_u *ApiAuditLogUpdateOne) ExecX(ctx context.Context) {
+func (_u *APIAuditLogUpdateOne) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_u *ApiAuditLogUpdateOne) check() error {
+func (_u *APIAuditLogUpdateOne) check() error {
 	if v, ok := _u.mutation.ActorType(); ok {
 		if err := apiauditlog.ActorTypeValidator(v); err != nil {
-			return &ValidationError{Name: "actor_type", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.actor_type": %w`, err)}
+			return &ValidationError{Name: "actor_type", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.actor_type": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.ActorID(); ok {
 		if err := apiauditlog.ActorIDValidator(v); err != nil {
-			return &ValidationError{Name: "actor_id", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.actor_id": %w`, err)}
+			return &ValidationError{Name: "actor_id", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.actor_id": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.ActorName(); ok {
 		if err := apiauditlog.ActorNameValidator(v); err != nil {
-			return &ValidationError{Name: "actor_name", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.actor_name": %w`, err)}
+			return &ValidationError{Name: "actor_name", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.actor_name": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Method(); ok {
 		if err := apiauditlog.MethodValidator(v); err != nil {
-			return &ValidationError{Name: "method", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.method": %w`, err)}
+			return &ValidationError{Name: "method", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.method": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Action(); ok {
 		if err := apiauditlog.ActionValidator(v); err != nil {
-			return &ValidationError{Name: "action", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.action": %w`, err)}
+			return &ValidationError{Name: "action", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.action": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.StatusCode(); ok {
 		if err := apiauditlog.StatusCodeValidator(v); err != nil {
-			return &ValidationError{Name: "status_code", err: fmt.Errorf(`ent: validator failed for field "ApiAuditLog.status_code": %w`, err)}
+			return &ValidationError{Name: "status_code", err: fmt.Errorf(`ent: validator failed for field "APIAuditLog.status_code": %w`, err)}
 		}
 	}
 	return nil
 }
 
-func (_u *ApiAuditLogUpdateOne) sqlSave(ctx context.Context) (_node *ApiAuditLog, err error) {
+func (_u *APIAuditLogUpdateOne) sqlSave(ctx context.Context) (_node *APIAuditLog, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
 	_spec := sqlgraph.NewUpdateSpec(apiauditlog.Table, apiauditlog.Columns, sqlgraph.NewFieldSpec(apiauditlog.FieldID, field.TypeString))
 	id, ok := _u.mutation.ID()
 	if !ok {
-		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "ApiAuditLog.id" for update`)}
+		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "APIAuditLog.id" for update`)}
 	}
 	_spec.Node.ID.Value = id
 	if fields := _u.fields; len(fields) > 0 {
@@ -891,7 +891,7 @@ func (_u *ApiAuditLogUpdateOne) sqlSave(ctx context.Context) (_node *ApiAuditLog
 	if _u.mutation.UserAgentCleared() {
 		_spec.ClearField(apiauditlog.FieldUserAgent, field.TypeString)
 	}
-	_node = &ApiAuditLog{config: _u.config}
+	_node = &APIAuditLog{config: _u.config}
 	_spec.Assign = _node.assignValues
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {

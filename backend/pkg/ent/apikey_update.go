@@ -16,27 +16,27 @@ import (
 	"github.com/solarhell/certship/pkg/ent/predicate"
 )
 
-// ApiKeyUpdate is the builder for updating ApiKey entities.
-type ApiKeyUpdate struct {
+// APIKeyUpdate is the builder for updating APIKey entities.
+type APIKeyUpdate struct {
 	config
 	hooks    []Hook
-	mutation *ApiKeyMutation
+	mutation *APIKeyMutation
 }
 
-// Where appends a list predicates to the ApiKeyUpdate builder.
-func (_u *ApiKeyUpdate) Where(ps ...predicate.ApiKey) *ApiKeyUpdate {
+// Where appends a list predicates to the APIKeyUpdate builder.
+func (_u *APIKeyUpdate) Where(ps ...predicate.APIKey) *APIKeyUpdate {
 	_u.mutation.Where(ps...)
 	return _u
 }
 
 // SetName sets the "name" field.
-func (_u *ApiKeyUpdate) SetName(v string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetName(v string) *APIKeyUpdate {
 	_u.mutation.SetName(v)
 	return _u
 }
 
 // SetNillableName sets the "name" field if the given value is not nil.
-func (_u *ApiKeyUpdate) SetNillableName(v *string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetNillableName(v *string) *APIKeyUpdate {
 	if v != nil {
 		_u.SetName(*v)
 	}
@@ -44,13 +44,13 @@ func (_u *ApiKeyUpdate) SetNillableName(v *string) *ApiKeyUpdate {
 }
 
 // SetDescription sets the "description" field.
-func (_u *ApiKeyUpdate) SetDescription(v string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetDescription(v string) *APIKeyUpdate {
 	_u.mutation.SetDescription(v)
 	return _u
 }
 
 // SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *ApiKeyUpdate) SetNillableDescription(v *string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetNillableDescription(v *string) *APIKeyUpdate {
 	if v != nil {
 		_u.SetDescription(*v)
 	}
@@ -58,19 +58,19 @@ func (_u *ApiKeyUpdate) SetNillableDescription(v *string) *ApiKeyUpdate {
 }
 
 // ClearDescription clears the value of the "description" field.
-func (_u *ApiKeyUpdate) ClearDescription() *ApiKeyUpdate {
+func (_u *APIKeyUpdate) ClearDescription() *APIKeyUpdate {
 	_u.mutation.ClearDescription()
 	return _u
 }
 
 // SetKeyPrefix sets the "key_prefix" field.
-func (_u *ApiKeyUpdate) SetKeyPrefix(v string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetKeyPrefix(v string) *APIKeyUpdate {
 	_u.mutation.SetKeyPrefix(v)
 	return _u
 }
 
 // SetNillableKeyPrefix sets the "key_prefix" field if the given value is not nil.
-func (_u *ApiKeyUpdate) SetNillableKeyPrefix(v *string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetNillableKeyPrefix(v *string) *APIKeyUpdate {
 	if v != nil {
 		_u.SetKeyPrefix(*v)
 	}
@@ -78,13 +78,13 @@ func (_u *ApiKeyUpdate) SetNillableKeyPrefix(v *string) *ApiKeyUpdate {
 }
 
 // SetKeyHash sets the "key_hash" field.
-func (_u *ApiKeyUpdate) SetKeyHash(v string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetKeyHash(v string) *APIKeyUpdate {
 	_u.mutation.SetKeyHash(v)
 	return _u
 }
 
 // SetNillableKeyHash sets the "key_hash" field if the given value is not nil.
-func (_u *ApiKeyUpdate) SetNillableKeyHash(v *string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetNillableKeyHash(v *string) *APIKeyUpdate {
 	if v != nil {
 		_u.SetKeyHash(*v)
 	}
@@ -92,25 +92,25 @@ func (_u *ApiKeyUpdate) SetNillableKeyHash(v *string) *ApiKeyUpdate {
 }
 
 // SetScopes sets the "scopes" field.
-func (_u *ApiKeyUpdate) SetScopes(v []string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetScopes(v []string) *APIKeyUpdate {
 	_u.mutation.SetScopes(v)
 	return _u
 }
 
 // AppendScopes appends value to the "scopes" field.
-func (_u *ApiKeyUpdate) AppendScopes(v []string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) AppendScopes(v []string) *APIKeyUpdate {
 	_u.mutation.AppendScopes(v)
 	return _u
 }
 
 // SetNeverExpires sets the "never_expires" field.
-func (_u *ApiKeyUpdate) SetNeverExpires(v bool) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetNeverExpires(v bool) *APIKeyUpdate {
 	_u.mutation.SetNeverExpires(v)
 	return _u
 }
 
 // SetNillableNeverExpires sets the "never_expires" field if the given value is not nil.
-func (_u *ApiKeyUpdate) SetNillableNeverExpires(v *bool) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetNillableNeverExpires(v *bool) *APIKeyUpdate {
 	if v != nil {
 		_u.SetNeverExpires(*v)
 	}
@@ -118,13 +118,13 @@ func (_u *ApiKeyUpdate) SetNillableNeverExpires(v *bool) *ApiKeyUpdate {
 }
 
 // SetExpiresAt sets the "expires_at" field.
-func (_u *ApiKeyUpdate) SetExpiresAt(v time.Time) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetExpiresAt(v time.Time) *APIKeyUpdate {
 	_u.mutation.SetExpiresAt(v)
 	return _u
 }
 
 // SetNillableExpiresAt sets the "expires_at" field if the given value is not nil.
-func (_u *ApiKeyUpdate) SetNillableExpiresAt(v *time.Time) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetNillableExpiresAt(v *time.Time) *APIKeyUpdate {
 	if v != nil {
 		_u.SetExpiresAt(*v)
 	}
@@ -132,19 +132,19 @@ func (_u *ApiKeyUpdate) SetNillableExpiresAt(v *time.Time) *ApiKeyUpdate {
 }
 
 // ClearExpiresAt clears the value of the "expires_at" field.
-func (_u *ApiKeyUpdate) ClearExpiresAt() *ApiKeyUpdate {
+func (_u *APIKeyUpdate) ClearExpiresAt() *APIKeyUpdate {
 	_u.mutation.ClearExpiresAt()
 	return _u
 }
 
 // SetStatus sets the "status" field.
-func (_u *ApiKeyUpdate) SetStatus(v apikey.Status) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetStatus(v apikey.Status) *APIKeyUpdate {
 	_u.mutation.SetStatus(v)
 	return _u
 }
 
 // SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *ApiKeyUpdate) SetNillableStatus(v *apikey.Status) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetNillableStatus(v *apikey.Status) *APIKeyUpdate {
 	if v != nil {
 		_u.SetStatus(*v)
 	}
@@ -152,13 +152,13 @@ func (_u *ApiKeyUpdate) SetNillableStatus(v *apikey.Status) *ApiKeyUpdate {
 }
 
 // SetRevokedAt sets the "revoked_at" field.
-func (_u *ApiKeyUpdate) SetRevokedAt(v time.Time) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetRevokedAt(v time.Time) *APIKeyUpdate {
 	_u.mutation.SetRevokedAt(v)
 	return _u
 }
 
 // SetNillableRevokedAt sets the "revoked_at" field if the given value is not nil.
-func (_u *ApiKeyUpdate) SetNillableRevokedAt(v *time.Time) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetNillableRevokedAt(v *time.Time) *APIKeyUpdate {
 	if v != nil {
 		_u.SetRevokedAt(*v)
 	}
@@ -166,19 +166,19 @@ func (_u *ApiKeyUpdate) SetNillableRevokedAt(v *time.Time) *ApiKeyUpdate {
 }
 
 // ClearRevokedAt clears the value of the "revoked_at" field.
-func (_u *ApiKeyUpdate) ClearRevokedAt() *ApiKeyUpdate {
+func (_u *APIKeyUpdate) ClearRevokedAt() *APIKeyUpdate {
 	_u.mutation.ClearRevokedAt()
 	return _u
 }
 
 // SetLastUsedAt sets the "last_used_at" field.
-func (_u *ApiKeyUpdate) SetLastUsedAt(v time.Time) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetLastUsedAt(v time.Time) *APIKeyUpdate {
 	_u.mutation.SetLastUsedAt(v)
 	return _u
 }
 
 // SetNillableLastUsedAt sets the "last_used_at" field if the given value is not nil.
-func (_u *ApiKeyUpdate) SetNillableLastUsedAt(v *time.Time) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetNillableLastUsedAt(v *time.Time) *APIKeyUpdate {
 	if v != nil {
 		_u.SetLastUsedAt(*v)
 	}
@@ -186,19 +186,19 @@ func (_u *ApiKeyUpdate) SetNillableLastUsedAt(v *time.Time) *ApiKeyUpdate {
 }
 
 // ClearLastUsedAt clears the value of the "last_used_at" field.
-func (_u *ApiKeyUpdate) ClearLastUsedAt() *ApiKeyUpdate {
+func (_u *APIKeyUpdate) ClearLastUsedAt() *APIKeyUpdate {
 	_u.mutation.ClearLastUsedAt()
 	return _u
 }
 
 // SetLastUsedIP sets the "last_used_ip" field.
-func (_u *ApiKeyUpdate) SetLastUsedIP(v string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetLastUsedIP(v string) *APIKeyUpdate {
 	_u.mutation.SetLastUsedIP(v)
 	return _u
 }
 
 // SetNillableLastUsedIP sets the "last_used_ip" field if the given value is not nil.
-func (_u *ApiKeyUpdate) SetNillableLastUsedIP(v *string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetNillableLastUsedIP(v *string) *APIKeyUpdate {
 	if v != nil {
 		_u.SetLastUsedIP(*v)
 	}
@@ -206,20 +206,20 @@ func (_u *ApiKeyUpdate) SetNillableLastUsedIP(v *string) *ApiKeyUpdate {
 }
 
 // ClearLastUsedIP clears the value of the "last_used_ip" field.
-func (_u *ApiKeyUpdate) ClearLastUsedIP() *ApiKeyUpdate {
+func (_u *APIKeyUpdate) ClearLastUsedIP() *APIKeyUpdate {
 	_u.mutation.ClearLastUsedIP()
 	return _u
 }
 
 // SetUseCount sets the "use_count" field.
-func (_u *ApiKeyUpdate) SetUseCount(v int64) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetUseCount(v int64) *APIKeyUpdate {
 	_u.mutation.ResetUseCount()
 	_u.mutation.SetUseCount(v)
 	return _u
 }
 
 // SetNillableUseCount sets the "use_count" field if the given value is not nil.
-func (_u *ApiKeyUpdate) SetNillableUseCount(v *int64) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetNillableUseCount(v *int64) *APIKeyUpdate {
 	if v != nil {
 		_u.SetUseCount(*v)
 	}
@@ -227,19 +227,19 @@ func (_u *ApiKeyUpdate) SetNillableUseCount(v *int64) *ApiKeyUpdate {
 }
 
 // AddUseCount adds value to the "use_count" field.
-func (_u *ApiKeyUpdate) AddUseCount(v int64) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) AddUseCount(v int64) *APIKeyUpdate {
 	_u.mutation.AddUseCount(v)
 	return _u
 }
 
 // SetCreatedBy sets the "created_by" field.
-func (_u *ApiKeyUpdate) SetCreatedBy(v string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetCreatedBy(v string) *APIKeyUpdate {
 	_u.mutation.SetCreatedBy(v)
 	return _u
 }
 
 // SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_u *ApiKeyUpdate) SetNillableCreatedBy(v *string) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetNillableCreatedBy(v *string) *APIKeyUpdate {
 	if v != nil {
 		_u.SetCreatedBy(*v)
 	}
@@ -247,24 +247,24 @@ func (_u *ApiKeyUpdate) SetNillableCreatedBy(v *string) *ApiKeyUpdate {
 }
 
 // SetUpdatedAt sets the "updated_at" field.
-func (_u *ApiKeyUpdate) SetUpdatedAt(v time.Time) *ApiKeyUpdate {
+func (_u *APIKeyUpdate) SetUpdatedAt(v time.Time) *APIKeyUpdate {
 	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
-// Mutation returns the ApiKeyMutation object of the builder.
-func (_u *ApiKeyUpdate) Mutation() *ApiKeyMutation {
+// Mutation returns the APIKeyMutation object of the builder.
+func (_u *APIKeyUpdate) Mutation() *APIKeyMutation {
 	return _u.mutation
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
-func (_u *ApiKeyUpdate) Save(ctx context.Context) (int, error) {
+func (_u *APIKeyUpdate) Save(ctx context.Context) (int, error) {
 	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_u *ApiKeyUpdate) SaveX(ctx context.Context) int {
+func (_u *APIKeyUpdate) SaveX(ctx context.Context) int {
 	affected, err := _u.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -273,20 +273,20 @@ func (_u *ApiKeyUpdate) SaveX(ctx context.Context) int {
 }
 
 // Exec executes the query.
-func (_u *ApiKeyUpdate) Exec(ctx context.Context) error {
+func (_u *APIKeyUpdate) Exec(ctx context.Context) error {
 	_, err := _u.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_u *ApiKeyUpdate) ExecX(ctx context.Context) {
+func (_u *APIKeyUpdate) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *ApiKeyUpdate) defaults() {
+func (_u *APIKeyUpdate) defaults() {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
 		v := apikey.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
@@ -294,36 +294,36 @@ func (_u *ApiKeyUpdate) defaults() {
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_u *ApiKeyUpdate) check() error {
+func (_u *APIKeyUpdate) check() error {
 	if v, ok := _u.mutation.Name(); ok {
 		if err := apikey.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "ApiKey.name": %w`, err)}
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "APIKey.name": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.KeyPrefix(); ok {
 		if err := apikey.KeyPrefixValidator(v); err != nil {
-			return &ValidationError{Name: "key_prefix", err: fmt.Errorf(`ent: validator failed for field "ApiKey.key_prefix": %w`, err)}
+			return &ValidationError{Name: "key_prefix", err: fmt.Errorf(`ent: validator failed for field "APIKey.key_prefix": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.KeyHash(); ok {
 		if err := apikey.KeyHashValidator(v); err != nil {
-			return &ValidationError{Name: "key_hash", err: fmt.Errorf(`ent: validator failed for field "ApiKey.key_hash": %w`, err)}
+			return &ValidationError{Name: "key_hash", err: fmt.Errorf(`ent: validator failed for field "APIKey.key_hash": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := apikey.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "ApiKey.status": %w`, err)}
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "APIKey.status": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.CreatedBy(); ok {
 		if err := apikey.CreatedByValidator(v); err != nil {
-			return &ValidationError{Name: "created_by", err: fmt.Errorf(`ent: validator failed for field "ApiKey.created_by": %w`, err)}
+			return &ValidationError{Name: "created_by", err: fmt.Errorf(`ent: validator failed for field "APIKey.created_by": %w`, err)}
 		}
 	}
 	return nil
 }
 
-func (_u *ApiKeyUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+func (_u *APIKeyUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
@@ -412,22 +412,22 @@ func (_u *ApiKeyUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	return _node, nil
 }
 
-// ApiKeyUpdateOne is the builder for updating a single ApiKey entity.
-type ApiKeyUpdateOne struct {
+// APIKeyUpdateOne is the builder for updating a single APIKey entity.
+type APIKeyUpdateOne struct {
 	config
 	fields   []string
 	hooks    []Hook
-	mutation *ApiKeyMutation
+	mutation *APIKeyMutation
 }
 
 // SetName sets the "name" field.
-func (_u *ApiKeyUpdateOne) SetName(v string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetName(v string) *APIKeyUpdateOne {
 	_u.mutation.SetName(v)
 	return _u
 }
 
 // SetNillableName sets the "name" field if the given value is not nil.
-func (_u *ApiKeyUpdateOne) SetNillableName(v *string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetNillableName(v *string) *APIKeyUpdateOne {
 	if v != nil {
 		_u.SetName(*v)
 	}
@@ -435,13 +435,13 @@ func (_u *ApiKeyUpdateOne) SetNillableName(v *string) *ApiKeyUpdateOne {
 }
 
 // SetDescription sets the "description" field.
-func (_u *ApiKeyUpdateOne) SetDescription(v string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetDescription(v string) *APIKeyUpdateOne {
 	_u.mutation.SetDescription(v)
 	return _u
 }
 
 // SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *ApiKeyUpdateOne) SetNillableDescription(v *string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetNillableDescription(v *string) *APIKeyUpdateOne {
 	if v != nil {
 		_u.SetDescription(*v)
 	}
@@ -449,19 +449,19 @@ func (_u *ApiKeyUpdateOne) SetNillableDescription(v *string) *ApiKeyUpdateOne {
 }
 
 // ClearDescription clears the value of the "description" field.
-func (_u *ApiKeyUpdateOne) ClearDescription() *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) ClearDescription() *APIKeyUpdateOne {
 	_u.mutation.ClearDescription()
 	return _u
 }
 
 // SetKeyPrefix sets the "key_prefix" field.
-func (_u *ApiKeyUpdateOne) SetKeyPrefix(v string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetKeyPrefix(v string) *APIKeyUpdateOne {
 	_u.mutation.SetKeyPrefix(v)
 	return _u
 }
 
 // SetNillableKeyPrefix sets the "key_prefix" field if the given value is not nil.
-func (_u *ApiKeyUpdateOne) SetNillableKeyPrefix(v *string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetNillableKeyPrefix(v *string) *APIKeyUpdateOne {
 	if v != nil {
 		_u.SetKeyPrefix(*v)
 	}
@@ -469,13 +469,13 @@ func (_u *ApiKeyUpdateOne) SetNillableKeyPrefix(v *string) *ApiKeyUpdateOne {
 }
 
 // SetKeyHash sets the "key_hash" field.
-func (_u *ApiKeyUpdateOne) SetKeyHash(v string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetKeyHash(v string) *APIKeyUpdateOne {
 	_u.mutation.SetKeyHash(v)
 	return _u
 }
 
 // SetNillableKeyHash sets the "key_hash" field if the given value is not nil.
-func (_u *ApiKeyUpdateOne) SetNillableKeyHash(v *string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetNillableKeyHash(v *string) *APIKeyUpdateOne {
 	if v != nil {
 		_u.SetKeyHash(*v)
 	}
@@ -483,25 +483,25 @@ func (_u *ApiKeyUpdateOne) SetNillableKeyHash(v *string) *ApiKeyUpdateOne {
 }
 
 // SetScopes sets the "scopes" field.
-func (_u *ApiKeyUpdateOne) SetScopes(v []string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetScopes(v []string) *APIKeyUpdateOne {
 	_u.mutation.SetScopes(v)
 	return _u
 }
 
 // AppendScopes appends value to the "scopes" field.
-func (_u *ApiKeyUpdateOne) AppendScopes(v []string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) AppendScopes(v []string) *APIKeyUpdateOne {
 	_u.mutation.AppendScopes(v)
 	return _u
 }
 
 // SetNeverExpires sets the "never_expires" field.
-func (_u *ApiKeyUpdateOne) SetNeverExpires(v bool) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetNeverExpires(v bool) *APIKeyUpdateOne {
 	_u.mutation.SetNeverExpires(v)
 	return _u
 }
 
 // SetNillableNeverExpires sets the "never_expires" field if the given value is not nil.
-func (_u *ApiKeyUpdateOne) SetNillableNeverExpires(v *bool) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetNillableNeverExpires(v *bool) *APIKeyUpdateOne {
 	if v != nil {
 		_u.SetNeverExpires(*v)
 	}
@@ -509,13 +509,13 @@ func (_u *ApiKeyUpdateOne) SetNillableNeverExpires(v *bool) *ApiKeyUpdateOne {
 }
 
 // SetExpiresAt sets the "expires_at" field.
-func (_u *ApiKeyUpdateOne) SetExpiresAt(v time.Time) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetExpiresAt(v time.Time) *APIKeyUpdateOne {
 	_u.mutation.SetExpiresAt(v)
 	return _u
 }
 
 // SetNillableExpiresAt sets the "expires_at" field if the given value is not nil.
-func (_u *ApiKeyUpdateOne) SetNillableExpiresAt(v *time.Time) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetNillableExpiresAt(v *time.Time) *APIKeyUpdateOne {
 	if v != nil {
 		_u.SetExpiresAt(*v)
 	}
@@ -523,19 +523,19 @@ func (_u *ApiKeyUpdateOne) SetNillableExpiresAt(v *time.Time) *ApiKeyUpdateOne {
 }
 
 // ClearExpiresAt clears the value of the "expires_at" field.
-func (_u *ApiKeyUpdateOne) ClearExpiresAt() *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) ClearExpiresAt() *APIKeyUpdateOne {
 	_u.mutation.ClearExpiresAt()
 	return _u
 }
 
 // SetStatus sets the "status" field.
-func (_u *ApiKeyUpdateOne) SetStatus(v apikey.Status) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetStatus(v apikey.Status) *APIKeyUpdateOne {
 	_u.mutation.SetStatus(v)
 	return _u
 }
 
 // SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *ApiKeyUpdateOne) SetNillableStatus(v *apikey.Status) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetNillableStatus(v *apikey.Status) *APIKeyUpdateOne {
 	if v != nil {
 		_u.SetStatus(*v)
 	}
@@ -543,13 +543,13 @@ func (_u *ApiKeyUpdateOne) SetNillableStatus(v *apikey.Status) *ApiKeyUpdateOne 
 }
 
 // SetRevokedAt sets the "revoked_at" field.
-func (_u *ApiKeyUpdateOne) SetRevokedAt(v time.Time) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetRevokedAt(v time.Time) *APIKeyUpdateOne {
 	_u.mutation.SetRevokedAt(v)
 	return _u
 }
 
 // SetNillableRevokedAt sets the "revoked_at" field if the given value is not nil.
-func (_u *ApiKeyUpdateOne) SetNillableRevokedAt(v *time.Time) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetNillableRevokedAt(v *time.Time) *APIKeyUpdateOne {
 	if v != nil {
 		_u.SetRevokedAt(*v)
 	}
@@ -557,19 +557,19 @@ func (_u *ApiKeyUpdateOne) SetNillableRevokedAt(v *time.Time) *ApiKeyUpdateOne {
 }
 
 // ClearRevokedAt clears the value of the "revoked_at" field.
-func (_u *ApiKeyUpdateOne) ClearRevokedAt() *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) ClearRevokedAt() *APIKeyUpdateOne {
 	_u.mutation.ClearRevokedAt()
 	return _u
 }
 
 // SetLastUsedAt sets the "last_used_at" field.
-func (_u *ApiKeyUpdateOne) SetLastUsedAt(v time.Time) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetLastUsedAt(v time.Time) *APIKeyUpdateOne {
 	_u.mutation.SetLastUsedAt(v)
 	return _u
 }
 
 // SetNillableLastUsedAt sets the "last_used_at" field if the given value is not nil.
-func (_u *ApiKeyUpdateOne) SetNillableLastUsedAt(v *time.Time) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetNillableLastUsedAt(v *time.Time) *APIKeyUpdateOne {
 	if v != nil {
 		_u.SetLastUsedAt(*v)
 	}
@@ -577,19 +577,19 @@ func (_u *ApiKeyUpdateOne) SetNillableLastUsedAt(v *time.Time) *ApiKeyUpdateOne 
 }
 
 // ClearLastUsedAt clears the value of the "last_used_at" field.
-func (_u *ApiKeyUpdateOne) ClearLastUsedAt() *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) ClearLastUsedAt() *APIKeyUpdateOne {
 	_u.mutation.ClearLastUsedAt()
 	return _u
 }
 
 // SetLastUsedIP sets the "last_used_ip" field.
-func (_u *ApiKeyUpdateOne) SetLastUsedIP(v string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetLastUsedIP(v string) *APIKeyUpdateOne {
 	_u.mutation.SetLastUsedIP(v)
 	return _u
 }
 
 // SetNillableLastUsedIP sets the "last_used_ip" field if the given value is not nil.
-func (_u *ApiKeyUpdateOne) SetNillableLastUsedIP(v *string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetNillableLastUsedIP(v *string) *APIKeyUpdateOne {
 	if v != nil {
 		_u.SetLastUsedIP(*v)
 	}
@@ -597,20 +597,20 @@ func (_u *ApiKeyUpdateOne) SetNillableLastUsedIP(v *string) *ApiKeyUpdateOne {
 }
 
 // ClearLastUsedIP clears the value of the "last_used_ip" field.
-func (_u *ApiKeyUpdateOne) ClearLastUsedIP() *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) ClearLastUsedIP() *APIKeyUpdateOne {
 	_u.mutation.ClearLastUsedIP()
 	return _u
 }
 
 // SetUseCount sets the "use_count" field.
-func (_u *ApiKeyUpdateOne) SetUseCount(v int64) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetUseCount(v int64) *APIKeyUpdateOne {
 	_u.mutation.ResetUseCount()
 	_u.mutation.SetUseCount(v)
 	return _u
 }
 
 // SetNillableUseCount sets the "use_count" field if the given value is not nil.
-func (_u *ApiKeyUpdateOne) SetNillableUseCount(v *int64) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetNillableUseCount(v *int64) *APIKeyUpdateOne {
 	if v != nil {
 		_u.SetUseCount(*v)
 	}
@@ -618,19 +618,19 @@ func (_u *ApiKeyUpdateOne) SetNillableUseCount(v *int64) *ApiKeyUpdateOne {
 }
 
 // AddUseCount adds value to the "use_count" field.
-func (_u *ApiKeyUpdateOne) AddUseCount(v int64) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) AddUseCount(v int64) *APIKeyUpdateOne {
 	_u.mutation.AddUseCount(v)
 	return _u
 }
 
 // SetCreatedBy sets the "created_by" field.
-func (_u *ApiKeyUpdateOne) SetCreatedBy(v string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetCreatedBy(v string) *APIKeyUpdateOne {
 	_u.mutation.SetCreatedBy(v)
 	return _u
 }
 
 // SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_u *ApiKeyUpdateOne) SetNillableCreatedBy(v *string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetNillableCreatedBy(v *string) *APIKeyUpdateOne {
 	if v != nil {
 		_u.SetCreatedBy(*v)
 	}
@@ -638,37 +638,37 @@ func (_u *ApiKeyUpdateOne) SetNillableCreatedBy(v *string) *ApiKeyUpdateOne {
 }
 
 // SetUpdatedAt sets the "updated_at" field.
-func (_u *ApiKeyUpdateOne) SetUpdatedAt(v time.Time) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) SetUpdatedAt(v time.Time) *APIKeyUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
-// Mutation returns the ApiKeyMutation object of the builder.
-func (_u *ApiKeyUpdateOne) Mutation() *ApiKeyMutation {
+// Mutation returns the APIKeyMutation object of the builder.
+func (_u *APIKeyUpdateOne) Mutation() *APIKeyMutation {
 	return _u.mutation
 }
 
-// Where appends a list predicates to the ApiKeyUpdate builder.
-func (_u *ApiKeyUpdateOne) Where(ps ...predicate.ApiKey) *ApiKeyUpdateOne {
+// Where appends a list predicates to the APIKeyUpdate builder.
+func (_u *APIKeyUpdateOne) Where(ps ...predicate.APIKey) *APIKeyUpdateOne {
 	_u.mutation.Where(ps...)
 	return _u
 }
 
 // Select allows selecting one or more fields (columns) of the returned entity.
 // The default is selecting all fields defined in the entity schema.
-func (_u *ApiKeyUpdateOne) Select(field string, fields ...string) *ApiKeyUpdateOne {
+func (_u *APIKeyUpdateOne) Select(field string, fields ...string) *APIKeyUpdateOne {
 	_u.fields = append([]string{field}, fields...)
 	return _u
 }
 
-// Save executes the query and returns the updated ApiKey entity.
-func (_u *ApiKeyUpdateOne) Save(ctx context.Context) (*ApiKey, error) {
+// Save executes the query and returns the updated APIKey entity.
+func (_u *APIKeyUpdateOne) Save(ctx context.Context) (*APIKey, error) {
 	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_u *ApiKeyUpdateOne) SaveX(ctx context.Context) *ApiKey {
+func (_u *APIKeyUpdateOne) SaveX(ctx context.Context) *APIKey {
 	node, err := _u.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -677,20 +677,20 @@ func (_u *ApiKeyUpdateOne) SaveX(ctx context.Context) *ApiKey {
 }
 
 // Exec executes the query on the entity.
-func (_u *ApiKeyUpdateOne) Exec(ctx context.Context) error {
+func (_u *APIKeyUpdateOne) Exec(ctx context.Context) error {
 	_, err := _u.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_u *ApiKeyUpdateOne) ExecX(ctx context.Context) {
+func (_u *APIKeyUpdateOne) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *ApiKeyUpdateOne) defaults() {
+func (_u *APIKeyUpdateOne) defaults() {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
 		v := apikey.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
@@ -698,43 +698,43 @@ func (_u *ApiKeyUpdateOne) defaults() {
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_u *ApiKeyUpdateOne) check() error {
+func (_u *APIKeyUpdateOne) check() error {
 	if v, ok := _u.mutation.Name(); ok {
 		if err := apikey.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "ApiKey.name": %w`, err)}
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "APIKey.name": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.KeyPrefix(); ok {
 		if err := apikey.KeyPrefixValidator(v); err != nil {
-			return &ValidationError{Name: "key_prefix", err: fmt.Errorf(`ent: validator failed for field "ApiKey.key_prefix": %w`, err)}
+			return &ValidationError{Name: "key_prefix", err: fmt.Errorf(`ent: validator failed for field "APIKey.key_prefix": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.KeyHash(); ok {
 		if err := apikey.KeyHashValidator(v); err != nil {
-			return &ValidationError{Name: "key_hash", err: fmt.Errorf(`ent: validator failed for field "ApiKey.key_hash": %w`, err)}
+			return &ValidationError{Name: "key_hash", err: fmt.Errorf(`ent: validator failed for field "APIKey.key_hash": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := apikey.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "ApiKey.status": %w`, err)}
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "APIKey.status": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.CreatedBy(); ok {
 		if err := apikey.CreatedByValidator(v); err != nil {
-			return &ValidationError{Name: "created_by", err: fmt.Errorf(`ent: validator failed for field "ApiKey.created_by": %w`, err)}
+			return &ValidationError{Name: "created_by", err: fmt.Errorf(`ent: validator failed for field "APIKey.created_by": %w`, err)}
 		}
 	}
 	return nil
 }
 
-func (_u *ApiKeyUpdateOne) sqlSave(ctx context.Context) (_node *ApiKey, err error) {
+func (_u *APIKeyUpdateOne) sqlSave(ctx context.Context) (_node *APIKey, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
 	_spec := sqlgraph.NewUpdateSpec(apikey.Table, apikey.Columns, sqlgraph.NewFieldSpec(apikey.FieldID, field.TypeString))
 	id, ok := _u.mutation.ID()
 	if !ok {
-		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "ApiKey.id" for update`)}
+		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "APIKey.id" for update`)}
 	}
 	_spec.Node.ID.Value = id
 	if fields := _u.fields; len(fields) > 0 {
@@ -821,7 +821,7 @@ func (_u *ApiKeyUpdateOne) sqlSave(ctx context.Context) (_node *ApiKey, err erro
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(apikey.FieldUpdatedAt, field.TypeTime, value)
 	}
-	_node = &ApiKey{config: _u.config}
+	_node = &APIKey{config: _u.config}
 	_spec.Assign = _node.assignValues
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {

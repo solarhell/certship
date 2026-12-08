@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -30,7 +32,10 @@ var (
 
 // 阿里云 DNS 的权威 NS 域名后缀。
 // 免费版:dns*.hichina.com;付费/企业版:ns*.alidns.com。
-var aliyunNSSuffixes = []string{".hichina.com.", ".alidns.com."}
+const (
+	aliyunFreeNSSuffix = ".hichina.com."
+	aliyunPaidNSSuffix = ".alidns.com."
+)
 
 // dnsQueryTimeout 单次 DNS 查询的超时
 const dnsQueryTimeout = 10 * time.Second
@@ -76,17 +81,17 @@ func FindAccountForDomain(
 		if !acc.Enabled {
 			continue
 		}
-		client, err := newClient(acc.AccessKeyID, acc.AccessKeySecret)
-		if err != nil {
-			logger.Warn("创建 AliDNS client 失败", zap.String("account", acc.Name), zap.Error(err))
+		client, clientErr := newClient(acc.AccessKeyID, acc.AccessKeySecret)
+		if clientErr != nil {
+			logger.Warn("创建 AliDNS client 失败", zap.String("account", acc.Name), zap.Error(clientErr))
 			continue
 		}
 		req := new(alidnssdk.DescribeDomainInfoRequest).SetDomainName(zone)
-		if _, err := alidnssdk.DescribeDomainInfoWithContext(ctx, client, req, &dara.RuntimeOptions{}); err != nil {
+		if _, describeErr := alidnssdk.DescribeDomainInfoWithContext(ctx, client, req, new(dara.RuntimeOptions)); describeErr != nil {
 			logger.Debug("账号不持有 zone",
 				zap.String("account", acc.Name),
 				zap.String("zone", zone),
-				zap.Error(err),
+				zap.Error(describeErr),
 			)
 			continue
 		}
@@ -99,7 +104,7 @@ func FindAccountForDomain(
 //
 // 单独导出是因为"这个域名被判到了哪个 zone"是排查签发失败时最先要问的问题,
 // 而它只依赖 DNS,不需要任何云账号。
-func InspectZone(ctx context.Context, domain string, resolvers []string) (zone string, aliyunNS bool, err error) {
+func InspectZone(ctx context.Context, domain string, resolvers []string) (string, bool, error) {
 	info, err := InspectZoneDetails(ctx, domain, resolvers)
 	return info.Zone, info.AliyunNS, err
 }
@@ -121,10 +126,10 @@ func InspectZoneDetails(ctx context.Context, domain string, resolvers []string) 
 	zone := strings.ToLower(dns01.UnFqdn(authZone))
 	nss, err := lookupNS(ctx, zone, resolvers)
 	if err != nil {
-		return ZoneInfo{Zone: zone}, err
+		return ZoneInfo{Zone: zone, AliyunNS: false, Nameservers: nil}, err
 	}
 	if len(nss) == 0 {
-		return ZoneInfo{Zone: zone}, fmt.Errorf("zone %s 没有查到 NS 记录", zone)
+		return ZoneInfo{Zone: zone, AliyunNS: false, Nameservers: nil}, fmt.Errorf("zone %s 没有查到 NS 记录", zone)
 	}
 
 	normalized := normalizeNameservers(nss)
@@ -136,8 +141,8 @@ func InspectZoneDetails(ctx context.Context, domain string, resolvers []string) 
 }
 
 // ListZones 列举指定阿里云账号下 AliDNS 托管的全部顶级 zone（小写、不含末尾点）。
-func ListZones(ctx context.Context, accessKeyID, accessKeySecret string) ([]string, error) {
-	client, err := newClient(accessKeyID, accessKeySecret)
+func ListZones(ctx context.Context, accessKeyID, accessKeySecret string, opts ...Option) ([]string, error) {
+	client, err := newClient(accessKeyID, accessKeySecret, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -145,28 +150,17 @@ func ListZones(ctx context.Context, accessKeyID, accessKeySecret string) ([]stri
 	const pageSize int64 = 100
 	var zones []string
 	for page := int64(1); ; page++ {
-		if err := ctx.Err(); err != nil {
-			return nil, err
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, ctxErr
 		}
 		req := new(alidnssdk.DescribeDomainsRequest).
 			SetPageNumber(page).
 			SetPageSize(pageSize)
-		resp, err := alidnssdk.DescribeDomainsWithContext(ctx, client, req, &dara.RuntimeOptions{})
-		if err != nil {
-			return nil, fmt.Errorf("describe domains page %d: %w", page, err)
+		resp, describeErr := alidnssdk.DescribeDomainsWithContext(ctx, client, req, new(dara.RuntimeOptions))
+		if describeErr != nil {
+			return nil, fmt.Errorf("describe domains page %d: %w", page, describeErr)
 		}
-		var pageZones []string
-		if resp.Body != nil && resp.Body.Domains != nil {
-			for _, item := range resp.Body.Domains.Domain {
-				if item == nil || item.DomainName == nil {
-					continue
-				}
-				name := strings.ToLower(dns01.UnFqdn(strings.TrimSpace(*item.DomainName)))
-				if name != "" {
-					pageZones = append(pageZones, name)
-				}
-			}
-		}
+		pageZones := zoneNamesFromPage(resp)
 		zones = append(zones, pageZones...)
 
 		var total int64
@@ -180,6 +174,24 @@ func ListZones(ctx context.Context, accessKeyID, accessKeySecret string) ([]stri
 
 	slices.Sort(zones)
 	return slices.Compact(zones), nil
+}
+
+// zoneNamesFromPage 取出一页 DescribeDomains 结果里的 zone 名（小写、不含末尾点）。
+func zoneNamesFromPage(resp *alidnssdk.DescribeDomainsResponse) []string {
+	if resp.Body == nil || resp.Body.Domains == nil {
+		return nil
+	}
+	var names []string
+	for _, item := range resp.Body.Domains.Domain {
+		if item == nil || item.DomainName == nil {
+			continue
+		}
+		name := strings.ToLower(dns01.UnFqdn(strings.TrimSpace(*item.DomainName)))
+		if name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
 }
 
 func normalizeNameservers(hosts []string) []string {
@@ -197,7 +209,7 @@ func normalizeNameservers(hosts []string) []string {
 func hasAliyunNS(hosts []string) bool {
 	for _, host := range hosts {
 		fqdn := host + "."
-		for _, suffix := range aliyunNSSuffixes {
+		for _, suffix := range [...]string{aliyunFreeNSSuffix, aliyunPaidNSSuffix} {
 			if strings.HasSuffix(fqdn, suffix) {
 				return true
 			}
@@ -213,7 +225,8 @@ func lookupNS(ctx context.Context, zone string, resolvers []string) ([]string, e
 	}
 
 	msg := new(dns.Msg).SetQuestion(dns.Fqdn(zone), dns.TypeNS)
-	client := &dns.Client{Timeout: dnsQueryTimeout}
+	client := new(dns.Client)
+	client.Timeout = dnsQueryTimeout
 
 	var lastErr error
 	for _, server := range resolvers {
@@ -237,10 +250,52 @@ func lookupNS(ctx context.Context, zone string, resolvers []string) ([]string, e
 	return nil, lastErr
 }
 
-func newClient(accessKeyID, accessKeySecret string) (*alidnssdk.Client, error) {
+// clientOptions 是 AliDNS OpenAPI 客户端的可选参数,零值即默认公网 endpoint。
+type clientOptions struct {
+	protocol   string
+	endpoint   string
+	httpClient dara.HttpClient
+}
+
+// Option 调整 AliDNS OpenAPI 客户端参数。
+type Option func(*clientOptions)
+
+// WithEndpoint 让 AliDNS OpenAPI 请求发往 baseURL（如 http://host:port）并用 httpClient 发送。
+// 用于私有化/测试 endpoint；默认按 region 访问阿里云公网 endpoint。
+func WithEndpoint(baseURL *url.URL, httpClient *http.Client) Option {
+	return func(o *clientOptions) {
+		o.protocol = baseURL.Scheme
+		o.endpoint = baseURL.Host
+		o.httpClient = stdHTTPClient{client: httpClient}
+	}
+}
+
+// stdHTTPClient 把 *[http.Client] 适配成阿里云 SDK 的 HttpClient。
+type stdHTTPClient struct {
+	client *http.Client
+}
+
+func (c stdHTTPClient) Call(request *http.Request, _ *http.Transport) (*http.Response, error) {
+	return c.client.Do(request) //nolint:gosec // G704: 只转发 SDK 按配置 endpoint 构造的请求，URL 不来自外部输入
+}
+
+func newClient(accessKeyID, accessKeySecret string, opts ...Option) (*alidnssdk.Client, error) {
+	o := clientOptions{protocol: "", endpoint: "", httpClient: nil}
+	for _, opt := range opts {
+		opt(&o)
+	}
 	cfg := new(openapi.Config).
 		SetRegionId("cn-hangzhou").
 		SetAccessKeyId(accessKeyID).
 		SetAccessKeySecret(accessKeySecret)
+	if o.endpoint != "" {
+		cfg.SetEndpoint(o.endpoint)
+	}
+	if o.protocol != "" {
+		cfg.SetProtocol(o.protocol)
+	}
+	if o.httpClient != nil {
+		cfg.HttpClient = o.httpClient
+	}
 	return alidnssdk.NewClient(cfg)
 }

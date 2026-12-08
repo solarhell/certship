@@ -12,6 +12,7 @@ import (
 	"github.com/solarhell/certship/pkg/api/certship/v1/certshipv1connect"
 	"github.com/solarhell/certship/pkg/database"
 	"github.com/solarhell/certship/pkg/ent"
+	"github.com/solarhell/certship/pkg/model"
 )
 
 const rescanTimeout = 2 * time.Minute
@@ -46,15 +47,15 @@ func (s *Server) ListCloudAccounts(ctx context.Context, _ *certshipv1.ListCloudA
 }
 
 func (s *Server) CreateCloudAccount(ctx context.Context, req *certshipv1.CreateCloudAccountRequest) (*certshipv1.CreateCloudAccountResponse, error) {
-	if req.Name == "" || req.AccessKeyId == "" || req.AccessKeySecret == "" {
+	if req.GetName() == "" || req.GetAccessKeyId() == "" || req.GetAccessKeySecret() == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "name、access_key_id、access_key_secret 不能为空")
 	}
 
 	a, err := database.GetClient().CloudAccount.Create().
-		SetName(req.Name).
-		SetAccessKeyID(req.AccessKeyId).
-		SetAccessKeySecret(req.AccessKeySecret).
-		SetEnabled(req.Enabled).
+		SetName(req.GetName()).
+		SetAccessKeyID(req.GetAccessKeyId()).
+		SetAccessKeySecret(req.GetAccessKeySecret()).
+		SetEnabled(req.GetEnabled()).
 		Save(ctx)
 	if err != nil {
 		s.logger.Error("创建云账号失败", zap.Error(err))
@@ -65,22 +66,22 @@ func (s *Server) CreateCloudAccount(ctx context.Context, req *certshipv1.CreateC
 }
 
 func (s *Server) UpdateCloudAccount(ctx context.Context, req *certshipv1.UpdateCloudAccountRequest) (*certshipv1.UpdateCloudAccountResponse, error) {
-	if req.Id == "" {
+	if req.GetId() == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "id 不能为空")
 	}
 
-	updater := database.GetClient().CloudAccount.UpdateOneID(req.Id)
-	if req.Name != "" {
-		updater = updater.SetName(req.Name)
+	updater := database.GetClient().CloudAccount.UpdateOneID(req.GetId())
+	if req.GetName() != "" {
+		updater = updater.SetName(req.GetName())
 	}
-	if req.AccessKeyId != "" {
-		updater = updater.SetAccessKeyID(req.AccessKeyId)
+	if req.GetAccessKeyId() != "" {
+		updater = updater.SetAccessKeyID(req.GetAccessKeyId())
 	}
-	if req.AccessKeySecret != "" {
-		updater = updater.SetAccessKeySecret(req.AccessKeySecret)
+	if req.GetAccessKeySecret() != "" {
+		updater = updater.SetAccessKeySecret(req.GetAccessKeySecret())
 	}
 	if req.Enabled != nil {
-		updater = updater.SetEnabled(*req.Enabled)
+		updater = updater.SetEnabled(req.GetEnabled())
 	}
 
 	if err := updater.Exec(ctx); err != nil {
@@ -95,12 +96,12 @@ func (s *Server) UpdateCloudAccount(ctx context.Context, req *certshipv1.UpdateC
 }
 
 func (s *Server) RescanCloudAccount(ctx context.Context, req *certshipv1.RescanCloudAccountRequest) (*certshipv1.RescanCloudAccountResponse, error) {
-	if req.Id == "" {
+	if req.GetId() == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "id 不能为空")
 	}
 
 	db := database.GetClient()
-	account, err := db.CloudAccount.Get(ctx, req.Id)
+	account, err := db.CloudAccount.Get(ctx, req.GetId())
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return nil, connect.Errorf(connect.CodeNotFound, "云账号不存在")
@@ -122,16 +123,16 @@ func (s *Server) RescanCloudAccount(ctx context.Context, req *certshipv1.RescanC
 	if !result.Complete() {
 		return nil, connect.Errorf(connect.CodeUnavailable, "该账号云资源查询不完整，请稍后重试")
 	}
-	return &certshipv1.RescanCloudAccountResponse{Total: uint32(len(result.Domains))}, nil
+	return &certshipv1.RescanCloudAccountResponse{Total: model.ClampUint32(len(result.Domains))}, nil
 }
 
 func (s *Server) DeleteCloudAccount(ctx context.Context, req *certshipv1.DeleteCloudAccountRequest) (*certshipv1.DeleteCloudAccountResponse, error) {
-	if req.Id == "" {
+	if req.GetId() == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "id 不能为空")
 	}
 
 	err := database.GetClient().CloudAccount.
-		DeleteOneID(req.Id).
+		DeleteOneID(req.GetId()).
 		Exec(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {

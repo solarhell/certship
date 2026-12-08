@@ -12,26 +12,26 @@ import (
 	"github.com/solarhell/certship/pkg/ent/predicate"
 )
 
-// ApiAuditLogDelete is the builder for deleting a ApiAuditLog entity.
-type ApiAuditLogDelete struct {
+// APIAuditLogDelete is the builder for deleting a APIAuditLog entity.
+type APIAuditLogDelete struct {
 	config
 	hooks    []Hook
-	mutation *ApiAuditLogMutation
+	mutation *APIAuditLogMutation
 }
 
-// Where appends a list predicates to the ApiAuditLogDelete builder.
-func (_d *ApiAuditLogDelete) Where(ps ...predicate.ApiAuditLog) *ApiAuditLogDelete {
+// Where appends a list predicates to the APIAuditLogDelete builder.
+func (_d *APIAuditLogDelete) Where(ps ...predicate.APIAuditLog) *APIAuditLogDelete {
 	_d.mutation.Where(ps...)
 	return _d
 }
 
 // Exec executes the deletion query and returns how many vertices were deleted.
-func (_d *ApiAuditLogDelete) Exec(ctx context.Context) (int, error) {
+func (_d *APIAuditLogDelete) Exec(ctx context.Context) (int, error) {
 	return withHooks(ctx, _d.sqlExec, _d.mutation, _d.hooks)
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_d *ApiAuditLogDelete) ExecX(ctx context.Context) int {
+func (_d *APIAuditLogDelete) ExecX(ctx context.Context) int {
 	n, err := _d.Exec(ctx)
 	if err != nil {
 		panic(err)
@@ -39,7 +39,7 @@ func (_d *ApiAuditLogDelete) ExecX(ctx context.Context) int {
 	return n
 }
 
-func (_d *ApiAuditLogDelete) sqlExec(ctx context.Context) (int, error) {
+func (_d *APIAuditLogDelete) sqlExec(ctx context.Context) (int, error) {
 	_spec := sqlgraph.NewDeleteSpec(apiauditlog.Table, sqlgraph.NewFieldSpec(apiauditlog.FieldID, field.TypeString))
 	if ps := _d.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -56,19 +56,19 @@ func (_d *ApiAuditLogDelete) sqlExec(ctx context.Context) (int, error) {
 	return affected, err
 }
 
-// ApiAuditLogDeleteOne is the builder for deleting a single ApiAuditLog entity.
-type ApiAuditLogDeleteOne struct {
-	_d *ApiAuditLogDelete
+// APIAuditLogDeleteOne is the builder for deleting a single APIAuditLog entity.
+type APIAuditLogDeleteOne struct {
+	_d *APIAuditLogDelete
 }
 
-// Where appends a list predicates to the ApiAuditLogDelete builder.
-func (_d *ApiAuditLogDeleteOne) Where(ps ...predicate.ApiAuditLog) *ApiAuditLogDeleteOne {
+// Where appends a list predicates to the APIAuditLogDelete builder.
+func (_d *APIAuditLogDeleteOne) Where(ps ...predicate.APIAuditLog) *APIAuditLogDeleteOne {
 	_d._d.mutation.Where(ps...)
 	return _d
 }
 
 // Exec executes the deletion query.
-func (_d *ApiAuditLogDeleteOne) Exec(ctx context.Context) error {
+func (_d *APIAuditLogDeleteOne) Exec(ctx context.Context) error {
 	n, err := _d._d.Exec(ctx)
 	switch {
 	case err != nil:
@@ -81,7 +81,7 @@ func (_d *ApiAuditLogDeleteOne) Exec(ctx context.Context) error {
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_d *ApiAuditLogDeleteOne) ExecX(ctx context.Context) {
+func (_d *APIAuditLogDeleteOne) ExecX(ctx context.Context) {
 	if err := _d.Exec(ctx); err != nil {
 		panic(err)
 	}

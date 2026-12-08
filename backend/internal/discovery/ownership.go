@@ -52,6 +52,8 @@ func computeOwnershipIssues(info DomainInfo, ossComplete bool) []OwnershipIssue 
 		issues = append(issues, IssueDNSAmbiguous)
 	case DNSStatusUnknown:
 		issues = append(issues, IssueDNSUnknown)
+	default:
+		// 未探测 DNS(状态为空)时不产生 DNS 相关诊断
 	}
 
 	return issues

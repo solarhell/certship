@@ -25,10 +25,14 @@ const (
 	ScopeAdmin = "admin"
 )
 
-var validScopes = map[string]struct{}{
-	ScopeRead:  {},
-	ScopeRenew: {},
-	ScopeAdmin: {},
+// isValidScope 判断 scope 是否为受支持的权限名。
+func isValidScope(scope string) bool {
+	switch scope {
+	case ScopeRead, ScopeRenew, ScopeAdmin:
+		return true
+	default:
+		return false
+	}
 }
 
 // IsToken reports whether raw Bearer token uses the CertShip API key prefix.
@@ -37,12 +41,12 @@ func IsToken(token string) bool {
 }
 
 // Generate creates a fresh random API key, its masked display prefix, and its SHA-256 hash.
-func Generate() (plain, prefix, hash string, err error) {
+func Generate() (string, string, string, error) {
 	buf := make([]byte, 32)
 	if _, err := rand.Read(buf); err != nil {
 		return "", "", "", fmt.Errorf("generate api key bytes: %w", err)
 	}
-	plain = Prefix + base64.RawURLEncoding.EncodeToString(buf)
+	plain := Prefix + base64.RawURLEncoding.EncodeToString(buf)
 	if len(plain) < prefixLength {
 		return "", "", "", errors.New("generated api key unexpectedly short")
 	}
@@ -64,7 +68,7 @@ func NormalizeScopes(scopes []string) ([]string, error) {
 	out := make([]string, 0, len(scopes))
 	for _, raw := range scopes {
 		s := strings.TrimSpace(strings.ToLower(raw))
-		if _, ok := validScopes[s]; !ok {
+		if !isValidScope(s) {
 			return nil, fmt.Errorf("不支持的 scope: %q（仅支持 read / renew / admin）", raw)
 		}
 		if _, dup := seen[s]; dup {
@@ -78,29 +82,30 @@ func NormalizeScopes(scopes []string) ([]string, error) {
 }
 
 // ValidateExpiry validates never_expires and expires_at (RFC3339 with timezone) and converts to UTC.
-func ValidateExpiry(neverExpires bool, expiresAtStr *string, now time.Time) (*time.Time, error) {
+// 返回零值 [time.Time] 表示永不过期；否则返回晚于 now 的 UTC 时间。
+func ValidateExpiry(neverExpires bool, expiresAtStr *string, now time.Time) (time.Time, error) {
 	raw := ""
 	if expiresAtStr != nil {
 		raw = strings.TrimSpace(*expiresAtStr)
 	}
 	if neverExpires {
 		if raw != "" {
-			return nil, errors.New("never_expires 为 true 时不能同时设置 expires_at")
+			return time.Time{}, errors.New("never_expires 为 true 时不能同时设置 expires_at")
 		}
-		return nil, nil
+		return time.Time{}, nil
 	}
 	if raw == "" {
-		return nil, errors.New("未选择永不过期时必须提供 expires_at（RFC3339 带时区格式）")
+		return time.Time{}, errors.New("未选择永不过期时必须提供 expires_at（RFC3339 带时区格式）")
 	}
 	parsed, err := time.Parse(time.RFC3339, raw)
 	if err != nil {
-		return nil, fmt.Errorf("expires_at 格式无效，请使用 RFC3339 带时区格式: %w", err)
+		return time.Time{}, fmt.Errorf("expires_at 格式无效，请使用 RFC3339 带时区格式: %w", err)
 	}
 	utc := parsed.UTC()
 	if !utc.After(now.UTC()) {
-		return nil, errors.New("expires_at 必须晚于当前时间")
+		return time.Time{}, errors.New("expires_at 必须晚于当前时间")
 	}
-	return &utc, nil
+	return utc, nil
 }
 
 // EffectiveStatus computes the runtime status of an API key at time now.

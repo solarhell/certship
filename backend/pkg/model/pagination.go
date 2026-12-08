@@ -19,12 +19,13 @@ func DecodeCursor(cursor string) (string, error) {
 	return string(decoded), nil
 }
 
-func NormalizeLimit(limit uint64) uint64 {
+// NormalizeLimit 把请求的分页大小规范到 [1, MaxLimit]，0 表示使用 DefaultLimit。
+func NormalizeLimit(limit uint64) int {
 	if limit == 0 {
-		return DefaultLimit
+		return int(DefaultLimit)
 	}
 	if limit > MaxLimit {
-		return MaxLimit
+		return int(MaxLimit)
 	}
-	return limit
+	return int(limit)
 }

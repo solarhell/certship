@@ -30,7 +30,7 @@ func ensureAppSettings(ctx context.Context) error {
 	if exists {
 		return nil
 	}
-	if err := db.AppSettings.Create().SetID(AppSettingsID).Exec(ctx); err != nil {
+	if err = db.AppSettings.Create().SetID(AppSettingsID).Exec(ctx); err != nil {
 		return err
 	}
 	zap.L().Info("已创建默认全局配置", zap.String("id", AppSettingsID))
@@ -66,7 +66,7 @@ func GetEnabledCloudAccounts(ctx context.Context) []*ent.CloudAccount {
 	return accounts
 }
 
-// ParseScanInterval 解析 scan_interval 字段为 time.Duration
+// ParseScanInterval 解析 scan_interval 字段为 [time.Duration]
 func ParseScanInterval(s string) (time.Duration, error) {
 	d, err := time.ParseDuration(s)
 	if err != nil {

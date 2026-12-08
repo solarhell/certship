@@ -27,13 +27,13 @@ type Server struct {
 }
 
 func (s *Server) Login(ctx context.Context, req *certshipv1.LoginRequest) (*certshipv1.LoginResponse, error) {
-	if req.Username == "" || req.Password == "" {
+	if req.GetUsername() == "" || req.GetPassword() == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "用户名和密码不能为空")
 	}
 
 	db := database.GetClient()
 	u, err := db.User.Query().
-		Where(entuser.UsernameEQ(req.Username)).
+		Where(entuser.UsernameEQ(req.GetUsername())).
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
@@ -43,7 +43,7 @@ func (s *Server) Login(ctx context.Context, req *certshipv1.LoginRequest) (*cert
 		return nil, connect.Errorf(connect.CodeInternal, "查询用户失败")
 	}
 
-	if err := password.Verify(u.PasswordHash, req.Password); err != nil {
+	if err = password.Verify(u.PasswordHash, req.GetPassword()); err != nil {
 		if errors.Is(err, password.ErrMismatched) {
 			return nil, connect.Errorf(connect.CodeUnauthenticated, "用户名或密码错误")
 		}
@@ -66,7 +66,7 @@ func (s *Server) Login(ctx context.Context, req *certshipv1.LoginRequest) (*cert
 	now := time.Now()
 	ua, ip := loginSource(ctx)
 
-	if err := db.AuthToken.Create().
+	if err = db.AuthToken.Create().
 		SetUserID(u.ID).
 		SetToken(token).
 		SetLoginUserAgent(ua).
@@ -83,14 +83,15 @@ func (s *Server) Login(ctx context.Context, req *certshipv1.LoginRequest) (*cert
 	return &certshipv1.LoginResponse{Token: token}, nil
 }
 
-func loginSource(ctx context.Context) (userAgent, ip string) {
+// loginSource 返回登录请求的 User-Agent 与来源 IP。
+func loginSource(ctx context.Context) (string, string) {
 	info, ok := connect.CallInfoForServerContext(ctx)
 	if !ok {
 		return "", ""
 	}
 	headers := info.RequestHeader()
-	userAgent = headers.Get("User-Agent")
-	ip = headers.Get("X-Real-IP")
+	userAgent := headers.Get("User-Agent")
+	ip := headers.Get("X-Real-IP")
 	if ip == "" {
 		ip = headers.Get("X-Forwarded-For")
 	}
@@ -98,13 +99,13 @@ func loginSource(ctx context.Context) (userAgent, ip string) {
 }
 
 func (s *Server) ChangePassword(ctx context.Context, req *certshipv1.ChangePasswordRequest) (*certshipv1.ChangePasswordResponse, error) {
-	if req.NewPassword == "" {
+	if req.GetNewPassword() == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "新密码不能为空")
 	}
 
 	authCtx := ctxadmin.MustExtract(ctx)
 
-	if err := password.Verify(authCtx.User.PasswordHash, req.OldPassword); err != nil {
+	if err := password.Verify(authCtx.User.PasswordHash, req.GetOldPassword()); err != nil {
 		if errors.Is(err, password.ErrMismatched) {
 			return nil, connect.Errorf(connect.CodeUnauthenticated, "旧密码错误")
 		}
@@ -112,12 +113,12 @@ func (s *Server) ChangePassword(ctx context.Context, req *certshipv1.ChangePassw
 		return nil, connect.Errorf(connect.CodeInternal, "校验旧密码失败")
 	}
 
-	hash, err := password.Hash(req.NewPassword)
+	hash, err := password.Hash(req.GetNewPassword())
 	if err != nil {
 		return nil, connect.Errorf(connect.CodeInternal, "密码加密失败")
 	}
 
-	if err := database.GetClient().User.UpdateOneID(authCtx.UserID).
+	if err = database.GetClient().User.UpdateOneID(authCtx.UserID).
 		SetPasswordHash(hash).
 		Exec(ctx); err != nil {
 		s.logger.Error("更新密码失败", zap.Error(err))

@@ -33,8 +33,8 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeApiAuditLog         = "ApiAuditLog"
-	TypeApiKey              = "ApiKey"
+	TypeAPIAuditLog         = "APIAuditLog"
+	TypeAPIKey              = "APIKey"
 	TypeAppSettings         = "AppSettings"
 	TypeAuthToken           = "AuthToken"
 	TypeCloudAccount        = "CloudAccount"
@@ -44,8 +44,8 @@ const (
 	TypeUser                = "User"
 )
 
-// ApiAuditLogMutation represents an operation that mutates the ApiAuditLog nodes in the graph.
-type ApiAuditLogMutation struct {
+// APIAuditLogMutation represents an operation that mutates the APIAuditLog nodes in the graph.
+type APIAuditLogMutation struct {
 	config
 	op              Op
 	typ             string
@@ -69,21 +69,21 @@ type ApiAuditLogMutation struct {
 	created_at      *time.Time
 	clearedFields   map[string]struct{}
 	done            bool
-	oldValue        func(context.Context) (*ApiAuditLog, error)
-	predicates      []predicate.ApiAuditLog
+	oldValue        func(context.Context) (*APIAuditLog, error)
+	predicates      []predicate.APIAuditLog
 }
 
-var _ ent.Mutation = (*ApiAuditLogMutation)(nil)
+var _ ent.Mutation = (*APIAuditLogMutation)(nil)
 
 // apiauditlogOption allows management of the mutation configuration using functional options.
-type apiauditlogOption func(*ApiAuditLogMutation)
+type apiauditlogOption func(*APIAuditLogMutation)
 
-// newApiAuditLogMutation creates new mutation for the ApiAuditLog entity.
-func newApiAuditLogMutation(c config, op Op, opts ...apiauditlogOption) *ApiAuditLogMutation {
-	m := &ApiAuditLogMutation{
+// newAPIAuditLogMutation creates new mutation for the APIAuditLog entity.
+func newAPIAuditLogMutation(c config, op Op, opts ...apiauditlogOption) *APIAuditLogMutation {
+	m := &APIAuditLogMutation{
 		config:        c,
 		op:            op,
-		typ:           TypeApiAuditLog,
+		typ:           TypeAPIAuditLog,
 		clearedFields: make(map[string]struct{}),
 	}
 	for _, opt := range opts {
@@ -92,20 +92,20 @@ func newApiAuditLogMutation(c config, op Op, opts ...apiauditlogOption) *ApiAudi
 	return m
 }
 
-// withApiAuditLogID sets the ID field of the mutation.
-func withApiAuditLogID(id string) apiauditlogOption {
-	return func(m *ApiAuditLogMutation) {
+// withAPIAuditLogID sets the ID field of the mutation.
+func withAPIAuditLogID(id string) apiauditlogOption {
+	return func(m *APIAuditLogMutation) {
 		var (
 			err   error
 			once  sync.Once
-			value *ApiAuditLog
+			value *APIAuditLog
 		)
-		m.oldValue = func(ctx context.Context) (*ApiAuditLog, error) {
+		m.oldValue = func(ctx context.Context) (*APIAuditLog, error) {
 			once.Do(func() {
 				if m.done {
 					err = errors.New("querying old values post mutation is not allowed")
 				} else {
-					value, err = m.Client().ApiAuditLog.Get(ctx, id)
+					value, err = m.Client().APIAuditLog.Get(ctx, id)
 				}
 			})
 			return value, err
@@ -114,10 +114,10 @@ func withApiAuditLogID(id string) apiauditlogOption {
 	}
 }
 
-// withApiAuditLog sets the old ApiAuditLog of the mutation.
-func withApiAuditLog(node *ApiAuditLog) apiauditlogOption {
-	return func(m *ApiAuditLogMutation) {
-		m.oldValue = func(context.Context) (*ApiAuditLog, error) {
+// withAPIAuditLog sets the old APIAuditLog of the mutation.
+func withAPIAuditLog(node *APIAuditLog) apiauditlogOption {
+	return func(m *APIAuditLogMutation) {
+		m.oldValue = func(context.Context) (*APIAuditLog, error) {
 			return node, nil
 		}
 		m.id = &node.ID
@@ -126,7 +126,7 @@ func withApiAuditLog(node *ApiAuditLog) apiauditlogOption {
 
 // Client returns a new `ent.Client` from the mutation. If the mutation was
 // executed in a transaction (ent.Tx), a transactional client is returned.
-func (m ApiAuditLogMutation) Client() *Client {
+func (m APIAuditLogMutation) Client() *Client {
 	client := &Client{config: m.config}
 	client.init()
 	return client
@@ -134,7 +134,7 @@ func (m ApiAuditLogMutation) Client() *Client {
 
 // Tx returns an `ent.Tx` for mutations that were executed in transactions;
 // it returns an error otherwise.
-func (m ApiAuditLogMutation) Tx() (*Tx, error) {
+func (m APIAuditLogMutation) Tx() (*Tx, error) {
 	if _, ok := m.driver.(*txDriver); !ok {
 		return nil, errors.New("ent: mutation is not running in a transaction")
 	}
@@ -144,14 +144,14 @@ func (m ApiAuditLogMutation) Tx() (*Tx, error) {
 }
 
 // SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of ApiAuditLog entities.
-func (m *ApiAuditLogMutation) SetID(id string) {
+// operation is only accepted on creation of APIAuditLog entities.
+func (m *APIAuditLogMutation) SetID(id string) {
 	m.id = &id
 }
 
 // ID returns the ID value in the mutation. Note that the ID is only available
 // if it was provided to the builder or after it was returned from the database.
-func (m *ApiAuditLogMutation) ID() (id string, exists bool) {
+func (m *APIAuditLogMutation) ID() (id string, exists bool) {
 	if m.id == nil {
 		return
 	}
@@ -162,7 +162,7 @@ func (m *ApiAuditLogMutation) ID() (id string, exists bool) {
 // That means, if the mutation is applied within a transaction with an isolation level such
 // as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
 // or updated by the mutation.
-func (m *ApiAuditLogMutation) IDs(ctx context.Context) ([]string, error) {
+func (m *APIAuditLogMutation) IDs(ctx context.Context) ([]string, error) {
 	switch {
 	case m.op.Is(OpUpdateOne | OpDeleteOne):
 		id, exists := m.ID()
@@ -171,19 +171,19 @@ func (m *ApiAuditLogMutation) IDs(ctx context.Context) ([]string, error) {
 		}
 		fallthrough
 	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().ApiAuditLog.Query().Where(m.predicates...).IDs(ctx)
+		return m.Client().APIAuditLog.Query().Where(m.predicates...).IDs(ctx)
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
 }
 
 // SetActorType sets the "actor_type" field.
-func (m *ApiAuditLogMutation) SetActorType(at apiauditlog.ActorType) {
+func (m *APIAuditLogMutation) SetActorType(at apiauditlog.ActorType) {
 	m.actor_type = &at
 }
 
 // ActorType returns the value of the "actor_type" field in the mutation.
-func (m *ApiAuditLogMutation) ActorType() (r apiauditlog.ActorType, exists bool) {
+func (m *APIAuditLogMutation) ActorType() (r apiauditlog.ActorType, exists bool) {
 	v := m.actor_type
 	if v == nil {
 		return
@@ -191,10 +191,10 @@ func (m *ApiAuditLogMutation) ActorType() (r apiauditlog.ActorType, exists bool)
 	return *v, true
 }
 
-// OldActorType returns the old "actor_type" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldActorType returns the old "actor_type" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldActorType(ctx context.Context) (v apiauditlog.ActorType, err error) {
+func (m *APIAuditLogMutation) OldActorType(ctx context.Context) (v apiauditlog.ActorType, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldActorType is only allowed on UpdateOne operations")
 	}
@@ -209,17 +209,17 @@ func (m *ApiAuditLogMutation) OldActorType(ctx context.Context) (v apiauditlog.A
 }
 
 // ResetActorType resets all changes to the "actor_type" field.
-func (m *ApiAuditLogMutation) ResetActorType() {
+func (m *APIAuditLogMutation) ResetActorType() {
 	m.actor_type = nil
 }
 
 // SetActorID sets the "actor_id" field.
-func (m *ApiAuditLogMutation) SetActorID(s string) {
+func (m *APIAuditLogMutation) SetActorID(s string) {
 	m.actor_id = &s
 }
 
 // ActorID returns the value of the "actor_id" field in the mutation.
-func (m *ApiAuditLogMutation) ActorID() (r string, exists bool) {
+func (m *APIAuditLogMutation) ActorID() (r string, exists bool) {
 	v := m.actor_id
 	if v == nil {
 		return
@@ -227,10 +227,10 @@ func (m *ApiAuditLogMutation) ActorID() (r string, exists bool) {
 	return *v, true
 }
 
-// OldActorID returns the old "actor_id" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldActorID returns the old "actor_id" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldActorID(ctx context.Context) (v string, err error) {
+func (m *APIAuditLogMutation) OldActorID(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldActorID is only allowed on UpdateOne operations")
 	}
@@ -245,17 +245,17 @@ func (m *ApiAuditLogMutation) OldActorID(ctx context.Context) (v string, err err
 }
 
 // ResetActorID resets all changes to the "actor_id" field.
-func (m *ApiAuditLogMutation) ResetActorID() {
+func (m *APIAuditLogMutation) ResetActorID() {
 	m.actor_id = nil
 }
 
 // SetActorName sets the "actor_name" field.
-func (m *ApiAuditLogMutation) SetActorName(s string) {
+func (m *APIAuditLogMutation) SetActorName(s string) {
 	m.actor_name = &s
 }
 
 // ActorName returns the value of the "actor_name" field in the mutation.
-func (m *ApiAuditLogMutation) ActorName() (r string, exists bool) {
+func (m *APIAuditLogMutation) ActorName() (r string, exists bool) {
 	v := m.actor_name
 	if v == nil {
 		return
@@ -263,10 +263,10 @@ func (m *ApiAuditLogMutation) ActorName() (r string, exists bool) {
 	return *v, true
 }
 
-// OldActorName returns the old "actor_name" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldActorName returns the old "actor_name" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldActorName(ctx context.Context) (v string, err error) {
+func (m *APIAuditLogMutation) OldActorName(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldActorName is only allowed on UpdateOne operations")
 	}
@@ -281,17 +281,17 @@ func (m *ApiAuditLogMutation) OldActorName(ctx context.Context) (v string, err e
 }
 
 // ResetActorName resets all changes to the "actor_name" field.
-func (m *ApiAuditLogMutation) ResetActorName() {
+func (m *APIAuditLogMutation) ResetActorName() {
 	m.actor_name = nil
 }
 
 // SetKeyPrefix sets the "key_prefix" field.
-func (m *ApiAuditLogMutation) SetKeyPrefix(s string) {
+func (m *APIAuditLogMutation) SetKeyPrefix(s string) {
 	m.key_prefix = &s
 }
 
 // KeyPrefix returns the value of the "key_prefix" field in the mutation.
-func (m *ApiAuditLogMutation) KeyPrefix() (r string, exists bool) {
+func (m *APIAuditLogMutation) KeyPrefix() (r string, exists bool) {
 	v := m.key_prefix
 	if v == nil {
 		return
@@ -299,10 +299,10 @@ func (m *ApiAuditLogMutation) KeyPrefix() (r string, exists bool) {
 	return *v, true
 }
 
-// OldKeyPrefix returns the old "key_prefix" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldKeyPrefix returns the old "key_prefix" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldKeyPrefix(ctx context.Context) (v string, err error) {
+func (m *APIAuditLogMutation) OldKeyPrefix(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldKeyPrefix is only allowed on UpdateOne operations")
 	}
@@ -317,30 +317,30 @@ func (m *ApiAuditLogMutation) OldKeyPrefix(ctx context.Context) (v string, err e
 }
 
 // ClearKeyPrefix clears the value of the "key_prefix" field.
-func (m *ApiAuditLogMutation) ClearKeyPrefix() {
+func (m *APIAuditLogMutation) ClearKeyPrefix() {
 	m.key_prefix = nil
 	m.clearedFields[apiauditlog.FieldKeyPrefix] = struct{}{}
 }
 
 // KeyPrefixCleared returns if the "key_prefix" field was cleared in this mutation.
-func (m *ApiAuditLogMutation) KeyPrefixCleared() bool {
+func (m *APIAuditLogMutation) KeyPrefixCleared() bool {
 	_, ok := m.clearedFields[apiauditlog.FieldKeyPrefix]
 	return ok
 }
 
 // ResetKeyPrefix resets all changes to the "key_prefix" field.
-func (m *ApiAuditLogMutation) ResetKeyPrefix() {
+func (m *APIAuditLogMutation) ResetKeyPrefix() {
 	m.key_prefix = nil
 	delete(m.clearedFields, apiauditlog.FieldKeyPrefix)
 }
 
 // SetMethod sets the "method" field.
-func (m *ApiAuditLogMutation) SetMethod(s string) {
+func (m *APIAuditLogMutation) SetMethod(s string) {
 	m.method = &s
 }
 
 // Method returns the value of the "method" field in the mutation.
-func (m *ApiAuditLogMutation) Method() (r string, exists bool) {
+func (m *APIAuditLogMutation) Method() (r string, exists bool) {
 	v := m.method
 	if v == nil {
 		return
@@ -348,10 +348,10 @@ func (m *ApiAuditLogMutation) Method() (r string, exists bool) {
 	return *v, true
 }
 
-// OldMethod returns the old "method" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldMethod returns the old "method" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldMethod(ctx context.Context) (v string, err error) {
+func (m *APIAuditLogMutation) OldMethod(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldMethod is only allowed on UpdateOne operations")
 	}
@@ -366,17 +366,17 @@ func (m *ApiAuditLogMutation) OldMethod(ctx context.Context) (v string, err erro
 }
 
 // ResetMethod resets all changes to the "method" field.
-func (m *ApiAuditLogMutation) ResetMethod() {
+func (m *APIAuditLogMutation) ResetMethod() {
 	m.method = nil
 }
 
 // SetAction sets the "action" field.
-func (m *ApiAuditLogMutation) SetAction(s string) {
+func (m *APIAuditLogMutation) SetAction(s string) {
 	m.action = &s
 }
 
 // Action returns the value of the "action" field in the mutation.
-func (m *ApiAuditLogMutation) Action() (r string, exists bool) {
+func (m *APIAuditLogMutation) Action() (r string, exists bool) {
 	v := m.action
 	if v == nil {
 		return
@@ -384,10 +384,10 @@ func (m *ApiAuditLogMutation) Action() (r string, exists bool) {
 	return *v, true
 }
 
-// OldAction returns the old "action" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldAction returns the old "action" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldAction(ctx context.Context) (v string, err error) {
+func (m *APIAuditLogMutation) OldAction(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldAction is only allowed on UpdateOne operations")
 	}
@@ -402,17 +402,17 @@ func (m *ApiAuditLogMutation) OldAction(ctx context.Context) (v string, err erro
 }
 
 // ResetAction resets all changes to the "action" field.
-func (m *ApiAuditLogMutation) ResetAction() {
+func (m *APIAuditLogMutation) ResetAction() {
 	m.action = nil
 }
 
 // SetIsWrite sets the "is_write" field.
-func (m *ApiAuditLogMutation) SetIsWrite(b bool) {
+func (m *APIAuditLogMutation) SetIsWrite(b bool) {
 	m.is_write = &b
 }
 
 // IsWrite returns the value of the "is_write" field in the mutation.
-func (m *ApiAuditLogMutation) IsWrite() (r bool, exists bool) {
+func (m *APIAuditLogMutation) IsWrite() (r bool, exists bool) {
 	v := m.is_write
 	if v == nil {
 		return
@@ -420,10 +420,10 @@ func (m *ApiAuditLogMutation) IsWrite() (r bool, exists bool) {
 	return *v, true
 }
 
-// OldIsWrite returns the old "is_write" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldIsWrite returns the old "is_write" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldIsWrite(ctx context.Context) (v bool, err error) {
+func (m *APIAuditLogMutation) OldIsWrite(ctx context.Context) (v bool, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldIsWrite is only allowed on UpdateOne operations")
 	}
@@ -438,17 +438,17 @@ func (m *ApiAuditLogMutation) OldIsWrite(ctx context.Context) (v bool, err error
 }
 
 // ResetIsWrite resets all changes to the "is_write" field.
-func (m *ApiAuditLogMutation) ResetIsWrite() {
+func (m *APIAuditLogMutation) ResetIsWrite() {
 	m.is_write = nil
 }
 
 // SetResource sets the "resource" field.
-func (m *ApiAuditLogMutation) SetResource(s string) {
+func (m *APIAuditLogMutation) SetResource(s string) {
 	m.resource = &s
 }
 
 // Resource returns the value of the "resource" field in the mutation.
-func (m *ApiAuditLogMutation) Resource() (r string, exists bool) {
+func (m *APIAuditLogMutation) Resource() (r string, exists bool) {
 	v := m.resource
 	if v == nil {
 		return
@@ -456,10 +456,10 @@ func (m *ApiAuditLogMutation) Resource() (r string, exists bool) {
 	return *v, true
 }
 
-// OldResource returns the old "resource" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldResource returns the old "resource" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldResource(ctx context.Context) (v string, err error) {
+func (m *APIAuditLogMutation) OldResource(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldResource is only allowed on UpdateOne operations")
 	}
@@ -474,30 +474,30 @@ func (m *ApiAuditLogMutation) OldResource(ctx context.Context) (v string, err er
 }
 
 // ClearResource clears the value of the "resource" field.
-func (m *ApiAuditLogMutation) ClearResource() {
+func (m *APIAuditLogMutation) ClearResource() {
 	m.resource = nil
 	m.clearedFields[apiauditlog.FieldResource] = struct{}{}
 }
 
 // ResourceCleared returns if the "resource" field was cleared in this mutation.
-func (m *ApiAuditLogMutation) ResourceCleared() bool {
+func (m *APIAuditLogMutation) ResourceCleared() bool {
 	_, ok := m.clearedFields[apiauditlog.FieldResource]
 	return ok
 }
 
 // ResetResource resets all changes to the "resource" field.
-func (m *ApiAuditLogMutation) ResetResource() {
+func (m *APIAuditLogMutation) ResetResource() {
 	m.resource = nil
 	delete(m.clearedFields, apiauditlog.FieldResource)
 }
 
 // SetRequestSummary sets the "request_summary" field.
-func (m *ApiAuditLogMutation) SetRequestSummary(s string) {
+func (m *APIAuditLogMutation) SetRequestSummary(s string) {
 	m.request_summary = &s
 }
 
 // RequestSummary returns the value of the "request_summary" field in the mutation.
-func (m *ApiAuditLogMutation) RequestSummary() (r string, exists bool) {
+func (m *APIAuditLogMutation) RequestSummary() (r string, exists bool) {
 	v := m.request_summary
 	if v == nil {
 		return
@@ -505,10 +505,10 @@ func (m *ApiAuditLogMutation) RequestSummary() (r string, exists bool) {
 	return *v, true
 }
 
-// OldRequestSummary returns the old "request_summary" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldRequestSummary returns the old "request_summary" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldRequestSummary(ctx context.Context) (v string, err error) {
+func (m *APIAuditLogMutation) OldRequestSummary(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldRequestSummary is only allowed on UpdateOne operations")
 	}
@@ -523,30 +523,30 @@ func (m *ApiAuditLogMutation) OldRequestSummary(ctx context.Context) (v string, 
 }
 
 // ClearRequestSummary clears the value of the "request_summary" field.
-func (m *ApiAuditLogMutation) ClearRequestSummary() {
+func (m *APIAuditLogMutation) ClearRequestSummary() {
 	m.request_summary = nil
 	m.clearedFields[apiauditlog.FieldRequestSummary] = struct{}{}
 }
 
 // RequestSummaryCleared returns if the "request_summary" field was cleared in this mutation.
-func (m *ApiAuditLogMutation) RequestSummaryCleared() bool {
+func (m *APIAuditLogMutation) RequestSummaryCleared() bool {
 	_, ok := m.clearedFields[apiauditlog.FieldRequestSummary]
 	return ok
 }
 
 // ResetRequestSummary resets all changes to the "request_summary" field.
-func (m *ApiAuditLogMutation) ResetRequestSummary() {
+func (m *APIAuditLogMutation) ResetRequestSummary() {
 	m.request_summary = nil
 	delete(m.clearedFields, apiauditlog.FieldRequestSummary)
 }
 
 // SetReason sets the "reason" field.
-func (m *ApiAuditLogMutation) SetReason(s string) {
+func (m *APIAuditLogMutation) SetReason(s string) {
 	m.reason = &s
 }
 
 // Reason returns the value of the "reason" field in the mutation.
-func (m *ApiAuditLogMutation) Reason() (r string, exists bool) {
+func (m *APIAuditLogMutation) Reason() (r string, exists bool) {
 	v := m.reason
 	if v == nil {
 		return
@@ -554,10 +554,10 @@ func (m *ApiAuditLogMutation) Reason() (r string, exists bool) {
 	return *v, true
 }
 
-// OldReason returns the old "reason" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldReason returns the old "reason" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldReason(ctx context.Context) (v string, err error) {
+func (m *APIAuditLogMutation) OldReason(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldReason is only allowed on UpdateOne operations")
 	}
@@ -572,30 +572,30 @@ func (m *ApiAuditLogMutation) OldReason(ctx context.Context) (v string, err erro
 }
 
 // ClearReason clears the value of the "reason" field.
-func (m *ApiAuditLogMutation) ClearReason() {
+func (m *APIAuditLogMutation) ClearReason() {
 	m.reason = nil
 	m.clearedFields[apiauditlog.FieldReason] = struct{}{}
 }
 
 // ReasonCleared returns if the "reason" field was cleared in this mutation.
-func (m *ApiAuditLogMutation) ReasonCleared() bool {
+func (m *APIAuditLogMutation) ReasonCleared() bool {
 	_, ok := m.clearedFields[apiauditlog.FieldReason]
 	return ok
 }
 
 // ResetReason resets all changes to the "reason" field.
-func (m *ApiAuditLogMutation) ResetReason() {
+func (m *APIAuditLogMutation) ResetReason() {
 	m.reason = nil
 	delete(m.clearedFields, apiauditlog.FieldReason)
 }
 
 // SetStatusCode sets the "status_code" field.
-func (m *ApiAuditLogMutation) SetStatusCode(s string) {
+func (m *APIAuditLogMutation) SetStatusCode(s string) {
 	m.status_code = &s
 }
 
 // StatusCode returns the value of the "status_code" field in the mutation.
-func (m *ApiAuditLogMutation) StatusCode() (r string, exists bool) {
+func (m *APIAuditLogMutation) StatusCode() (r string, exists bool) {
 	v := m.status_code
 	if v == nil {
 		return
@@ -603,10 +603,10 @@ func (m *ApiAuditLogMutation) StatusCode() (r string, exists bool) {
 	return *v, true
 }
 
-// OldStatusCode returns the old "status_code" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldStatusCode returns the old "status_code" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldStatusCode(ctx context.Context) (v string, err error) {
+func (m *APIAuditLogMutation) OldStatusCode(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldStatusCode is only allowed on UpdateOne operations")
 	}
@@ -621,17 +621,17 @@ func (m *ApiAuditLogMutation) OldStatusCode(ctx context.Context) (v string, err 
 }
 
 // ResetStatusCode resets all changes to the "status_code" field.
-func (m *ApiAuditLogMutation) ResetStatusCode() {
+func (m *APIAuditLogMutation) ResetStatusCode() {
 	m.status_code = nil
 }
 
 // SetErrorMessage sets the "error_message" field.
-func (m *ApiAuditLogMutation) SetErrorMessage(s string) {
+func (m *APIAuditLogMutation) SetErrorMessage(s string) {
 	m.error_message = &s
 }
 
 // ErrorMessage returns the value of the "error_message" field in the mutation.
-func (m *ApiAuditLogMutation) ErrorMessage() (r string, exists bool) {
+func (m *APIAuditLogMutation) ErrorMessage() (r string, exists bool) {
 	v := m.error_message
 	if v == nil {
 		return
@@ -639,10 +639,10 @@ func (m *ApiAuditLogMutation) ErrorMessage() (r string, exists bool) {
 	return *v, true
 }
 
-// OldErrorMessage returns the old "error_message" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldErrorMessage returns the old "error_message" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldErrorMessage(ctx context.Context) (v string, err error) {
+func (m *APIAuditLogMutation) OldErrorMessage(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldErrorMessage is only allowed on UpdateOne operations")
 	}
@@ -657,31 +657,31 @@ func (m *ApiAuditLogMutation) OldErrorMessage(ctx context.Context) (v string, er
 }
 
 // ClearErrorMessage clears the value of the "error_message" field.
-func (m *ApiAuditLogMutation) ClearErrorMessage() {
+func (m *APIAuditLogMutation) ClearErrorMessage() {
 	m.error_message = nil
 	m.clearedFields[apiauditlog.FieldErrorMessage] = struct{}{}
 }
 
 // ErrorMessageCleared returns if the "error_message" field was cleared in this mutation.
-func (m *ApiAuditLogMutation) ErrorMessageCleared() bool {
+func (m *APIAuditLogMutation) ErrorMessageCleared() bool {
 	_, ok := m.clearedFields[apiauditlog.FieldErrorMessage]
 	return ok
 }
 
 // ResetErrorMessage resets all changes to the "error_message" field.
-func (m *ApiAuditLogMutation) ResetErrorMessage() {
+func (m *APIAuditLogMutation) ResetErrorMessage() {
 	m.error_message = nil
 	delete(m.clearedFields, apiauditlog.FieldErrorMessage)
 }
 
 // SetDurationMs sets the "duration_ms" field.
-func (m *ApiAuditLogMutation) SetDurationMs(i int64) {
+func (m *APIAuditLogMutation) SetDurationMs(i int64) {
 	m.duration_ms = &i
 	m.addduration_ms = nil
 }
 
 // DurationMs returns the value of the "duration_ms" field in the mutation.
-func (m *ApiAuditLogMutation) DurationMs() (r int64, exists bool) {
+func (m *APIAuditLogMutation) DurationMs() (r int64, exists bool) {
 	v := m.duration_ms
 	if v == nil {
 		return
@@ -689,10 +689,10 @@ func (m *ApiAuditLogMutation) DurationMs() (r int64, exists bool) {
 	return *v, true
 }
 
-// OldDurationMs returns the old "duration_ms" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldDurationMs returns the old "duration_ms" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldDurationMs(ctx context.Context) (v int64, err error) {
+func (m *APIAuditLogMutation) OldDurationMs(ctx context.Context) (v int64, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldDurationMs is only allowed on UpdateOne operations")
 	}
@@ -707,7 +707,7 @@ func (m *ApiAuditLogMutation) OldDurationMs(ctx context.Context) (v int64, err e
 }
 
 // AddDurationMs adds i to the "duration_ms" field.
-func (m *ApiAuditLogMutation) AddDurationMs(i int64) {
+func (m *APIAuditLogMutation) AddDurationMs(i int64) {
 	if m.addduration_ms != nil {
 		*m.addduration_ms += i
 	} else {
@@ -716,7 +716,7 @@ func (m *ApiAuditLogMutation) AddDurationMs(i int64) {
 }
 
 // AddedDurationMs returns the value that was added to the "duration_ms" field in this mutation.
-func (m *ApiAuditLogMutation) AddedDurationMs() (r int64, exists bool) {
+func (m *APIAuditLogMutation) AddedDurationMs() (r int64, exists bool) {
 	v := m.addduration_ms
 	if v == nil {
 		return
@@ -725,18 +725,18 @@ func (m *ApiAuditLogMutation) AddedDurationMs() (r int64, exists bool) {
 }
 
 // ResetDurationMs resets all changes to the "duration_ms" field.
-func (m *ApiAuditLogMutation) ResetDurationMs() {
+func (m *APIAuditLogMutation) ResetDurationMs() {
 	m.duration_ms = nil
 	m.addduration_ms = nil
 }
 
 // SetClientIP sets the "client_ip" field.
-func (m *ApiAuditLogMutation) SetClientIP(s string) {
+func (m *APIAuditLogMutation) SetClientIP(s string) {
 	m.client_ip = &s
 }
 
 // ClientIP returns the value of the "client_ip" field in the mutation.
-func (m *ApiAuditLogMutation) ClientIP() (r string, exists bool) {
+func (m *APIAuditLogMutation) ClientIP() (r string, exists bool) {
 	v := m.client_ip
 	if v == nil {
 		return
@@ -744,10 +744,10 @@ func (m *ApiAuditLogMutation) ClientIP() (r string, exists bool) {
 	return *v, true
 }
 
-// OldClientIP returns the old "client_ip" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldClientIP returns the old "client_ip" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldClientIP(ctx context.Context) (v string, err error) {
+func (m *APIAuditLogMutation) OldClientIP(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldClientIP is only allowed on UpdateOne operations")
 	}
@@ -762,30 +762,30 @@ func (m *ApiAuditLogMutation) OldClientIP(ctx context.Context) (v string, err er
 }
 
 // ClearClientIP clears the value of the "client_ip" field.
-func (m *ApiAuditLogMutation) ClearClientIP() {
+func (m *APIAuditLogMutation) ClearClientIP() {
 	m.client_ip = nil
 	m.clearedFields[apiauditlog.FieldClientIP] = struct{}{}
 }
 
 // ClientIPCleared returns if the "client_ip" field was cleared in this mutation.
-func (m *ApiAuditLogMutation) ClientIPCleared() bool {
+func (m *APIAuditLogMutation) ClientIPCleared() bool {
 	_, ok := m.clearedFields[apiauditlog.FieldClientIP]
 	return ok
 }
 
 // ResetClientIP resets all changes to the "client_ip" field.
-func (m *ApiAuditLogMutation) ResetClientIP() {
+func (m *APIAuditLogMutation) ResetClientIP() {
 	m.client_ip = nil
 	delete(m.clearedFields, apiauditlog.FieldClientIP)
 }
 
 // SetUserAgent sets the "user_agent" field.
-func (m *ApiAuditLogMutation) SetUserAgent(s string) {
+func (m *APIAuditLogMutation) SetUserAgent(s string) {
 	m.user_agent = &s
 }
 
 // UserAgent returns the value of the "user_agent" field in the mutation.
-func (m *ApiAuditLogMutation) UserAgent() (r string, exists bool) {
+func (m *APIAuditLogMutation) UserAgent() (r string, exists bool) {
 	v := m.user_agent
 	if v == nil {
 		return
@@ -793,10 +793,10 @@ func (m *ApiAuditLogMutation) UserAgent() (r string, exists bool) {
 	return *v, true
 }
 
-// OldUserAgent returns the old "user_agent" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldUserAgent returns the old "user_agent" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldUserAgent(ctx context.Context) (v string, err error) {
+func (m *APIAuditLogMutation) OldUserAgent(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldUserAgent is only allowed on UpdateOne operations")
 	}
@@ -811,30 +811,30 @@ func (m *ApiAuditLogMutation) OldUserAgent(ctx context.Context) (v string, err e
 }
 
 // ClearUserAgent clears the value of the "user_agent" field.
-func (m *ApiAuditLogMutation) ClearUserAgent() {
+func (m *APIAuditLogMutation) ClearUserAgent() {
 	m.user_agent = nil
 	m.clearedFields[apiauditlog.FieldUserAgent] = struct{}{}
 }
 
 // UserAgentCleared returns if the "user_agent" field was cleared in this mutation.
-func (m *ApiAuditLogMutation) UserAgentCleared() bool {
+func (m *APIAuditLogMutation) UserAgentCleared() bool {
 	_, ok := m.clearedFields[apiauditlog.FieldUserAgent]
 	return ok
 }
 
 // ResetUserAgent resets all changes to the "user_agent" field.
-func (m *ApiAuditLogMutation) ResetUserAgent() {
+func (m *APIAuditLogMutation) ResetUserAgent() {
 	m.user_agent = nil
 	delete(m.clearedFields, apiauditlog.FieldUserAgent)
 }
 
 // SetCreatedAt sets the "created_at" field.
-func (m *ApiAuditLogMutation) SetCreatedAt(t time.Time) {
+func (m *APIAuditLogMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
 }
 
 // CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *ApiAuditLogMutation) CreatedAt() (r time.Time, exists bool) {
+func (m *APIAuditLogMutation) CreatedAt() (r time.Time, exists bool) {
 	v := m.created_at
 	if v == nil {
 		return
@@ -842,10 +842,10 @@ func (m *ApiAuditLogMutation) CreatedAt() (r time.Time, exists bool) {
 	return *v, true
 }
 
-// OldCreatedAt returns the old "created_at" field's value of the ApiAuditLog entity.
-// If the ApiAuditLog object wasn't provided to the builder, the object is fetched from the database.
+// OldCreatedAt returns the old "created_at" field's value of the APIAuditLog entity.
+// If the APIAuditLog object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiAuditLogMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+func (m *APIAuditLogMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
 	}
@@ -860,19 +860,19 @@ func (m *ApiAuditLogMutation) OldCreatedAt(ctx context.Context) (v time.Time, er
 }
 
 // ResetCreatedAt resets all changes to the "created_at" field.
-func (m *ApiAuditLogMutation) ResetCreatedAt() {
+func (m *APIAuditLogMutation) ResetCreatedAt() {
 	m.created_at = nil
 }
 
-// Where appends a list predicates to the ApiAuditLogMutation builder.
-func (m *ApiAuditLogMutation) Where(ps ...predicate.ApiAuditLog) {
+// Where appends a list predicates to the APIAuditLogMutation builder.
+func (m *APIAuditLogMutation) Where(ps ...predicate.APIAuditLog) {
 	m.predicates = append(m.predicates, ps...)
 }
 
-// WhereP appends storage-level predicates to the ApiAuditLogMutation builder. Using this method,
+// WhereP appends storage-level predicates to the APIAuditLogMutation builder. Using this method,
 // users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *ApiAuditLogMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.ApiAuditLog, len(ps))
+func (m *APIAuditLogMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.APIAuditLog, len(ps))
 	for i := range ps {
 		p[i] = ps[i]
 	}
@@ -880,24 +880,24 @@ func (m *ApiAuditLogMutation) WhereP(ps ...func(*sql.Selector)) {
 }
 
 // Op returns the operation name.
-func (m *ApiAuditLogMutation) Op() Op {
+func (m *APIAuditLogMutation) Op() Op {
 	return m.op
 }
 
 // SetOp allows setting the mutation operation.
-func (m *ApiAuditLogMutation) SetOp(op Op) {
+func (m *APIAuditLogMutation) SetOp(op Op) {
 	m.op = op
 }
 
-// Type returns the node type of this mutation (ApiAuditLog).
-func (m *ApiAuditLogMutation) Type() string {
+// Type returns the node type of this mutation (APIAuditLog).
+func (m *APIAuditLogMutation) Type() string {
 	return m.typ
 }
 
 // Fields returns all fields that were changed during this mutation. Note that in
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
-func (m *ApiAuditLogMutation) Fields() []string {
+func (m *APIAuditLogMutation) Fields() []string {
 	fields := make([]string, 0, 16)
 	if m.actor_type != nil {
 		fields = append(fields, apiauditlog.FieldActorType)
@@ -953,7 +953,7 @@ func (m *ApiAuditLogMutation) Fields() []string {
 // Field returns the value of a field with the given name. The second boolean
 // return value indicates that this field was not set, or was not defined in the
 // schema.
-func (m *ApiAuditLogMutation) Field(name string) (ent.Value, bool) {
+func (m *APIAuditLogMutation) Field(name string) (ent.Value, bool) {
 	switch name {
 	case apiauditlog.FieldActorType:
 		return m.ActorType()
@@ -994,7 +994,7 @@ func (m *ApiAuditLogMutation) Field(name string) (ent.Value, bool) {
 // OldField returns the old value of the field from the database. An error is
 // returned if the mutation operation is not UpdateOne, or the query to the
 // database failed.
-func (m *ApiAuditLogMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+func (m *APIAuditLogMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
 	case apiauditlog.FieldActorType:
 		return m.OldActorType(ctx)
@@ -1029,13 +1029,13 @@ func (m *ApiAuditLogMutation) OldField(ctx context.Context, name string) (ent.Va
 	case apiauditlog.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	}
-	return nil, fmt.Errorf("unknown ApiAuditLog field %s", name)
+	return nil, fmt.Errorf("unknown APIAuditLog field %s", name)
 }
 
 // SetField sets the value of a field with the given name. It returns an error if
 // the field is not defined in the schema, or if the type mismatched the field
 // type.
-func (m *ApiAuditLogMutation) SetField(name string, value ent.Value) error {
+func (m *APIAuditLogMutation) SetField(name string, value ent.Value) error {
 	switch name {
 	case apiauditlog.FieldActorType:
 		v, ok := value.(apiauditlog.ActorType)
@@ -1150,12 +1150,12 @@ func (m *ApiAuditLogMutation) SetField(name string, value ent.Value) error {
 		m.SetCreatedAt(v)
 		return nil
 	}
-	return fmt.Errorf("unknown ApiAuditLog field %s", name)
+	return fmt.Errorf("unknown APIAuditLog field %s", name)
 }
 
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
-func (m *ApiAuditLogMutation) AddedFields() []string {
+func (m *APIAuditLogMutation) AddedFields() []string {
 	var fields []string
 	if m.addduration_ms != nil {
 		fields = append(fields, apiauditlog.FieldDurationMs)
@@ -1166,7 +1166,7 @@ func (m *ApiAuditLogMutation) AddedFields() []string {
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
-func (m *ApiAuditLogMutation) AddedField(name string) (ent.Value, bool) {
+func (m *APIAuditLogMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case apiauditlog.FieldDurationMs:
 		return m.AddedDurationMs()
@@ -1177,7 +1177,7 @@ func (m *ApiAuditLogMutation) AddedField(name string) (ent.Value, bool) {
 // AddField adds the value to the field with the given name. It returns an error if
 // the field is not defined in the schema, or if the type mismatched the field
 // type.
-func (m *ApiAuditLogMutation) AddField(name string, value ent.Value) error {
+func (m *APIAuditLogMutation) AddField(name string, value ent.Value) error {
 	switch name {
 	case apiauditlog.FieldDurationMs:
 		v, ok := value.(int64)
@@ -1187,12 +1187,12 @@ func (m *ApiAuditLogMutation) AddField(name string, value ent.Value) error {
 		m.AddDurationMs(v)
 		return nil
 	}
-	return fmt.Errorf("unknown ApiAuditLog numeric field %s", name)
+	return fmt.Errorf("unknown APIAuditLog numeric field %s", name)
 }
 
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
-func (m *ApiAuditLogMutation) ClearedFields() []string {
+func (m *APIAuditLogMutation) ClearedFields() []string {
 	var fields []string
 	if m.FieldCleared(apiauditlog.FieldKeyPrefix) {
 		fields = append(fields, apiauditlog.FieldKeyPrefix)
@@ -1220,14 +1220,14 @@ func (m *ApiAuditLogMutation) ClearedFields() []string {
 
 // FieldCleared returns a boolean indicating if a field with the given name was
 // cleared in this mutation.
-func (m *ApiAuditLogMutation) FieldCleared(name string) bool {
+func (m *APIAuditLogMutation) FieldCleared(name string) bool {
 	_, ok := m.clearedFields[name]
 	return ok
 }
 
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
-func (m *ApiAuditLogMutation) ClearField(name string) error {
+func (m *APIAuditLogMutation) ClearField(name string) error {
 	switch name {
 	case apiauditlog.FieldKeyPrefix:
 		m.ClearKeyPrefix()
@@ -1251,12 +1251,12 @@ func (m *ApiAuditLogMutation) ClearField(name string) error {
 		m.ClearUserAgent()
 		return nil
 	}
-	return fmt.Errorf("unknown ApiAuditLog nullable field %s", name)
+	return fmt.Errorf("unknown APIAuditLog nullable field %s", name)
 }
 
 // ResetField resets all changes in the mutation for the field with the given name.
 // It returns an error if the field is not defined in the schema.
-func (m *ApiAuditLogMutation) ResetField(name string) error {
+func (m *APIAuditLogMutation) ResetField(name string) error {
 	switch name {
 	case apiauditlog.FieldActorType:
 		m.ResetActorType()
@@ -1307,59 +1307,59 @@ func (m *ApiAuditLogMutation) ResetField(name string) error {
 		m.ResetCreatedAt()
 		return nil
 	}
-	return fmt.Errorf("unknown ApiAuditLog field %s", name)
+	return fmt.Errorf("unknown APIAuditLog field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
-func (m *ApiAuditLogMutation) AddedEdges() []string {
+func (m *APIAuditLogMutation) AddedEdges() []string {
 	edges := make([]string, 0, 0)
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
-func (m *ApiAuditLogMutation) AddedIDs(name string) []ent.Value {
+func (m *APIAuditLogMutation) AddedIDs(name string) []ent.Value {
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
-func (m *ApiAuditLogMutation) RemovedEdges() []string {
+func (m *APIAuditLogMutation) RemovedEdges() []string {
 	edges := make([]string, 0, 0)
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
-func (m *ApiAuditLogMutation) RemovedIDs(name string) []ent.Value {
+func (m *APIAuditLogMutation) RemovedIDs(name string) []ent.Value {
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *ApiAuditLogMutation) ClearedEdges() []string {
+func (m *APIAuditLogMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 0)
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
-func (m *ApiAuditLogMutation) EdgeCleared(name string) bool {
+func (m *APIAuditLogMutation) EdgeCleared(name string) bool {
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
-func (m *ApiAuditLogMutation) ClearEdge(name string) error {
-	return fmt.Errorf("unknown ApiAuditLog unique edge %s", name)
+func (m *APIAuditLogMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown APIAuditLog unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
-func (m *ApiAuditLogMutation) ResetEdge(name string) error {
-	return fmt.Errorf("unknown ApiAuditLog edge %s", name)
+func (m *APIAuditLogMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown APIAuditLog edge %s", name)
 }
 
-// ApiKeyMutation represents an operation that mutates the ApiKey nodes in the graph.
-type ApiKeyMutation struct {
+// APIKeyMutation represents an operation that mutates the APIKey nodes in the graph.
+type APIKeyMutation struct {
 	config
 	op            Op
 	typ           string
@@ -1383,21 +1383,21 @@ type ApiKeyMutation struct {
 	updated_at    *time.Time
 	clearedFields map[string]struct{}
 	done          bool
-	oldValue      func(context.Context) (*ApiKey, error)
-	predicates    []predicate.ApiKey
+	oldValue      func(context.Context) (*APIKey, error)
+	predicates    []predicate.APIKey
 }
 
-var _ ent.Mutation = (*ApiKeyMutation)(nil)
+var _ ent.Mutation = (*APIKeyMutation)(nil)
 
 // apikeyOption allows management of the mutation configuration using functional options.
-type apikeyOption func(*ApiKeyMutation)
+type apikeyOption func(*APIKeyMutation)
 
-// newApiKeyMutation creates new mutation for the ApiKey entity.
-func newApiKeyMutation(c config, op Op, opts ...apikeyOption) *ApiKeyMutation {
-	m := &ApiKeyMutation{
+// newAPIKeyMutation creates new mutation for the APIKey entity.
+func newAPIKeyMutation(c config, op Op, opts ...apikeyOption) *APIKeyMutation {
+	m := &APIKeyMutation{
 		config:        c,
 		op:            op,
-		typ:           TypeApiKey,
+		typ:           TypeAPIKey,
 		clearedFields: make(map[string]struct{}),
 	}
 	for _, opt := range opts {
@@ -1406,20 +1406,20 @@ func newApiKeyMutation(c config, op Op, opts ...apikeyOption) *ApiKeyMutation {
 	return m
 }
 
-// withApiKeyID sets the ID field of the mutation.
-func withApiKeyID(id string) apikeyOption {
-	return func(m *ApiKeyMutation) {
+// withAPIKeyID sets the ID field of the mutation.
+func withAPIKeyID(id string) apikeyOption {
+	return func(m *APIKeyMutation) {
 		var (
 			err   error
 			once  sync.Once
-			value *ApiKey
+			value *APIKey
 		)
-		m.oldValue = func(ctx context.Context) (*ApiKey, error) {
+		m.oldValue = func(ctx context.Context) (*APIKey, error) {
 			once.Do(func() {
 				if m.done {
 					err = errors.New("querying old values post mutation is not allowed")
 				} else {
-					value, err = m.Client().ApiKey.Get(ctx, id)
+					value, err = m.Client().APIKey.Get(ctx, id)
 				}
 			})
 			return value, err
@@ -1428,10 +1428,10 @@ func withApiKeyID(id string) apikeyOption {
 	}
 }
 
-// withApiKey sets the old ApiKey of the mutation.
-func withApiKey(node *ApiKey) apikeyOption {
-	return func(m *ApiKeyMutation) {
-		m.oldValue = func(context.Context) (*ApiKey, error) {
+// withAPIKey sets the old APIKey of the mutation.
+func withAPIKey(node *APIKey) apikeyOption {
+	return func(m *APIKeyMutation) {
+		m.oldValue = func(context.Context) (*APIKey, error) {
 			return node, nil
 		}
 		m.id = &node.ID
@@ -1440,7 +1440,7 @@ func withApiKey(node *ApiKey) apikeyOption {
 
 // Client returns a new `ent.Client` from the mutation. If the mutation was
 // executed in a transaction (ent.Tx), a transactional client is returned.
-func (m ApiKeyMutation) Client() *Client {
+func (m APIKeyMutation) Client() *Client {
 	client := &Client{config: m.config}
 	client.init()
 	return client
@@ -1448,7 +1448,7 @@ func (m ApiKeyMutation) Client() *Client {
 
 // Tx returns an `ent.Tx` for mutations that were executed in transactions;
 // it returns an error otherwise.
-func (m ApiKeyMutation) Tx() (*Tx, error) {
+func (m APIKeyMutation) Tx() (*Tx, error) {
 	if _, ok := m.driver.(*txDriver); !ok {
 		return nil, errors.New("ent: mutation is not running in a transaction")
 	}
@@ -1458,14 +1458,14 @@ func (m ApiKeyMutation) Tx() (*Tx, error) {
 }
 
 // SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of ApiKey entities.
-func (m *ApiKeyMutation) SetID(id string) {
+// operation is only accepted on creation of APIKey entities.
+func (m *APIKeyMutation) SetID(id string) {
 	m.id = &id
 }
 
 // ID returns the ID value in the mutation. Note that the ID is only available
 // if it was provided to the builder or after it was returned from the database.
-func (m *ApiKeyMutation) ID() (id string, exists bool) {
+func (m *APIKeyMutation) ID() (id string, exists bool) {
 	if m.id == nil {
 		return
 	}
@@ -1476,7 +1476,7 @@ func (m *ApiKeyMutation) ID() (id string, exists bool) {
 // That means, if the mutation is applied within a transaction with an isolation level such
 // as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
 // or updated by the mutation.
-func (m *ApiKeyMutation) IDs(ctx context.Context) ([]string, error) {
+func (m *APIKeyMutation) IDs(ctx context.Context) ([]string, error) {
 	switch {
 	case m.op.Is(OpUpdateOne | OpDeleteOne):
 		id, exists := m.ID()
@@ -1485,19 +1485,19 @@ func (m *ApiKeyMutation) IDs(ctx context.Context) ([]string, error) {
 		}
 		fallthrough
 	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().ApiKey.Query().Where(m.predicates...).IDs(ctx)
+		return m.Client().APIKey.Query().Where(m.predicates...).IDs(ctx)
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
 }
 
 // SetName sets the "name" field.
-func (m *ApiKeyMutation) SetName(s string) {
+func (m *APIKeyMutation) SetName(s string) {
 	m.name = &s
 }
 
 // Name returns the value of the "name" field in the mutation.
-func (m *ApiKeyMutation) Name() (r string, exists bool) {
+func (m *APIKeyMutation) Name() (r string, exists bool) {
 	v := m.name
 	if v == nil {
 		return
@@ -1505,10 +1505,10 @@ func (m *ApiKeyMutation) Name() (r string, exists bool) {
 	return *v, true
 }
 
-// OldName returns the old "name" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldName returns the old "name" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldName(ctx context.Context) (v string, err error) {
+func (m *APIKeyMutation) OldName(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldName is only allowed on UpdateOne operations")
 	}
@@ -1523,17 +1523,17 @@ func (m *ApiKeyMutation) OldName(ctx context.Context) (v string, err error) {
 }
 
 // ResetName resets all changes to the "name" field.
-func (m *ApiKeyMutation) ResetName() {
+func (m *APIKeyMutation) ResetName() {
 	m.name = nil
 }
 
 // SetDescription sets the "description" field.
-func (m *ApiKeyMutation) SetDescription(s string) {
+func (m *APIKeyMutation) SetDescription(s string) {
 	m.description = &s
 }
 
 // Description returns the value of the "description" field in the mutation.
-func (m *ApiKeyMutation) Description() (r string, exists bool) {
+func (m *APIKeyMutation) Description() (r string, exists bool) {
 	v := m.description
 	if v == nil {
 		return
@@ -1541,10 +1541,10 @@ func (m *ApiKeyMutation) Description() (r string, exists bool) {
 	return *v, true
 }
 
-// OldDescription returns the old "description" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldDescription returns the old "description" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldDescription(ctx context.Context) (v string, err error) {
+func (m *APIKeyMutation) OldDescription(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
 	}
@@ -1559,30 +1559,30 @@ func (m *ApiKeyMutation) OldDescription(ctx context.Context) (v string, err erro
 }
 
 // ClearDescription clears the value of the "description" field.
-func (m *ApiKeyMutation) ClearDescription() {
+func (m *APIKeyMutation) ClearDescription() {
 	m.description = nil
 	m.clearedFields[apikey.FieldDescription] = struct{}{}
 }
 
 // DescriptionCleared returns if the "description" field was cleared in this mutation.
-func (m *ApiKeyMutation) DescriptionCleared() bool {
+func (m *APIKeyMutation) DescriptionCleared() bool {
 	_, ok := m.clearedFields[apikey.FieldDescription]
 	return ok
 }
 
 // ResetDescription resets all changes to the "description" field.
-func (m *ApiKeyMutation) ResetDescription() {
+func (m *APIKeyMutation) ResetDescription() {
 	m.description = nil
 	delete(m.clearedFields, apikey.FieldDescription)
 }
 
 // SetKeyPrefix sets the "key_prefix" field.
-func (m *ApiKeyMutation) SetKeyPrefix(s string) {
+func (m *APIKeyMutation) SetKeyPrefix(s string) {
 	m.key_prefix = &s
 }
 
 // KeyPrefix returns the value of the "key_prefix" field in the mutation.
-func (m *ApiKeyMutation) KeyPrefix() (r string, exists bool) {
+func (m *APIKeyMutation) KeyPrefix() (r string, exists bool) {
 	v := m.key_prefix
 	if v == nil {
 		return
@@ -1590,10 +1590,10 @@ func (m *ApiKeyMutation) KeyPrefix() (r string, exists bool) {
 	return *v, true
 }
 
-// OldKeyPrefix returns the old "key_prefix" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldKeyPrefix returns the old "key_prefix" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldKeyPrefix(ctx context.Context) (v string, err error) {
+func (m *APIKeyMutation) OldKeyPrefix(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldKeyPrefix is only allowed on UpdateOne operations")
 	}
@@ -1608,17 +1608,17 @@ func (m *ApiKeyMutation) OldKeyPrefix(ctx context.Context) (v string, err error)
 }
 
 // ResetKeyPrefix resets all changes to the "key_prefix" field.
-func (m *ApiKeyMutation) ResetKeyPrefix() {
+func (m *APIKeyMutation) ResetKeyPrefix() {
 	m.key_prefix = nil
 }
 
 // SetKeyHash sets the "key_hash" field.
-func (m *ApiKeyMutation) SetKeyHash(s string) {
+func (m *APIKeyMutation) SetKeyHash(s string) {
 	m.key_hash = &s
 }
 
 // KeyHash returns the value of the "key_hash" field in the mutation.
-func (m *ApiKeyMutation) KeyHash() (r string, exists bool) {
+func (m *APIKeyMutation) KeyHash() (r string, exists bool) {
 	v := m.key_hash
 	if v == nil {
 		return
@@ -1626,10 +1626,10 @@ func (m *ApiKeyMutation) KeyHash() (r string, exists bool) {
 	return *v, true
 }
 
-// OldKeyHash returns the old "key_hash" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldKeyHash returns the old "key_hash" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldKeyHash(ctx context.Context) (v string, err error) {
+func (m *APIKeyMutation) OldKeyHash(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldKeyHash is only allowed on UpdateOne operations")
 	}
@@ -1644,18 +1644,18 @@ func (m *ApiKeyMutation) OldKeyHash(ctx context.Context) (v string, err error) {
 }
 
 // ResetKeyHash resets all changes to the "key_hash" field.
-func (m *ApiKeyMutation) ResetKeyHash() {
+func (m *APIKeyMutation) ResetKeyHash() {
 	m.key_hash = nil
 }
 
 // SetScopes sets the "scopes" field.
-func (m *ApiKeyMutation) SetScopes(s []string) {
+func (m *APIKeyMutation) SetScopes(s []string) {
 	m.scopes = &s
 	m.appendscopes = nil
 }
 
 // Scopes returns the value of the "scopes" field in the mutation.
-func (m *ApiKeyMutation) Scopes() (r []string, exists bool) {
+func (m *APIKeyMutation) Scopes() (r []string, exists bool) {
 	v := m.scopes
 	if v == nil {
 		return
@@ -1663,10 +1663,10 @@ func (m *ApiKeyMutation) Scopes() (r []string, exists bool) {
 	return *v, true
 }
 
-// OldScopes returns the old "scopes" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldScopes returns the old "scopes" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldScopes(ctx context.Context) (v []string, err error) {
+func (m *APIKeyMutation) OldScopes(ctx context.Context) (v []string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldScopes is only allowed on UpdateOne operations")
 	}
@@ -1681,12 +1681,12 @@ func (m *ApiKeyMutation) OldScopes(ctx context.Context) (v []string, err error) 
 }
 
 // AppendScopes adds s to the "scopes" field.
-func (m *ApiKeyMutation) AppendScopes(s []string) {
+func (m *APIKeyMutation) AppendScopes(s []string) {
 	m.appendscopes = append(m.appendscopes, s...)
 }
 
 // AppendedScopes returns the list of values that were appended to the "scopes" field in this mutation.
-func (m *ApiKeyMutation) AppendedScopes() ([]string, bool) {
+func (m *APIKeyMutation) AppendedScopes() ([]string, bool) {
 	if len(m.appendscopes) == 0 {
 		return nil, false
 	}
@@ -1694,18 +1694,18 @@ func (m *ApiKeyMutation) AppendedScopes() ([]string, bool) {
 }
 
 // ResetScopes resets all changes to the "scopes" field.
-func (m *ApiKeyMutation) ResetScopes() {
+func (m *APIKeyMutation) ResetScopes() {
 	m.scopes = nil
 	m.appendscopes = nil
 }
 
 // SetNeverExpires sets the "never_expires" field.
-func (m *ApiKeyMutation) SetNeverExpires(b bool) {
+func (m *APIKeyMutation) SetNeverExpires(b bool) {
 	m.never_expires = &b
 }
 
 // NeverExpires returns the value of the "never_expires" field in the mutation.
-func (m *ApiKeyMutation) NeverExpires() (r bool, exists bool) {
+func (m *APIKeyMutation) NeverExpires() (r bool, exists bool) {
 	v := m.never_expires
 	if v == nil {
 		return
@@ -1713,10 +1713,10 @@ func (m *ApiKeyMutation) NeverExpires() (r bool, exists bool) {
 	return *v, true
 }
 
-// OldNeverExpires returns the old "never_expires" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldNeverExpires returns the old "never_expires" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldNeverExpires(ctx context.Context) (v bool, err error) {
+func (m *APIKeyMutation) OldNeverExpires(ctx context.Context) (v bool, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldNeverExpires is only allowed on UpdateOne operations")
 	}
@@ -1731,17 +1731,17 @@ func (m *ApiKeyMutation) OldNeverExpires(ctx context.Context) (v bool, err error
 }
 
 // ResetNeverExpires resets all changes to the "never_expires" field.
-func (m *ApiKeyMutation) ResetNeverExpires() {
+func (m *APIKeyMutation) ResetNeverExpires() {
 	m.never_expires = nil
 }
 
 // SetExpiresAt sets the "expires_at" field.
-func (m *ApiKeyMutation) SetExpiresAt(t time.Time) {
+func (m *APIKeyMutation) SetExpiresAt(t time.Time) {
 	m.expires_at = &t
 }
 
 // ExpiresAt returns the value of the "expires_at" field in the mutation.
-func (m *ApiKeyMutation) ExpiresAt() (r time.Time, exists bool) {
+func (m *APIKeyMutation) ExpiresAt() (r time.Time, exists bool) {
 	v := m.expires_at
 	if v == nil {
 		return
@@ -1749,10 +1749,10 @@ func (m *ApiKeyMutation) ExpiresAt() (r time.Time, exists bool) {
 	return *v, true
 }
 
-// OldExpiresAt returns the old "expires_at" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldExpiresAt returns the old "expires_at" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldExpiresAt(ctx context.Context) (v *time.Time, err error) {
+func (m *APIKeyMutation) OldExpiresAt(ctx context.Context) (v *time.Time, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
 	}
@@ -1767,30 +1767,30 @@ func (m *ApiKeyMutation) OldExpiresAt(ctx context.Context) (v *time.Time, err er
 }
 
 // ClearExpiresAt clears the value of the "expires_at" field.
-func (m *ApiKeyMutation) ClearExpiresAt() {
+func (m *APIKeyMutation) ClearExpiresAt() {
 	m.expires_at = nil
 	m.clearedFields[apikey.FieldExpiresAt] = struct{}{}
 }
 
 // ExpiresAtCleared returns if the "expires_at" field was cleared in this mutation.
-func (m *ApiKeyMutation) ExpiresAtCleared() bool {
+func (m *APIKeyMutation) ExpiresAtCleared() bool {
 	_, ok := m.clearedFields[apikey.FieldExpiresAt]
 	return ok
 }
 
 // ResetExpiresAt resets all changes to the "expires_at" field.
-func (m *ApiKeyMutation) ResetExpiresAt() {
+func (m *APIKeyMutation) ResetExpiresAt() {
 	m.expires_at = nil
 	delete(m.clearedFields, apikey.FieldExpiresAt)
 }
 
 // SetStatus sets the "status" field.
-func (m *ApiKeyMutation) SetStatus(a apikey.Status) {
+func (m *APIKeyMutation) SetStatus(a apikey.Status) {
 	m.status = &a
 }
 
 // Status returns the value of the "status" field in the mutation.
-func (m *ApiKeyMutation) Status() (r apikey.Status, exists bool) {
+func (m *APIKeyMutation) Status() (r apikey.Status, exists bool) {
 	v := m.status
 	if v == nil {
 		return
@@ -1798,10 +1798,10 @@ func (m *ApiKeyMutation) Status() (r apikey.Status, exists bool) {
 	return *v, true
 }
 
-// OldStatus returns the old "status" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldStatus returns the old "status" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldStatus(ctx context.Context) (v apikey.Status, err error) {
+func (m *APIKeyMutation) OldStatus(ctx context.Context) (v apikey.Status, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
 	}
@@ -1816,17 +1816,17 @@ func (m *ApiKeyMutation) OldStatus(ctx context.Context) (v apikey.Status, err er
 }
 
 // ResetStatus resets all changes to the "status" field.
-func (m *ApiKeyMutation) ResetStatus() {
+func (m *APIKeyMutation) ResetStatus() {
 	m.status = nil
 }
 
 // SetRevokedAt sets the "revoked_at" field.
-func (m *ApiKeyMutation) SetRevokedAt(t time.Time) {
+func (m *APIKeyMutation) SetRevokedAt(t time.Time) {
 	m.revoked_at = &t
 }
 
 // RevokedAt returns the value of the "revoked_at" field in the mutation.
-func (m *ApiKeyMutation) RevokedAt() (r time.Time, exists bool) {
+func (m *APIKeyMutation) RevokedAt() (r time.Time, exists bool) {
 	v := m.revoked_at
 	if v == nil {
 		return
@@ -1834,10 +1834,10 @@ func (m *ApiKeyMutation) RevokedAt() (r time.Time, exists bool) {
 	return *v, true
 }
 
-// OldRevokedAt returns the old "revoked_at" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldRevokedAt returns the old "revoked_at" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldRevokedAt(ctx context.Context) (v *time.Time, err error) {
+func (m *APIKeyMutation) OldRevokedAt(ctx context.Context) (v *time.Time, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldRevokedAt is only allowed on UpdateOne operations")
 	}
@@ -1852,30 +1852,30 @@ func (m *ApiKeyMutation) OldRevokedAt(ctx context.Context) (v *time.Time, err er
 }
 
 // ClearRevokedAt clears the value of the "revoked_at" field.
-func (m *ApiKeyMutation) ClearRevokedAt() {
+func (m *APIKeyMutation) ClearRevokedAt() {
 	m.revoked_at = nil
 	m.clearedFields[apikey.FieldRevokedAt] = struct{}{}
 }
 
 // RevokedAtCleared returns if the "revoked_at" field was cleared in this mutation.
-func (m *ApiKeyMutation) RevokedAtCleared() bool {
+func (m *APIKeyMutation) RevokedAtCleared() bool {
 	_, ok := m.clearedFields[apikey.FieldRevokedAt]
 	return ok
 }
 
 // ResetRevokedAt resets all changes to the "revoked_at" field.
-func (m *ApiKeyMutation) ResetRevokedAt() {
+func (m *APIKeyMutation) ResetRevokedAt() {
 	m.revoked_at = nil
 	delete(m.clearedFields, apikey.FieldRevokedAt)
 }
 
 // SetLastUsedAt sets the "last_used_at" field.
-func (m *ApiKeyMutation) SetLastUsedAt(t time.Time) {
+func (m *APIKeyMutation) SetLastUsedAt(t time.Time) {
 	m.last_used_at = &t
 }
 
 // LastUsedAt returns the value of the "last_used_at" field in the mutation.
-func (m *ApiKeyMutation) LastUsedAt() (r time.Time, exists bool) {
+func (m *APIKeyMutation) LastUsedAt() (r time.Time, exists bool) {
 	v := m.last_used_at
 	if v == nil {
 		return
@@ -1883,10 +1883,10 @@ func (m *ApiKeyMutation) LastUsedAt() (r time.Time, exists bool) {
 	return *v, true
 }
 
-// OldLastUsedAt returns the old "last_used_at" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldLastUsedAt returns the old "last_used_at" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldLastUsedAt(ctx context.Context) (v *time.Time, err error) {
+func (m *APIKeyMutation) OldLastUsedAt(ctx context.Context) (v *time.Time, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldLastUsedAt is only allowed on UpdateOne operations")
 	}
@@ -1901,30 +1901,30 @@ func (m *ApiKeyMutation) OldLastUsedAt(ctx context.Context) (v *time.Time, err e
 }
 
 // ClearLastUsedAt clears the value of the "last_used_at" field.
-func (m *ApiKeyMutation) ClearLastUsedAt() {
+func (m *APIKeyMutation) ClearLastUsedAt() {
 	m.last_used_at = nil
 	m.clearedFields[apikey.FieldLastUsedAt] = struct{}{}
 }
 
 // LastUsedAtCleared returns if the "last_used_at" field was cleared in this mutation.
-func (m *ApiKeyMutation) LastUsedAtCleared() bool {
+func (m *APIKeyMutation) LastUsedAtCleared() bool {
 	_, ok := m.clearedFields[apikey.FieldLastUsedAt]
 	return ok
 }
 
 // ResetLastUsedAt resets all changes to the "last_used_at" field.
-func (m *ApiKeyMutation) ResetLastUsedAt() {
+func (m *APIKeyMutation) ResetLastUsedAt() {
 	m.last_used_at = nil
 	delete(m.clearedFields, apikey.FieldLastUsedAt)
 }
 
 // SetLastUsedIP sets the "last_used_ip" field.
-func (m *ApiKeyMutation) SetLastUsedIP(s string) {
+func (m *APIKeyMutation) SetLastUsedIP(s string) {
 	m.last_used_ip = &s
 }
 
 // LastUsedIP returns the value of the "last_used_ip" field in the mutation.
-func (m *ApiKeyMutation) LastUsedIP() (r string, exists bool) {
+func (m *APIKeyMutation) LastUsedIP() (r string, exists bool) {
 	v := m.last_used_ip
 	if v == nil {
 		return
@@ -1932,10 +1932,10 @@ func (m *ApiKeyMutation) LastUsedIP() (r string, exists bool) {
 	return *v, true
 }
 
-// OldLastUsedIP returns the old "last_used_ip" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldLastUsedIP returns the old "last_used_ip" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldLastUsedIP(ctx context.Context) (v string, err error) {
+func (m *APIKeyMutation) OldLastUsedIP(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldLastUsedIP is only allowed on UpdateOne operations")
 	}
@@ -1950,31 +1950,31 @@ func (m *ApiKeyMutation) OldLastUsedIP(ctx context.Context) (v string, err error
 }
 
 // ClearLastUsedIP clears the value of the "last_used_ip" field.
-func (m *ApiKeyMutation) ClearLastUsedIP() {
+func (m *APIKeyMutation) ClearLastUsedIP() {
 	m.last_used_ip = nil
 	m.clearedFields[apikey.FieldLastUsedIP] = struct{}{}
 }
 
 // LastUsedIPCleared returns if the "last_used_ip" field was cleared in this mutation.
-func (m *ApiKeyMutation) LastUsedIPCleared() bool {
+func (m *APIKeyMutation) LastUsedIPCleared() bool {
 	_, ok := m.clearedFields[apikey.FieldLastUsedIP]
 	return ok
 }
 
 // ResetLastUsedIP resets all changes to the "last_used_ip" field.
-func (m *ApiKeyMutation) ResetLastUsedIP() {
+func (m *APIKeyMutation) ResetLastUsedIP() {
 	m.last_used_ip = nil
 	delete(m.clearedFields, apikey.FieldLastUsedIP)
 }
 
 // SetUseCount sets the "use_count" field.
-func (m *ApiKeyMutation) SetUseCount(i int64) {
+func (m *APIKeyMutation) SetUseCount(i int64) {
 	m.use_count = &i
 	m.adduse_count = nil
 }
 
 // UseCount returns the value of the "use_count" field in the mutation.
-func (m *ApiKeyMutation) UseCount() (r int64, exists bool) {
+func (m *APIKeyMutation) UseCount() (r int64, exists bool) {
 	v := m.use_count
 	if v == nil {
 		return
@@ -1982,10 +1982,10 @@ func (m *ApiKeyMutation) UseCount() (r int64, exists bool) {
 	return *v, true
 }
 
-// OldUseCount returns the old "use_count" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldUseCount returns the old "use_count" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldUseCount(ctx context.Context) (v int64, err error) {
+func (m *APIKeyMutation) OldUseCount(ctx context.Context) (v int64, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldUseCount is only allowed on UpdateOne operations")
 	}
@@ -2000,7 +2000,7 @@ func (m *ApiKeyMutation) OldUseCount(ctx context.Context) (v int64, err error) {
 }
 
 // AddUseCount adds i to the "use_count" field.
-func (m *ApiKeyMutation) AddUseCount(i int64) {
+func (m *APIKeyMutation) AddUseCount(i int64) {
 	if m.adduse_count != nil {
 		*m.adduse_count += i
 	} else {
@@ -2009,7 +2009,7 @@ func (m *ApiKeyMutation) AddUseCount(i int64) {
 }
 
 // AddedUseCount returns the value that was added to the "use_count" field in this mutation.
-func (m *ApiKeyMutation) AddedUseCount() (r int64, exists bool) {
+func (m *APIKeyMutation) AddedUseCount() (r int64, exists bool) {
 	v := m.adduse_count
 	if v == nil {
 		return
@@ -2018,18 +2018,18 @@ func (m *ApiKeyMutation) AddedUseCount() (r int64, exists bool) {
 }
 
 // ResetUseCount resets all changes to the "use_count" field.
-func (m *ApiKeyMutation) ResetUseCount() {
+func (m *APIKeyMutation) ResetUseCount() {
 	m.use_count = nil
 	m.adduse_count = nil
 }
 
 // SetCreatedBy sets the "created_by" field.
-func (m *ApiKeyMutation) SetCreatedBy(s string) {
+func (m *APIKeyMutation) SetCreatedBy(s string) {
 	m.created_by = &s
 }
 
 // CreatedBy returns the value of the "created_by" field in the mutation.
-func (m *ApiKeyMutation) CreatedBy() (r string, exists bool) {
+func (m *APIKeyMutation) CreatedBy() (r string, exists bool) {
 	v := m.created_by
 	if v == nil {
 		return
@@ -2037,10 +2037,10 @@ func (m *ApiKeyMutation) CreatedBy() (r string, exists bool) {
 	return *v, true
 }
 
-// OldCreatedBy returns the old "created_by" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldCreatedBy returns the old "created_by" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldCreatedBy(ctx context.Context) (v string, err error) {
+func (m *APIKeyMutation) OldCreatedBy(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
 	}
@@ -2055,17 +2055,17 @@ func (m *ApiKeyMutation) OldCreatedBy(ctx context.Context) (v string, err error)
 }
 
 // ResetCreatedBy resets all changes to the "created_by" field.
-func (m *ApiKeyMutation) ResetCreatedBy() {
+func (m *APIKeyMutation) ResetCreatedBy() {
 	m.created_by = nil
 }
 
 // SetCreatedAt sets the "created_at" field.
-func (m *ApiKeyMutation) SetCreatedAt(t time.Time) {
+func (m *APIKeyMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
 }
 
 // CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *ApiKeyMutation) CreatedAt() (r time.Time, exists bool) {
+func (m *APIKeyMutation) CreatedAt() (r time.Time, exists bool) {
 	v := m.created_at
 	if v == nil {
 		return
@@ -2073,10 +2073,10 @@ func (m *ApiKeyMutation) CreatedAt() (r time.Time, exists bool) {
 	return *v, true
 }
 
-// OldCreatedAt returns the old "created_at" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldCreatedAt returns the old "created_at" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+func (m *APIKeyMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
 	}
@@ -2091,17 +2091,17 @@ func (m *ApiKeyMutation) OldCreatedAt(ctx context.Context) (v time.Time, err err
 }
 
 // ResetCreatedAt resets all changes to the "created_at" field.
-func (m *ApiKeyMutation) ResetCreatedAt() {
+func (m *APIKeyMutation) ResetCreatedAt() {
 	m.created_at = nil
 }
 
 // SetUpdatedAt sets the "updated_at" field.
-func (m *ApiKeyMutation) SetUpdatedAt(t time.Time) {
+func (m *APIKeyMutation) SetUpdatedAt(t time.Time) {
 	m.updated_at = &t
 }
 
 // UpdatedAt returns the value of the "updated_at" field in the mutation.
-func (m *ApiKeyMutation) UpdatedAt() (r time.Time, exists bool) {
+func (m *APIKeyMutation) UpdatedAt() (r time.Time, exists bool) {
 	v := m.updated_at
 	if v == nil {
 		return
@@ -2109,10 +2109,10 @@ func (m *ApiKeyMutation) UpdatedAt() (r time.Time, exists bool) {
 	return *v, true
 }
 
-// OldUpdatedAt returns the old "updated_at" field's value of the ApiKey entity.
-// If the ApiKey object wasn't provided to the builder, the object is fetched from the database.
+// OldUpdatedAt returns the old "updated_at" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApiKeyMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+func (m *APIKeyMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
 	}
@@ -2127,19 +2127,19 @@ func (m *ApiKeyMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err err
 }
 
 // ResetUpdatedAt resets all changes to the "updated_at" field.
-func (m *ApiKeyMutation) ResetUpdatedAt() {
+func (m *APIKeyMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
-// Where appends a list predicates to the ApiKeyMutation builder.
-func (m *ApiKeyMutation) Where(ps ...predicate.ApiKey) {
+// Where appends a list predicates to the APIKeyMutation builder.
+func (m *APIKeyMutation) Where(ps ...predicate.APIKey) {
 	m.predicates = append(m.predicates, ps...)
 }
 
-// WhereP appends storage-level predicates to the ApiKeyMutation builder. Using this method,
+// WhereP appends storage-level predicates to the APIKeyMutation builder. Using this method,
 // users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *ApiKeyMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.ApiKey, len(ps))
+func (m *APIKeyMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.APIKey, len(ps))
 	for i := range ps {
 		p[i] = ps[i]
 	}
@@ -2147,24 +2147,24 @@ func (m *ApiKeyMutation) WhereP(ps ...func(*sql.Selector)) {
 }
 
 // Op returns the operation name.
-func (m *ApiKeyMutation) Op() Op {
+func (m *APIKeyMutation) Op() Op {
 	return m.op
 }
 
 // SetOp allows setting the mutation operation.
-func (m *ApiKeyMutation) SetOp(op Op) {
+func (m *APIKeyMutation) SetOp(op Op) {
 	m.op = op
 }
 
-// Type returns the node type of this mutation (ApiKey).
-func (m *ApiKeyMutation) Type() string {
+// Type returns the node type of this mutation (APIKey).
+func (m *APIKeyMutation) Type() string {
 	return m.typ
 }
 
 // Fields returns all fields that were changed during this mutation. Note that in
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
-func (m *ApiKeyMutation) Fields() []string {
+func (m *APIKeyMutation) Fields() []string {
 	fields := make([]string, 0, 15)
 	if m.name != nil {
 		fields = append(fields, apikey.FieldName)
@@ -2217,7 +2217,7 @@ func (m *ApiKeyMutation) Fields() []string {
 // Field returns the value of a field with the given name. The second boolean
 // return value indicates that this field was not set, or was not defined in the
 // schema.
-func (m *ApiKeyMutation) Field(name string) (ent.Value, bool) {
+func (m *APIKeyMutation) Field(name string) (ent.Value, bool) {
 	switch name {
 	case apikey.FieldName:
 		return m.Name()
@@ -2256,7 +2256,7 @@ func (m *ApiKeyMutation) Field(name string) (ent.Value, bool) {
 // OldField returns the old value of the field from the database. An error is
 // returned if the mutation operation is not UpdateOne, or the query to the
 // database failed.
-func (m *ApiKeyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+func (m *APIKeyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
 	case apikey.FieldName:
 		return m.OldName(ctx)
@@ -2289,13 +2289,13 @@ func (m *ApiKeyMutation) OldField(ctx context.Context, name string) (ent.Value, 
 	case apikey.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
 	}
-	return nil, fmt.Errorf("unknown ApiKey field %s", name)
+	return nil, fmt.Errorf("unknown APIKey field %s", name)
 }
 
 // SetField sets the value of a field with the given name. It returns an error if
 // the field is not defined in the schema, or if the type mismatched the field
 // type.
-func (m *ApiKeyMutation) SetField(name string, value ent.Value) error {
+func (m *APIKeyMutation) SetField(name string, value ent.Value) error {
 	switch name {
 	case apikey.FieldName:
 		v, ok := value.(string)
@@ -2403,12 +2403,12 @@ func (m *ApiKeyMutation) SetField(name string, value ent.Value) error {
 		m.SetUpdatedAt(v)
 		return nil
 	}
-	return fmt.Errorf("unknown ApiKey field %s", name)
+	return fmt.Errorf("unknown APIKey field %s", name)
 }
 
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
-func (m *ApiKeyMutation) AddedFields() []string {
+func (m *APIKeyMutation) AddedFields() []string {
 	var fields []string
 	if m.adduse_count != nil {
 		fields = append(fields, apikey.FieldUseCount)
@@ -2419,7 +2419,7 @@ func (m *ApiKeyMutation) AddedFields() []string {
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
-func (m *ApiKeyMutation) AddedField(name string) (ent.Value, bool) {
+func (m *APIKeyMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case apikey.FieldUseCount:
 		return m.AddedUseCount()
@@ -2430,7 +2430,7 @@ func (m *ApiKeyMutation) AddedField(name string) (ent.Value, bool) {
 // AddField adds the value to the field with the given name. It returns an error if
 // the field is not defined in the schema, or if the type mismatched the field
 // type.
-func (m *ApiKeyMutation) AddField(name string, value ent.Value) error {
+func (m *APIKeyMutation) AddField(name string, value ent.Value) error {
 	switch name {
 	case apikey.FieldUseCount:
 		v, ok := value.(int64)
@@ -2440,12 +2440,12 @@ func (m *ApiKeyMutation) AddField(name string, value ent.Value) error {
 		m.AddUseCount(v)
 		return nil
 	}
-	return fmt.Errorf("unknown ApiKey numeric field %s", name)
+	return fmt.Errorf("unknown APIKey numeric field %s", name)
 }
 
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
-func (m *ApiKeyMutation) ClearedFields() []string {
+func (m *APIKeyMutation) ClearedFields() []string {
 	var fields []string
 	if m.FieldCleared(apikey.FieldDescription) {
 		fields = append(fields, apikey.FieldDescription)
@@ -2467,14 +2467,14 @@ func (m *ApiKeyMutation) ClearedFields() []string {
 
 // FieldCleared returns a boolean indicating if a field with the given name was
 // cleared in this mutation.
-func (m *ApiKeyMutation) FieldCleared(name string) bool {
+func (m *APIKeyMutation) FieldCleared(name string) bool {
 	_, ok := m.clearedFields[name]
 	return ok
 }
 
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
-func (m *ApiKeyMutation) ClearField(name string) error {
+func (m *APIKeyMutation) ClearField(name string) error {
 	switch name {
 	case apikey.FieldDescription:
 		m.ClearDescription()
@@ -2492,12 +2492,12 @@ func (m *ApiKeyMutation) ClearField(name string) error {
 		m.ClearLastUsedIP()
 		return nil
 	}
-	return fmt.Errorf("unknown ApiKey nullable field %s", name)
+	return fmt.Errorf("unknown APIKey nullable field %s", name)
 }
 
 // ResetField resets all changes in the mutation for the field with the given name.
 // It returns an error if the field is not defined in the schema.
-func (m *ApiKeyMutation) ResetField(name string) error {
+func (m *APIKeyMutation) ResetField(name string) error {
 	switch name {
 	case apikey.FieldName:
 		m.ResetName()
@@ -2545,55 +2545,55 @@ func (m *ApiKeyMutation) ResetField(name string) error {
 		m.ResetUpdatedAt()
 		return nil
 	}
-	return fmt.Errorf("unknown ApiKey field %s", name)
+	return fmt.Errorf("unknown APIKey field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
-func (m *ApiKeyMutation) AddedEdges() []string {
+func (m *APIKeyMutation) AddedEdges() []string {
 	edges := make([]string, 0, 0)
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
-func (m *ApiKeyMutation) AddedIDs(name string) []ent.Value {
+func (m *APIKeyMutation) AddedIDs(name string) []ent.Value {
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
-func (m *ApiKeyMutation) RemovedEdges() []string {
+func (m *APIKeyMutation) RemovedEdges() []string {
 	edges := make([]string, 0, 0)
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
-func (m *ApiKeyMutation) RemovedIDs(name string) []ent.Value {
+func (m *APIKeyMutation) RemovedIDs(name string) []ent.Value {
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *ApiKeyMutation) ClearedEdges() []string {
+func (m *APIKeyMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 0)
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
-func (m *ApiKeyMutation) EdgeCleared(name string) bool {
+func (m *APIKeyMutation) EdgeCleared(name string) bool {
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
-func (m *ApiKeyMutation) ClearEdge(name string) error {
-	return fmt.Errorf("unknown ApiKey unique edge %s", name)
+func (m *APIKeyMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown APIKey unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
-func (m *ApiKeyMutation) ResetEdge(name string) error {
-	return fmt.Errorf("unknown ApiKey edge %s", name)
+func (m *APIKeyMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown APIKey edge %s", name)
 }
 
 // AppSettingsMutation represents an operation that mutates the AppSettings nodes in the graph.

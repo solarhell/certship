@@ -12,8 +12,8 @@ import (
 	"github.com/solarhell/certship/pkg/ent/apiauditlog"
 )
 
-// ApiAuditLog is the model entity for the ApiAuditLog schema.
-type ApiAuditLog struct {
+// APIAuditLog is the model entity for the APIAuditLog schema.
+type APIAuditLog struct {
 	config `json:"-"`
 	// ID of the ent.
 	// 主键 UUID
@@ -54,7 +54,7 @@ type ApiAuditLog struct {
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
-func (*ApiAuditLog) scanValues(columns []string) ([]any, error) {
+func (*APIAuditLog) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
@@ -74,8 +74,8 @@ func (*ApiAuditLog) scanValues(columns []string) ([]any, error) {
 }
 
 // assignValues assigns the values that were returned from sql.Rows (after scanning)
-// to the ApiAuditLog fields.
-func (_m *ApiAuditLog) assignValues(columns []string, values []any) error {
+// to the APIAuditLog fields.
+func (_m *APIAuditLog) assignValues(columns []string, values []any) error {
 	if m, n := len(values), len(columns); m < n {
 		return fmt.Errorf("mismatch number of scan values: %d != %d", m, n)
 	}
@@ -190,34 +190,34 @@ func (_m *ApiAuditLog) assignValues(columns []string, values []any) error {
 	return nil
 }
 
-// Value returns the ent.Value that was dynamically selected and assigned to the ApiAuditLog.
+// Value returns the ent.Value that was dynamically selected and assigned to the APIAuditLog.
 // This includes values selected through modifiers, order, etc.
-func (_m *ApiAuditLog) Value(name string) (ent.Value, error) {
+func (_m *APIAuditLog) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// Update returns a builder for updating this ApiAuditLog.
-// Note that you need to call ApiAuditLog.Unwrap() before calling this method if this ApiAuditLog
+// Update returns a builder for updating this APIAuditLog.
+// Note that you need to call APIAuditLog.Unwrap() before calling this method if this APIAuditLog
 // was returned from a transaction, and the transaction was committed or rolled back.
-func (_m *ApiAuditLog) Update() *ApiAuditLogUpdateOne {
-	return NewApiAuditLogClient(_m.config).UpdateOne(_m)
+func (_m *APIAuditLog) Update() *APIAuditLogUpdateOne {
+	return NewAPIAuditLogClient(_m.config).UpdateOne(_m)
 }
 
-// Unwrap unwraps the ApiAuditLog entity that was returned from a transaction after it was closed,
+// Unwrap unwraps the APIAuditLog entity that was returned from a transaction after it was closed,
 // so that all future queries will be executed through the driver which created the transaction.
-func (_m *ApiAuditLog) Unwrap() *ApiAuditLog {
+func (_m *APIAuditLog) Unwrap() *APIAuditLog {
 	_tx, ok := _m.config.driver.(*txDriver)
 	if !ok {
-		panic("ent: ApiAuditLog is not a transactional entity")
+		panic("ent: APIAuditLog is not a transactional entity")
 	}
 	_m.config.driver = _tx.drv
 	return _m
 }
 
 // String implements the fmt.Stringer.
-func (_m *ApiAuditLog) String() string {
+func (_m *APIAuditLog) String() string {
 	var builder strings.Builder
-	builder.WriteString("ApiAuditLog(")
+	builder.WriteString("APIAuditLog(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	builder.WriteString("actor_type=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ActorType))
@@ -270,5 +270,5 @@ func (_m *ApiAuditLog) String() string {
 	return builder.String()
 }
 
-// ApiAuditLogs is a parsable slice of ApiAuditLog.
-type ApiAuditLogs []*ApiAuditLog
+// APIAuditLogs is a parsable slice of APIAuditLog.
+type APIAuditLogs []*APIAuditLog

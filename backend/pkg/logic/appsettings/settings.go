@@ -10,6 +10,7 @@ import (
 	certshipv1 "github.com/solarhell/certship/pkg/api/certship/v1"
 	"github.com/solarhell/certship/pkg/api/certship/v1/certshipv1connect"
 	"github.com/solarhell/certship/pkg/database"
+	"github.com/solarhell/certship/pkg/model"
 )
 
 func NewServer() certshipv1connect.AppSettingsServiceHandler {
@@ -29,7 +30,7 @@ func (s *Server) GetAppSettings(ctx context.Context, _ *certshipv1.GetAppSetting
 
 	return &certshipv1.GetAppSettingsResponse{
 		ScanInterval:    settings.ScanInterval,
-		RenewBeforeDays: int32(settings.RenewBeforeDays),
+		RenewBeforeDays: model.ClampInt32(settings.RenewBeforeDays),
 		DnsResolvers:    settings.DNSResolvers,
 	}, nil
 }
@@ -41,26 +42,26 @@ func (s *Server) UpdateAppSettings(ctx context.Context, req *certshipv1.UpdateAp
 	}
 
 	updater := settings.Update()
-	if req.ScanInterval != "" {
-		if _, err := database.ParseScanInterval(req.ScanInterval); err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
+	if req.GetScanInterval() != "" {
+		if _, parseErr := database.ParseScanInterval(req.GetScanInterval()); parseErr != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, parseErr.Error()).WithCause(parseErr)
 		}
-		updater = updater.SetScanInterval(req.ScanInterval)
+		updater = updater.SetScanInterval(req.GetScanInterval())
 	}
-	if req.RenewBeforeDays < 0 || req.RenewBeforeDays > 60 {
+	if req.GetRenewBeforeDays() < 0 || req.GetRenewBeforeDays() > 60 {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "renew_before_days 必须在 1 到 60 之间")
 	}
-	if req.RenewBeforeDays > 0 {
-		updater = updater.SetRenewBeforeDays(int(req.RenewBeforeDays))
+	if req.GetRenewBeforeDays() > 0 {
+		updater = updater.SetRenewBeforeDays(int(req.GetRenewBeforeDays()))
 	}
-	if req.DnsResolvers != "" {
-		if len(alidns.ParseResolvers(req.DnsResolvers)) == 0 {
+	if req.GetDnsResolvers() != "" {
+		if len(alidns.ParseResolvers(req.GetDnsResolvers())) == 0 {
 			return nil, connect.Errorf(connect.CodeInvalidArgument, "dns_resolvers 至少要有一个合法的 host 或 host:port")
 		}
-		updater = updater.SetDNSResolvers(req.DnsResolvers)
+		updater = updater.SetDNSResolvers(req.GetDnsResolvers())
 	}
 
-	if err := updater.Exec(ctx); err != nil {
+	if err = updater.Exec(ctx); err != nil {
 		s.logger.Error("更新配置失败", zap.Error(err))
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}

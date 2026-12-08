@@ -45,7 +45,8 @@ func Run(ctx context.Context, addr string, logger *zap.Logger, d *daemon.Daemon)
 
 	go func() {
 		<-ctx.Done()
-		shutCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		// ctx 已取消，WithoutCancel 保留其值但给关停留出 5 秒
+		shutCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
 		_ = srv.Shutdown(shutCtx)
 	}()
@@ -67,7 +68,7 @@ func ensureJWTSecret(ctx context.Context) error {
 		return nil
 	}
 	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
+	if _, err = rand.Read(b); err != nil {
 		return err
 	}
 	return settings.Update().SetJwtSecret(hex.EncodeToString(b)).Exec(ctx)
@@ -84,7 +85,7 @@ func ensureDefaultUser(ctx context.Context, logger *zap.Logger) error {
 		return nil
 	}
 	b := make([]byte, 18)
-	if _, err := rand.Read(b); err != nil {
+	if _, err = rand.Read(b); err != nil {
 		return err
 	}
 	plain := base64.RawURLEncoding.EncodeToString(b)
@@ -92,7 +93,7 @@ func ensureDefaultUser(ctx context.Context, logger *zap.Logger) error {
 	if err != nil {
 		return err
 	}
-	if err := db.User.Create().
+	if err = db.User.Create().
 		SetUsername("admin").
 		SetPasswordHash(hash).
 		SetNickname("Admin").

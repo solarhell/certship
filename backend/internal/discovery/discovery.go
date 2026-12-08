@@ -4,6 +4,7 @@ package discovery
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 	"time"
@@ -100,10 +101,10 @@ func newCoverage() Coverage {
 		accounts:    make(map[string]struct{}),
 	}
 }
-func (c Coverage) addCDNAccount(account string)      { c.cdnAccounts[account] = struct{}{} }
-func (c Coverage) HasOSS(accountName string) bool    { _, ok := c.ossAccounts[accountName]; return ok }
-func (c Coverage) HasCDN(accountName string) bool    { _, ok := c.cdnAccounts[accountName]; return ok }
-func (c Coverage) HasDNS(accountName string) bool    { _, ok := c.dnsAccounts[accountName]; return ok }
+func (c Coverage) addCDNAccount(account string)   { c.cdnAccounts[account] = struct{}{} }
+func (c Coverage) HasOSS(accountName string) bool { _, ok := c.ossAccounts[accountName]; return ok }
+func (c Coverage) HasCDN(accountName string) bool { _, ok := c.cdnAccounts[accountName]; return ok }
+func (c Coverage) HasDNS(accountName string) bool { _, ok := c.dnsAccounts[accountName]; return ok }
 func (c Coverage) CDNComplete() bool {
 	for account := range c.accounts {
 		if _, ok := c.cdnAccounts[account]; !ok {
@@ -162,8 +163,7 @@ func (r Result) Complete() bool {
 	return true
 }
 
-// Run 扫描所有账号的 OSS、CDN 与 AliDNS,合并成统一快照。
-// 单个账号、单侧失败只是缩小 Coverage,不会中断整轮。
+// sources 是一轮发现所依赖的云端查询入口。
 type sources struct {
 	scanOSS      func(context.Context, *ent.CloudAccount) (oss.ScanResult, error)
 	listCDN      func(string, string) ([]cdnpkg.DomainInfo, error)
@@ -172,15 +172,47 @@ type sources struct {
 	inspectZone  func(context.Context, string) (alidns.ZoneInfo, error)
 }
 
-func Run(ctx context.Context, logger *zap.Logger, accounts []*ent.CloudAccount, resolvers []string) Result {
-	scanner := oss.NewScanner(logger)
-	manager := cdnpkg.NewManager(logger)
+// runOptions 是 Run 访问各云 API 时使用的客户端参数。
+type runOptions struct {
+	oss    []oss.ScannerOption
+	cdn    []cdnpkg.Option
+	alidns []alidns.Option
+}
+
+// Option 调整 Run 访问云 API 的客户端参数。
+type Option func(*runOptions)
+
+// WithOSSOptions 把 opts 传给 OSS 扫描客户端（如私有化/测试 endpoint）。
+func WithOSSOptions(opts ...oss.ScannerOption) Option {
+	return func(o *runOptions) { o.oss = append(o.oss, opts...) }
+}
+
+// WithCDNOptions 把 opts 传给 CDN OpenAPI 客户端（如私有化/测试 endpoint）。
+func WithCDNOptions(opts ...cdnpkg.Option) Option {
+	return func(o *runOptions) { o.cdn = append(o.cdn, opts...) }
+}
+
+// WithAliDNSOptions 把 opts 传给 AliDNS OpenAPI 客户端（如私有化/测试 endpoint）。
+func WithAliDNSOptions(opts ...alidns.Option) Option {
+	return func(o *runOptions) { o.alidns = append(o.alidns, opts...) }
+}
+
+// Run 扫描所有账号的 OSS、CDN 与 AliDNS,合并成统一快照。
+// 单个账号、单侧失败只是缩小 Coverage,不会中断整轮。
+// resolvers 是探测权威 zone 与 NS 时使用的递归 DNS(host:port),为空时用系统解析器。
+func Run(ctx context.Context, logger *zap.Logger, accounts []*ent.CloudAccount, resolvers []string, opts ...Option) Result {
+	var o runOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
+	scanner := oss.NewScanner(logger, o.oss...)
+	manager := cdnpkg.NewManager(logger, o.cdn...)
 	return run(ctx, logger, accounts, sources{
 		scanOSS:      scanner.ScanAccount,
 		listCDN:      manager.ListDomains,
 		describeCert: manager.DescribeCert,
 		listDNSZones: func(ctx context.Context, acc *ent.CloudAccount) ([]string, error) {
-			return alidns.ListZones(ctx, acc.AccessKeyID, acc.AccessKeySecret)
+			return alidns.ListZones(ctx, acc.AccessKeyID, acc.AccessKeySecret, o.alidns...)
 		},
 		inspectZone: func(ctx context.Context, domain string) (alidns.ZoneInfo, error) {
 			return alidns.InspectZoneDetails(ctx, domain, resolvers)
@@ -188,167 +220,223 @@ func Run(ctx context.Context, logger *zap.Logger, accounts []*ent.CloudAccount, 
 	})
 }
 
+// inventory 是一轮发现过程中逐账号累积的中间状态。
+type inventory struct {
+	logger              *zap.Logger
+	cloud               sources
+	result              Result
+	byDomain            map[string]*DomainInfo
+	bucketOwners        map[string]*ent.CloudAccount
+	zoneAccounts        map[string][]*ent.CloudAccount
+	dnsAccountsComplete bool
+	order               []string
+}
+
+// run 执行一轮发现,云端查询由 cloud 提供。
 func run(ctx context.Context, logger *zap.Logger, accounts []*ent.CloudAccount, cloud sources) Result {
-	result := Result{Coverage: newCoverage()}
-	byDomain := make(map[string]*DomainInfo)
-	bucketOwners := make(map[string]*ent.CloudAccount)
-	zoneAccounts := make(map[string][]*ent.CloudAccount)
-	dnsAccountsComplete := true
-	var order []string
+	inv := &inventory{
+		logger:              logger,
+		cloud:               cloud,
+		result:              Result{Domains: nil, Coverage: newCoverage(), ObservedAt: time.Time{}},
+		byDomain:            make(map[string]*DomainInfo),
+		bucketOwners:        make(map[string]*ent.CloudAccount),
+		zoneAccounts:        make(map[string][]*ent.CloudAccount),
+		dnsAccountsComplete: true,
+		order:               nil,
+	}
 	for _, account := range accounts {
-		result.Coverage.accounts[account.Name] = struct{}{}
+		inv.result.Coverage.accounts[account.Name] = struct{}{}
 	}
 	for _, account := range accounts {
 		select {
 		case <-ctx.Done():
-			return result
+			return inv.result
 		default:
 		}
+		inv.addOSS(ctx, account)
+		inv.addDNSZones(ctx, account)
+		inv.addCDN(ctx, account)
+	}
+	return inv.finish(ctx)
+}
 
-		// ---- OSS 侧 ----
-		scan, err := cloud.scanOSS(ctx, account)
-		if err != nil {
-			logger.Error("扫描账号 OSS 失败,本轮 OSS 观测不完整",
-				zap.String("account", account.Name),
-				zap.Error(err),
-			)
-		} else {
-			for _, b := range scan.Buckets {
-				if _, exists := bucketOwners[b]; !exists {
-					bucketOwners[b] = account
-				}
-			}
-			if len(scan.Buckets) == len(scan.CoveredBuckets) {
-				result.Coverage.ossAccounts[account.Name] = struct{}{}
-			}
-			for _, d := range scan.Domains {
-				info := &DomainInfo{
-					Domain:     d.Domain,
-					Bucket:     d.Bucket,
-					Region:     d.Region,
-					Account:    account,
-					Origin:     OriginOSS,
-					OSSAccount: account,
-					OSSBucket:  d.Bucket, OSSRegion: d.Region,
-					CertKnown: d.CertKnown,
-				}
-				if d.OSSCert != nil {
-					info.OSSCert = &CertInfo{ValidStartDate: d.OSSCert.ValidStartDate, ValidEndDate: d.OSSCert.ValidEndDate}
-				}
-				if _, dup := byDomain[d.Domain]; dup {
-					existing := byDomain[d.Domain]
-					if existing.DeployTarget() == DeployTargetCDN {
-						existing.Origin = OriginBoth
-						existing.OSSAccount = account
-						existing.OSSBucket, existing.OSSRegion = d.Bucket, d.Region
-						existing.OSSCert = info.OSSCert
-
-						continue
-					}
-					existing.Ambiguous = true
-					logger.Warn("同一域名在多处绑定,保留先发现的一条", zap.String("domain", d.Domain))
-					continue
-				}
-				byDomain[d.Domain] = info
-				order = append(order, d.Domain)
-			}
-			logger.Info("账号 OSS 扫描完成",
-				zap.String("account", account.Name),
-				zap.Int("domain_count", len(scan.Domains)),
-				zap.Int("covered_buckets", len(scan.CoveredBuckets)),
-			)
+// addOSS 合并单个账号的 OSS 自定义域名。
+func (inv *inventory) addOSS(ctx context.Context, account *ent.CloudAccount) {
+	scan, err := inv.cloud.scanOSS(ctx, account)
+	if err != nil {
+		inv.logger.Error("扫描账号 OSS 失败,本轮 OSS 观测不完整",
+			zap.String("account", account.Name),
+			zap.Error(err),
+		)
+		return
+	}
+	for _, b := range scan.Buckets {
+		if _, exists := inv.bucketOwners[b]; !exists {
+			inv.bucketOwners[b] = account
 		}
+	}
+	if len(scan.Buckets) == len(scan.CoveredBuckets) {
+		inv.result.Coverage.ossAccounts[account.Name] = struct{}{}
+	}
+	for _, d := range scan.Domains {
+		inv.addOSSDomain(account, d)
+	}
+	inv.logger.Info("账号 OSS 扫描完成",
+		zap.String("account", account.Name),
+		zap.Int("domain_count", len(scan.Domains)),
+		zap.Int("covered_buckets", len(scan.CoveredBuckets)),
+	)
+}
 
-		// ---- AliDNS 侧 ----
-		if cloud.listDNSZones != nil {
-			zones, err := cloud.listDNSZones(ctx, account)
-			if err != nil {
-				dnsAccountsComplete = false
-				logger.Warn("扫描账号 AliDNS 域名列表失败",
-					zap.String("account", account.Name),
-					zap.Error(err),
-				)
-			} else {
-				result.Coverage.dnsAccounts[account.Name] = struct{}{}
-				for _, z := range zones {
-					zone := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(z), "."))
-					if zone == "" {
-						continue
-					}
-					if !containsAccount(zoneAccounts[zone], account) {
-						zoneAccounts[zone] = append(zoneAccounts[zone], account)
-					}
-				}
-			}
+func (inv *inventory) addOSSDomain(account *ent.CloudAccount, d oss.DomainInfo) {
+	var ossCert *CertInfo
+	if d.OSSCert != nil {
+		ossCert = &CertInfo{ValidStartDate: d.OSSCert.ValidStartDate, ValidEndDate: d.OSSCert.ValidEndDate}
+	}
+	if existing, dup := inv.byDomain[d.Domain]; dup {
+		if existing.DeployTarget() == DeployTargetCDN {
+			existing.Origin = OriginBoth
+			existing.OSSAccount = account
+			existing.OSSBucket, existing.OSSRegion = d.Bucket, d.Region
+			existing.OSSCert = ossCert
+			return
 		}
+		existing.Ambiguous = true
+		inv.logger.Warn("同一域名在多处绑定,保留先发现的一条", zap.String("domain", d.Domain))
+		return
+	}
+	inv.byDomain[d.Domain] = &DomainInfo{
+		Domain:          d.Domain,
+		Bucket:          d.Bucket,
+		Region:          d.Region,
+		Account:         account,
+		Origin:          OriginOSS,
+		OSSAccount:      account,
+		CDNAccount:      nil,
+		DNSAccount:      nil,
+		DNSZone:         "",
+		DNSStatus:       "",
+		DNSNameservers:  nil,
+		OwnershipIssues: nil,
+		OSSBucket:       d.Bucket,
+		OSSRegion:       d.Region,
+		CertKnown:       d.CertKnown,
+		Ambiguous:       false,
+		OSSCert:         ossCert,
+		CDNCert:         nil,
+	}
+	inv.order = append(inv.order, d.Domain)
+}
 
-		// ---- CDN 侧 ----
-		cdnDomains, err := cloud.listCDN(account.AccessKeyID, account.AccessKeySecret)
-		if err != nil {
-			logger.Error("扫描账号 CDN 失败,本轮 CDN 观测不完整",
-				zap.String("account", account.Name),
-				zap.Error(err),
-			)
+// addDNSZones 记录单个账号在 AliDNS 下托管的 zone。
+func (inv *inventory) addDNSZones(ctx context.Context, account *ent.CloudAccount) {
+	if inv.cloud.listDNSZones == nil {
+		return
+	}
+	zones, err := inv.cloud.listDNSZones(ctx, account)
+	if err != nil {
+		inv.dnsAccountsComplete = false
+		inv.logger.Warn("扫描账号 AliDNS 域名列表失败",
+			zap.String("account", account.Name),
+			zap.Error(err),
+		)
+		return
+	}
+	inv.result.Coverage.dnsAccounts[account.Name] = struct{}{}
+	for _, z := range zones {
+		zone := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(z), "."))
+		if zone == "" {
 			continue
 		}
-		result.Coverage.addCDNAccount(account.Name)
-
-		certs := fetchCDNCerts(ctx, cloud.describeCert, account, cdnDomains)
-		for _, d := range cdnDomains {
-			cert := certs[d.Domain]
-			if existing, ok := byDomain[d.Domain]; ok {
-				if existing.DeployTarget() == DeployTargetCDN {
-					existing.Ambiguous = true
-					continue
-				}
-				// 两侧都有:身份不变,但部署目标是 CDN,OSS 侧的 bucket 降格为源站
-				existing.Origin = OriginBoth
-				existing.Account = account
-				existing.CDNAccount = account
-				existing.Ambiguous = false
-				existing.CDNCert = cert.cert
-				existing.CertKnown = cert.known
-				existing.Bucket, existing.Region = d.SourceBucket, d.SourceRegion
-				continue
-			}
-			info := &DomainInfo{
-				Domain:     d.Domain,
-				Bucket:     d.SourceBucket,
-				Region:     d.SourceRegion,
-				Account:    account,
-				CDNAccount: account,
-				Origin:     OriginCDN,
-				CDNCert:    cert.cert,
-				CertKnown:  cert.known,
-			}
-			byDomain[d.Domain] = info
-			order = append(order, d.Domain)
+		if !containsAccount(inv.zoneAccounts[zone], account) {
+			inv.zoneAccounts[zone] = append(inv.zoneAccounts[zone], account)
 		}
-		logger.Info("账号 CDN 扫描完成",
-			zap.String("account", account.Name),
-			zap.Int("domain_count", len(cdnDomains)),
-		)
 	}
+}
 
+// addCDN 合并单个账号的 CDN 加速域名及其证书。
+func (inv *inventory) addCDN(ctx context.Context, account *ent.CloudAccount) {
+	cdnDomains, err := inv.cloud.listCDN(account.AccessKeyID, account.AccessKeySecret)
+	if err != nil {
+		inv.logger.Error("扫描账号 CDN 失败,本轮 CDN 观测不完整",
+			zap.String("account", account.Name),
+			zap.Error(err),
+		)
+		return
+	}
+	inv.result.Coverage.addCDNAccount(account.Name)
+
+	certs := fetchCDNCerts(ctx, inv.cloud.describeCert, account, cdnDomains)
+	for _, d := range cdnDomains {
+		inv.addCDNDomain(account, d, certs[d.Domain])
+	}
+	inv.logger.Info("账号 CDN 扫描完成",
+		zap.String("account", account.Name),
+		zap.Int("domain_count", len(cdnDomains)),
+	)
+}
+
+func (inv *inventory) addCDNDomain(account *ent.CloudAccount, d cdnpkg.DomainInfo, cert certObservation) {
+	if existing, ok := inv.byDomain[d.Domain]; ok {
+		if existing.DeployTarget() == DeployTargetCDN {
+			existing.Ambiguous = true
+			return
+		}
+		// 两侧都有:身份不变,但部署目标是 CDN,OSS 侧的 bucket 降格为源站
+		existing.Origin = OriginBoth
+		existing.Account = account
+		existing.CDNAccount = account
+		existing.Ambiguous = false
+		existing.CDNCert = cert.cert
+		existing.CertKnown = cert.known
+		existing.Bucket, existing.Region = d.SourceBucket, d.SourceRegion
+		return
+	}
+	inv.byDomain[d.Domain] = &DomainInfo{
+		Domain:          d.Domain,
+		Bucket:          d.SourceBucket,
+		Region:          d.SourceRegion,
+		Account:         account,
+		Origin:          OriginCDN,
+		OSSAccount:      nil,
+		CDNAccount:      account,
+		DNSAccount:      nil,
+		DNSZone:         "",
+		DNSStatus:       "",
+		DNSNameservers:  nil,
+		OwnershipIssues: nil,
+		OSSBucket:       "",
+		OSSRegion:       "",
+		CertKnown:       cert.known,
+		Ambiguous:       false,
+		OSSCert:         nil,
+		CDNCert:         cert.cert,
+	}
+	inv.order = append(inv.order, d.Domain)
+}
+
+// finish 补齐回源账号与 DNS 归属,输出按发现顺序排列的快照。
+func (inv *inventory) finish(ctx context.Context) Result {
 	// 为纯 CDN 域名补齐回源 bucket 所属 OSS 账号（保持 OSSBucket 为空，避免误清未绑定的 OSS 证书）
-	for _, name := range order {
-		info := byDomain[name]
+	for _, name := range inv.order {
+		info := inv.byDomain[name]
 		if info.Origin == OriginCDN && info.Bucket != "" && info.OSSAccount == nil {
-			if owner, ok := bucketOwners[info.Bucket]; ok {
+			if owner, ok := inv.bucketOwners[info.Bucket]; ok {
 				info.OSSAccount = owner
 			}
 		}
 	}
 
 	// 并发探测权威 zone 与 NS，归属到 AliDNS 账号并计算错配诊断
-	if cloud.inspectZone != nil && len(order) > 0 {
-		resolveDNSOwnership(ctx, logger, order, byDomain, zoneAccounts, dnsAccountsComplete, cloud.inspectZone)
+	if inv.cloud.inspectZone != nil && len(inv.order) > 0 {
+		resolveDNSOwnership(ctx, inv.logger, inv.order, inv.byDomain, inv.zoneAccounts, inv.dnsAccountsComplete, inv.cloud.inspectZone)
 	}
 
+	result := inv.result
 	ossComplete := result.Coverage.OSSComplete()
-	result.Domains = make([]DomainInfo, 0, len(order))
-	for _, name := range order {
-		info := byDomain[name]
+	result.Domains = make([]DomainInfo, 0, len(inv.order))
+	for _, name := range inv.order {
+		info := inv.byDomain[name]
 		info.OwnershipIssues = computeOwnershipIssues(*info, ossComplete)
 		result.Domains = append(result.Domains, *info)
 	}
@@ -433,7 +521,7 @@ func fetchCDNCerts(ctx context.Context, describe func(string, string, string) (*
 	for _, d := range domains {
 		if !d.SSLOn {
 			mu.Lock()
-			certs[d.Domain] = certObservation{known: true}
+			certs[d.Domain] = certObservation{cert: nil, known: true}
 			mu.Unlock()
 			continue
 		}
@@ -452,7 +540,8 @@ func fetchCDNCerts(ctx context.Context, describe func(string, string, string) (*
 			cert, err := describe(account.AccessKeyID, account.AccessKeySecret, domain)
 			mu.Lock()
 			defer mu.Unlock()
-			observation := certObservation{known: err == nil}
+			// ErrNoCert 是确认结果:域名未配置证书,不是查询失败
+			observation := certObservation{known: err == nil || errors.Is(err, cdnpkg.ErrNoCert), cert: nil}
 			if cert != nil {
 				observation.cert = &CertInfo{ValidStartDate: cert.ValidStartDate, ValidEndDate: cert.ValidEndDate}
 			}

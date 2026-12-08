@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net"
 	"slices"
@@ -31,24 +32,47 @@ import (
 	"github.com/solarhell/certship/pkg/model"
 )
 
-func NewServer() certshipv1connect.CertificateServiceHandler {
-	return &Server{logger: zap.L().Named("certificate")}
+// Option 调整 Server 访问云 API 的客户端参数。
+type Option func(*Server)
+
+// WithDiscoveryOptions 把 opts 传给云资源观测（[discovery.Run]），如私有化/测试 endpoint。
+func WithDiscoveryOptions(opts ...discovery.Option) Option {
+	return func(s *Server) { s.discovery = append(s.discovery, opts...) }
+}
+
+// WithPreflightOptions 把 OSS / CDN 客户端参数传给 DiagnoseDomain 的目标侧预检，如私有化/测试 endpoint。
+func WithPreflightOptions(ossOpts []osspkg.ScannerOption, cdnOpts []cdnpkg.Option) Option {
+	return func(s *Server) {
+		s.ossOptions = append(s.ossOptions, ossOpts...)
+		s.cdnOptions = append(s.cdnOptions, cdnOpts...)
+	}
+}
+
+func NewServer(opts ...Option) certshipv1connect.CertificateServiceHandler {
+	s := &Server{logger: zap.L().Named("certificate"), discovery: nil, ossOptions: nil, cdnOptions: nil}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 type Server struct {
-	logger *zap.Logger
+	logger     *zap.Logger
+	discovery  []discovery.Option
+	ossOptions []osspkg.ScannerOption
+	cdnOptions []cdnpkg.Option
 }
 
 func (s *Server) ListCertificates(ctx context.Context, req *certshipv1.ListCertificatesRequest) (*certshipv1.ListCertificatesResponse, error) {
-	if req.Status != nil && strings.TrimSpace(*req.Status) != "" {
-		switch strings.TrimSpace(*req.Status) {
-		case "active", "pending", "error":
+	if status := strings.TrimSpace(req.GetStatus()); status != "" {
+		switch status {
+		case certStatusActive, certStatusPending, certStatusError:
 		default:
 			return nil, connect.Errorf(connect.CodeInvalidArgument, "status 无效，仅支持 active / pending / error")
 		}
 	}
 
-	obs, err := cloudstate.RefreshWithMeta(ctx, s.logger, req.GetForceRefresh())
+	obs, err := cloudstate.RefreshWithMeta(ctx, s.logger, req.GetForceRefresh(), s.discovery...)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, err.Error()).WithCause(err)
 	}
@@ -62,14 +86,14 @@ func (s *Server) ListCertificates(ctx context.Context, req *certshipv1.ListCerti
 
 	items := filterCertificates(currentCertificates(obs.Result, states), req, time.Now().UTC())
 	start := 0
-	if req.Cursor != nil && *req.Cursor != "" {
-		id, err := model.DecodeCursor(*req.Cursor)
-		if err != nil {
+	if req.GetCursor() != "" {
+		id, decodeErr := model.DecodeCursor(req.GetCursor())
+		if decodeErr != nil {
 			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效的分页游标")
 		}
 		found := false
 		for i, item := range items {
-			if item.Id == id {
+			if item.GetId() == id {
 				start = i + 1
 				found = true
 				break
@@ -79,30 +103,31 @@ func (s *Server) ListCertificates(ctx context.Context, req *certshipv1.ListCerti
 			return nil, connect.Errorf(connect.CodeInvalidArgument, "云资源列表已变化，请从第一页刷新")
 		}
 	}
-	limit := int(model.NormalizeLimit(req.Limit))
+	limit := model.NormalizeLimit(req.GetLimit())
 	end := min(start+limit, len(items))
 	response := &certshipv1.ListCertificatesResponse{
 		Certificates:     items[start:end],
-		TotalCount:       uint64(len(items)),
+		TotalCount:       model.CountToUint64(len(items)),
 		HasMore:          end < len(items),
+		NextCursor:       nil,
 		ObservedAt:       formatObservedAt(obs.Result.ObservedAt),
 		FromCache:        obs.FromCache,
 		CoverageComplete: obs.Result.Complete(),
 	}
-	if response.HasMore {
-		next := model.EncodeCursor(items[end-1].Id)
+	if response.GetHasMore() {
+		next := model.EncodeCursor(items[end-1].GetId())
 		response.NextCursor = &next
 	}
 	return response, nil
 }
 
 func (s *Server) GetCertificate(ctx context.Context, req *certshipv1.GetCertificateRequest) (*certshipv1.GetCertificateResponse, error) {
-	domainName := strings.TrimSpace(req.Domain)
+	domainName := strings.TrimSpace(req.GetDomain())
 	if domainName == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "domain 不能为空")
 	}
 
-	obs, err := cloudstate.RefreshWithMeta(ctx, s.logger, req.GetForceRefresh())
+	obs, err := cloudstate.RefreshWithMeta(ctx, s.logger, req.GetForceRefresh(), s.discovery...)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, err.Error()).WithCause(err)
 	}
@@ -127,18 +152,15 @@ func (s *Server) GetCertificate(ctx context.Context, req *certshipv1.GetCertific
 	}
 	recent := make([]*certshipv1.RenewTaskSummary, 0, len(tasks))
 	for _, t := range tasks {
-		summary := &certshipv1.RenewTaskSummary{
+		recent = append(recent, &certshipv1.RenewTaskSummary{
 			Id:           t.ID,
 			Status:       string(t.Status),
 			Trigger:      string(t.Trigger),
 			ErrorCode:    t.ErrorCode,
 			ErrorMessage: t.ErrorMessage,
 			CreatedAt:    t.CreatedAt.UTC().Format(time.RFC3339),
-		}
-		if t.FinishedAt != nil {
-			summary.FinishedAt = t.FinishedAt.UTC().Format(time.RFC3339)
-		}
-		recent = append(recent, summary)
+			FinishedAt:   formatTime(t.FinishedAt),
+		})
 	}
 
 	return &certshipv1.GetCertificateResponse{
@@ -150,12 +172,12 @@ func (s *Server) GetCertificate(ctx context.Context, req *certshipv1.GetCertific
 }
 
 func (s *Server) DiagnoseDomain(ctx context.Context, req *certshipv1.DiagnoseDomainRequest) (*certshipv1.DiagnoseDomainResponse, error) {
-	domainName := strings.TrimSpace(req.Domain)
+	domainName := strings.TrimSpace(req.GetDomain())
 	if domainName == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "domain 不能为空")
 	}
 
-	obs, err := cloudstate.RefreshWithMeta(ctx, s.logger, true)
+	obs, err := cloudstate.RefreshWithMeta(ctx, s.logger, true, s.discovery...)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, err.Error()).WithCause(err)
 	}
@@ -175,19 +197,19 @@ func (s *Server) DiagnoseDomain(ctx context.Context, req *certshipv1.DiagnoseDom
 
 	bindingCheck := diagnoseCloudBinding(obs.Result, info)
 	checks = append(checks, bindingCheck)
-	if bindingCheck.Status == "error" {
+	if bindingCheck.GetStatus() == statusError {
 		readyToRenew = false
 	}
 
 	preflightCheck := s.diagnoseTargetPreflight(ctx, info)
 	checks = append(checks, preflightCheck)
-	if preflightCheck.Status == "error" {
+	if preflightCheck.GetStatus() == statusError {
 		readyToRenew = false
 	}
 
 	dnsCheck := diagnoseDNSOwnership(info)
 	checks = append(checks, dnsCheck)
-	if dnsCheck.Status == "error" {
+	if dnsCheck.GetStatus() == statusError {
 		readyToRenew = false
 	}
 
@@ -196,7 +218,7 @@ func (s *Server) DiagnoseDomain(ctx context.Context, req *certshipv1.DiagnoseDom
 
 	mgmtCheck := diagnoseManagementState(state)
 	checks = append(checks, mgmtCheck)
-	if mgmtCheck.Status == "error" {
+	if mgmtCheck.GetStatus() == statusError {
 		readyToRenew = false
 	}
 
@@ -212,246 +234,291 @@ func (s *Server) DiagnoseDomain(ctx context.Context, req *certshipv1.DiagnoseDom
 	}, nil
 }
 
+// 诊断项名称与状态。
+const (
+	checkCloudBinding     = "cloud_binding"
+	checkTargetPreflight  = "target_preflight"
+	checkDNSOwnership     = "dns_ownership"
+	checkAccountAlignment = "account_alignment"
+	checkManagementState  = "management_state"
+	checkLiveTLS          = "live_tls"
+
+	statusOK    = "ok"
+	statusWarn  = "warn"
+	statusError = "error"
+
+	codeOK = "ok"
+)
+
+// 证书列表项的状态。
+const (
+	certStatusActive  = "active"
+	certStatusPending = "pending"
+	certStatusError   = "error"
+)
+
+// newCheck 构造一条诊断结果；suggestedAction 为空表示无需处理。
+func newCheck(name, status, code, message, suggestedAction string) *certshipv1.DiagnosticCheck {
+	return &certshipv1.DiagnosticCheck{
+		Name:            name,
+		Status:          status,
+		Code:            code,
+		Message:         message,
+		SuggestedAction: suggestedAction,
+	}
+}
+
 func diagnoseCloudBinding(res discovery.Result, info discovery.DomainInfo) *certshipv1.DiagnosticCheck {
 	if !res.Deployable(info) {
-		return &certshipv1.DiagnosticCheck{
-			Name:            "cloud_binding",
-			Status:          "error",
-			Code:            "deploy_target_unconfirmed",
-			Message:         "域名云端部署目标尚未确认或存在账号扫描覆盖缺失，暂不可执行续期",
-			SuggestedAction: "检查相关云账号 OSS/CDN 权限并重试",
-		}
+		return newCheck(
+			checkCloudBinding,
+			statusError,
+			"deploy_target_unconfirmed",
+			"域名云端部署目标尚未确认或存在账号扫描覆盖缺失，暂不可执行续期",
+			"检查相关云账号 OSS/CDN 权限并重试",
+		)
 	}
 	acct := accountName(info.Account)
 	msg := fmt.Sprintf("部署目标=%s，云账号=%s", info.DeployTarget(), acct)
 	if info.Bucket != "" {
 		msg += fmt.Sprintf("，Bucket=%s", info.Bucket)
 	}
-	return &certshipv1.DiagnosticCheck{
-		Name:    "cloud_binding",
-		Status:  "ok",
-		Code:    "ok",
-		Message: msg,
-	}
+	return newCheck(
+		checkCloudBinding,
+		statusOK,
+		codeOK,
+		msg,
+		"",
+	)
 }
 
 func (s *Server) diagnoseTargetPreflight(ctx context.Context, info discovery.DomainInfo) *certshipv1.DiagnosticCheck {
 	if info.Account == nil {
-		return &certshipv1.DiagnosticCheck{
-			Name:            "target_preflight",
-			Status:          "error",
-			Code:            "target_account_missing",
-			Message:         "缺少目标云账号信息",
-			SuggestedAction: "检查云账号配置后重试",
-		}
+		return newCheck(
+			checkTargetPreflight,
+			statusError,
+			"target_account_missing",
+			"缺少目标云账号信息",
+			"检查云账号配置后重试",
+		)
 	}
 	if info.DeployTarget() == discovery.DeployTargetCDN {
-		online, err := cdnpkg.NewManager(s.logger).CheckOnline(info.Account.AccessKeyID, info.Account.AccessKeySecret, info.Domain)
+		online, err := cdnpkg.NewManager(s.logger, s.cdnOptions...).CheckOnline(info.Account.AccessKeyID, info.Account.AccessKeySecret, info.Domain)
 		if err != nil {
 			detail := renewerr.Analyze(err)
-			return &certshipv1.DiagnosticCheck{
-				Name:            "target_preflight",
-				Status:          "error",
-				Code:            detail.Code,
-				Message:         fmt.Sprintf("预检 CDN 域名失败: %v", err),
-				SuggestedAction: detail.SuggestedAction,
-			}
+			return newCheck(
+				checkTargetPreflight,
+				statusError,
+				detail.Code,
+				fmt.Sprintf("预检 CDN 域名失败: %v", err),
+				detail.SuggestedAction,
+			)
 		}
 		if !online {
-			return &certshipv1.DiagnosticCheck{
-				Name:            "target_preflight",
-				Status:          "error",
-				Code:            "cdn_domain_offline",
-				Message:         fmt.Sprintf("域名在账号 %s 下并非 online 状态的 CDN 域名", info.Account.Name),
-				SuggestedAction: "确认 CDN 域名状态为 online，或暂停托管",
-			}
+			return newCheck(
+				checkTargetPreflight,
+				statusError,
+				"cdn_domain_offline",
+				fmt.Sprintf("域名在账号 %s 下并非 online 状态的 CDN 域名", info.Account.Name),
+				"确认 CDN 域名状态为 online，或暂停托管",
+			)
 		}
-		return &certshipv1.DiagnosticCheck{
-			Name:    "target_preflight",
-			Status:  "ok",
-			Code:    "ok",
-			Message: fmt.Sprintf("CDN 域名在账号 %s 下处于 online", info.Account.Name),
-		}
+		return newCheck(
+			checkTargetPreflight,
+			statusOK,
+			codeOK,
+			fmt.Sprintf("CDN 域名在账号 %s 下处于 online", info.Account.Name),
+			"",
+		)
 	}
 
-	cname, err := osspkg.NewScanner(s.logger).FindCname(ctx, info.Account, info.Bucket, info.Region, info.Domain)
-	if err != nil {
+	cname, err := osspkg.NewScanner(s.logger, s.ossOptions...).FindCname(ctx, info.Account, info.Bucket, info.Region, info.Domain)
+	if err != nil && !errors.Is(err, osspkg.ErrCnameNotFound) {
 		detail := renewerr.Analyze(err)
-		return &certshipv1.DiagnosticCheck{
-			Name:            "target_preflight",
-			Status:          "error",
-			Code:            detail.Code,
-			Message:         fmt.Sprintf("预检 OSS CNAME 失败: %v", err),
-			SuggestedAction: detail.SuggestedAction,
-		}
+		return newCheck(
+			checkTargetPreflight,
+			statusError,
+			detail.Code,
+			fmt.Sprintf("预检 OSS CNAME 失败: %v", err),
+			detail.SuggestedAction,
+		)
 	}
-	if cname == nil {
-		return &certshipv1.DiagnosticCheck{
-			Name:            "target_preflight",
-			Status:          "error",
-			Code:            "oss_cname_not_found",
-			Message:         fmt.Sprintf("域名已不在 bucket %s 自定义域名列表内", info.Bucket),
-			SuggestedAction: "确认 OSS Bucket 自定义域名绑定状态",
-		}
+	if errors.Is(err, osspkg.ErrCnameNotFound) {
+		return newCheck(
+			checkTargetPreflight,
+			statusError,
+			"oss_cname_not_found",
+			fmt.Sprintf("域名已不在 bucket %s 自定义域名列表内", info.Bucket),
+			"确认 OSS Bucket 自定义域名绑定状态",
+		)
 	}
 	if cname.Status != "Enabled" {
-		return &certshipv1.DiagnosticCheck{
-			Name:            "target_preflight",
-			Status:          "error",
-			Code:            "oss_cname_disabled",
-			Message:         fmt.Sprintf("域名在 bucket %s 上的状态为 %s（非 Enabled）", info.Bucket, cname.Status),
-			SuggestedAction: "在 OSS 控制台确认 CNAME 绑定状态及所有权验证",
-		}
+		return newCheck(
+			checkTargetPreflight,
+			statusError,
+			"oss_cname_disabled",
+			fmt.Sprintf("域名在 bucket %s 上的状态为 %s（非 Enabled）", info.Bucket, cname.Status),
+			"在 OSS 控制台确认 CNAME 绑定状态及所有权验证",
+		)
 	}
-	return &certshipv1.DiagnosticCheck{
-		Name:    "target_preflight",
-		Status:  "ok",
-		Code:    "ok",
-		Message: fmt.Sprintf("OSS CNAME 正常绑定在 bucket %s (%s)", info.Bucket, info.Region),
-	}
+	return newCheck(
+		checkTargetPreflight,
+		statusOK,
+		codeOK,
+		fmt.Sprintf("OSS CNAME 正常绑定在 bucket %s (%s)", info.Bucket, info.Region),
+		"",
+	)
 }
 
 func diagnoseDNSOwnership(info discovery.DomainInfo) *certshipv1.DiagnosticCheck {
 	switch info.DNSStatus {
 	case discovery.DNSStatusExternalDNS:
-		return &certshipv1.DiagnosticCheck{
-			Name:            "dns_ownership",
-			Status:          "error",
-			Code:            string(discovery.IssueDNSExternal),
-			Message:         fmt.Sprintf("权威 NS (%s) 不在阿里云，无法自动完成 DNS-01 挑战", strings.Join(info.DNSNameservers, ", ")),
-			SuggestedAction: "将域名的权威 NS 迁回阿里云 DNS，或暂停托管该域名",
-		}
+		return newCheck(
+			checkDNSOwnership,
+			statusError,
+			string(discovery.IssueDNSExternal),
+			fmt.Sprintf("权威 NS (%s) 不在阿里云，无法自动完成 DNS-01 挑战", strings.Join(info.DNSNameservers, ", ")),
+			"将域名的权威 NS 迁回阿里云 DNS，或暂停托管该域名",
+		)
 	case discovery.DNSStatusUnmanagedAccount:
-		return &certshipv1.DiagnosticCheck{
-			Name:            "dns_ownership",
-			Status:          "error",
-			Code:            string(discovery.IssueDNSAccountMissing),
-			Message:         fmt.Sprintf("Zone %s 指向阿里云 NS，但未在已接入云账号中匹配到", info.DNSZone),
-			SuggestedAction: "在「云账号」中添加托管此 Zone 的阿里云账号并授予 AliDNS 权限",
-		}
+		return newCheck(
+			checkDNSOwnership,
+			statusError,
+			string(discovery.IssueDNSAccountMissing),
+			fmt.Sprintf("Zone %s 指向阿里云 NS，但未在已接入云账号中匹配到", info.DNSZone),
+			"在「云账号」中添加托管此 Zone 的阿里云账号并授予 AliDNS 权限",
+		)
 	case discovery.DNSStatusAmbiguous:
-		return &certshipv1.DiagnosticCheck{
-			Name:            "dns_ownership",
-			Status:          "error",
-			Code:            string(discovery.IssueDNSAmbiguous),
-			Message:         fmt.Sprintf("多个已接入阿里云账号下同时存在 Zone %s", info.DNSZone),
-			SuggestedAction: "清理冗余阿里云账号中的同名 Zone，保证归属唯一",
-		}
+		return newCheck(
+			checkDNSOwnership,
+			statusError,
+			string(discovery.IssueDNSAmbiguous),
+			fmt.Sprintf("多个已接入阿里云账号下同时存在 Zone %s", info.DNSZone),
+			"清理冗余阿里云账号中的同名 Zone，保证归属唯一",
+		)
 	case discovery.DNSStatusUnknown:
-		return &certshipv1.DiagnosticCheck{
-			Name:            "dns_ownership",
-			Status:          "error",
-			Code:            string(discovery.IssueDNSUnknown),
-			Message:         "未能探测到权威 DNS Zone 或 NS 记录",
-			SuggestedAction: "检查公网递归 DNS 配置及域名权威解析状态",
-		}
+		return newCheck(
+			checkDNSOwnership,
+			statusError,
+			string(discovery.IssueDNSUnknown),
+			"未能探测到权威 DNS Zone 或 NS 记录",
+			"检查公网递归 DNS 配置及域名权威解析状态",
+		)
 	case discovery.DNSStatusManaged:
 		if slices.Contains(info.OwnershipIssues, discovery.IssueCrossAccountDNS) {
-			return &certshipv1.DiagnosticCheck{
-				Name:            "dns_ownership",
-				Status:          "warn",
-				Code:            string(discovery.IssueCrossAccountDNS),
-				Message:         fmt.Sprintf("跨账号 DNS：部署账号为 %s，DNS Zone (%s) 位于 %s（可自动使用对应账号完成 DNS-01）", accountName(info.Account), info.DNSZone, accountName(info.DNSAccount)),
-				SuggestedAction: "长期建议统一域名 DNS 与云资源归属到同一阿里云账号",
-			}
+			return newCheck(
+				checkDNSOwnership,
+				statusWarn,
+				string(discovery.IssueCrossAccountDNS),
+				fmt.Sprintf("跨账号 DNS：部署账号为 %s，DNS Zone (%s) 位于 %s（可自动使用对应账号完成 DNS-01）", accountName(info.Account), info.DNSZone, accountName(info.DNSAccount)),
+				"长期建议统一域名 DNS 与云资源归属到同一阿里云账号",
+			)
 		}
-		return &certshipv1.DiagnosticCheck{
-			Name:    "dns_ownership",
-			Status:  "ok",
-			Code:    "ok",
-			Message: fmt.Sprintf("DNS Zone %s 由 %s 托管，与部署账号一致", info.DNSZone, accountName(info.DNSAccount)),
-		}
+		return newCheck(
+			checkDNSOwnership,
+			statusOK,
+			codeOK,
+			fmt.Sprintf("DNS Zone %s 由 %s 托管，与部署账号一致", info.DNSZone, accountName(info.DNSAccount)),
+			"",
+		)
 	default:
-		return &certshipv1.DiagnosticCheck{
-			Name:    "dns_ownership",
-			Status:  "warn",
-			Code:    "dns_unknown",
-			Message: "DNS 状态未识别",
-		}
+		return newCheck(
+			checkDNSOwnership,
+			statusWarn,
+			"dns_unknown",
+			"DNS 状态未识别",
+			"",
+		)
 	}
 }
 
 func diagnoseAccountAlignment(info discovery.DomainInfo) *certshipv1.DiagnosticCheck {
 	switch {
 	case slices.Contains(info.OwnershipIssues, discovery.IssueCrossAccountCDNOSS):
-		return &certshipv1.DiagnosticCheck{
-			Name:            "account_alignment",
-			Status:          "warn",
-			Code:            string(discovery.IssueCrossAccountCDNOSS),
-			Message:         fmt.Sprintf("CDN (%s) 与 OSS 源站 (%s) 分属不同阿里云账号", accountName(info.CDNAccount), accountName(info.OSSAccount)),
-			SuggestedAction: "确认跨账号回源与证书归属是否符合预期",
-		}
+		return newCheck(
+			checkAccountAlignment,
+			statusWarn,
+			string(discovery.IssueCrossAccountCDNOSS),
+			fmt.Sprintf("CDN (%s) 与 OSS 源站 (%s) 分属不同阿里云账号", accountName(info.CDNAccount), accountName(info.OSSAccount)),
+			"确认跨账号回源与证书归属是否符合预期",
+		)
 	case slices.Contains(info.OwnershipIssues, discovery.IssueOSSAccountMissing):
-		return &certshipv1.DiagnosticCheck{
-			Name:            "account_alignment",
-			Status:          "warn",
-			Code:            string(discovery.IssueOSSAccountMissing),
-			Message:         "CDN 回源 Bucket 未归属任何已接入阿里云账号",
-			SuggestedAction: "如该源站属于己方阿里云账号，请在「云账号」中补齐接入",
-		}
+		return newCheck(
+			checkAccountAlignment,
+			statusWarn,
+			string(discovery.IssueOSSAccountMissing),
+			"CDN 回源 Bucket 未归属任何已接入阿里云账号",
+			"如该源站属于己方阿里云账号，请在「云账号」中补齐接入",
+		)
 	default:
-		return &certshipv1.DiagnosticCheck{
-			Name:    "account_alignment",
-			Status:  "ok",
-			Code:    "ok",
-			Message: "OSS / CDN 账号配置一致",
-		}
+		return newCheck(
+			checkAccountAlignment,
+			statusOK,
+			codeOK,
+			"OSS / CDN 账号配置一致",
+			"",
+		)
 	}
 }
 
 func diagnoseManagementState(state *ent.Domain) *certshipv1.DiagnosticCheck {
 	if state == nil {
-		return &certshipv1.DiagnosticCheck{
-			Name:    "management_state",
-			Status:  "ok",
-			Code:    "ok",
-			Message: "域名处于自动托管状态",
-		}
+		return newCheck(
+			checkManagementState,
+			statusOK,
+			codeOK,
+			"域名处于自动托管状态",
+			"",
+		)
 	}
 	if !state.Managed {
-		return &certshipv1.DiagnosticCheck{
-			Name:            "management_state",
-			Status:          "error",
-			Code:            "domain_unmanaged",
-			Message:         "域名已暂停托管",
-			SuggestedAction: "调用 SetCertificateManaged 恢复托管后再执行续期",
-		}
+		return newCheck(
+			checkManagementState,
+			statusError,
+			"domain_unmanaged",
+			"域名已暂停托管",
+			"调用 SetCertificateManaged 恢复托管后再执行续期",
+		)
 	}
 	if state.BlockedReason != "" {
 		code := state.ErrorCode
 		if code == "" {
 			code = "domain_blocked"
 		}
-		return &certshipv1.DiagnosticCheck{
-			Name:            "management_state",
-			Status:          "warn",
-			Code:            code,
-			Message:         fmt.Sprintf("自动续期已阻塞：%s（手动触发 CreateRenewTask 将清除阻塞并立即重试）", state.BlockedReason),
-			SuggestedAction: "确认根因已修复后调用 CreateRenewTask 手动触发一次验证",
-		}
+		return newCheck(
+			checkManagementState,
+			statusWarn,
+			code,
+			fmt.Sprintf("自动续期已阻塞：%s（手动触发 CreateRenewTask 将清除阻塞并立即重试）", state.BlockedReason),
+			"确认根因已修复后调用 CreateRenewTask 手动触发一次验证",
+		)
 	}
 	if state.NextRetryAt != nil {
-		return &certshipv1.DiagnosticCheck{
-			Name:    "management_state",
-			Status:  "warn",
-			Code:    "retry_backoff",
-			Message: fmt.Sprintf("处于退避窗口，下次自动重试时间为 %s", state.NextRetryAt.UTC().Format(time.RFC3339)),
-		}
+		return newCheck(
+			checkManagementState,
+			statusWarn,
+			"retry_backoff",
+			fmt.Sprintf("处于退避窗口，下次自动重试时间为 %s", state.NextRetryAt.UTC().Format(time.RFC3339)),
+			"",
+		)
 	}
-	return &certshipv1.DiagnosticCheck{
-		Name:    "management_state",
-		Status:  "ok",
-		Code:    "ok",
-		Message: "托管中，无阻塞或退避",
-	}
+	return newCheck(
+		checkManagementState,
+		statusOK,
+		codeOK,
+		"托管中，无阻塞或退避",
+		"",
+	)
 }
 
 func probeLiveTLS(ctx context.Context, domainName string, cloudCert *discovery.CertInfo) *certshipv1.LiveTlsInfo {
 	dialCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
+	netDialer := new(net.Dialer)
+	netDialer.Timeout = 5 * time.Second
 	dialer := &tls.Dialer{
-		NetDialer: &net.Dialer{Timeout: 5 * time.Second},
+		NetDialer: netDialer,
 		Config: &tls.Config{
 			InsecureSkipVerify: true, //nolint:gosec // Diagnostic probe inspects expired/mismatched live certificates explicitly.
 			ServerName:         domainName,
@@ -459,26 +526,17 @@ func probeLiveTLS(ctx context.Context, domainName string, cloudCert *discovery.C
 	}
 	conn, err := dialer.DialContext(dialCtx, "tcp", net.JoinHostPort(domainName, "443"))
 	if err != nil {
-		return &certshipv1.LiveTlsInfo{
-			Reachable: false,
-			Error:     err.Error(),
-		}
+		return unreachableTLS(err.Error())
 	}
 	defer func() { _ = conn.Close() }()
 
 	tlsConn, ok := conn.(*tls.Conn)
 	if !ok {
-		return &certshipv1.LiveTlsInfo{
-			Reachable: false,
-			Error:     "unexpected connection type",
-		}
+		return unreachableTLS("unexpected connection type")
 	}
 	certs := tlsConn.ConnectionState().PeerCertificates
 	if len(certs) == 0 {
-		return &certshipv1.LiveTlsInfo{
-			Reachable: false,
-			Error:     "对端未返回任何证书",
-		}
+		return unreachableTLS("对端未返回任何证书")
 	}
 	leaf := certs[0]
 	sum := sha256.Sum256(leaf.Raw)
@@ -498,107 +556,160 @@ func probeLiveTLS(ctx context.Context, domainName string, cloudCert *discovery.C
 		NotAfter:          leaf.NotAfter.UTC().Format(time.RFC3339),
 		Sha256Fingerprint: hex.EncodeToString(sum[:]),
 		MatchesCloudCert:  matchesCloud,
+		Error:             "",
+	}
+}
+
+// unreachableTLS 表示 443 探测失败的结果。
+func unreachableTLS(reason string) *certshipv1.LiveTlsInfo {
+	return &certshipv1.LiveTlsInfo{
+		Reachable:         false,
+		Subject:           "",
+		Issuer:            "",
+		Sans:              nil,
+		NotBefore:         "",
+		NotAfter:          "",
+		Sha256Fingerprint: "",
+		MatchesCloudCert:  false,
+		Error:             reason,
 	}
 }
 
 func tlsCheckSummary(live *certshipv1.LiveTlsInfo) *certshipv1.DiagnosticCheck {
-	if !live.Reachable {
-		return &certshipv1.DiagnosticCheck{
-			Name:            "live_tls",
-			Status:          "warn",
-			Code:            "live_tls_unreachable",
-			Message:         fmt.Sprintf("443 端口探测失败: %s", live.Error),
-			SuggestedAction: "确认域名公网解析、端口开放或是否仅限内网访问",
+	if !live.GetReachable() {
+		return newCheck(
+			checkLiveTLS,
+			statusWarn,
+			"live_tls_unreachable",
+			fmt.Sprintf("443 端口探测失败: %s", live.GetError()),
+			"确认域名公网解析、端口开放或是否仅限内网访问",
+		)
+	}
+	if !live.GetMatchesCloudCert() {
+		return newCheck(
+			checkLiveTLS,
+			statusWarn,
+			"live_tls_mismatch",
+			fmt.Sprintf("线上 443 返回证书（到期 %s）与云端当前记录不一致，可能处于生效延迟或解析指向外部源", live.GetNotAfter()),
+			"核对当前域名 CNAME 指向是否已切到对应 CDN/OSS 实例",
+		)
+	}
+	return newCheck(
+		checkLiveTLS,
+		statusOK,
+		codeOK,
+		fmt.Sprintf("线上 443 证书与云端一致（到期 %s）", live.GetNotAfter()),
+		"",
+	)
+}
+
+// certFilter 是 ListCertificates 的筛选条件，零值表示不过滤。
+type certFilter struct {
+	account      string
+	query        string
+	status       string
+	issuesOnly   bool
+	blockedOnly  bool
+	unissuedOnly bool
+	issues       map[string]struct{}
+	hasExpiry    bool
+	expiryCutoff time.Time
+	hasManaged   bool
+	wantManaged  bool
+}
+
+func newCertFilter(req *certshipv1.ListCertificatesRequest, now time.Time) certFilter {
+	issueSet := make(map[string]struct{}, len(req.GetOwnershipIssues()))
+	for _, iss := range req.GetOwnershipIssues() {
+		if trimmed := strings.TrimSpace(iss); trimmed != "" {
+			issueSet[trimmed] = struct{}{}
 		}
 	}
-	if !live.MatchesCloudCert {
-		return &certshipv1.DiagnosticCheck{
-			Name:            "live_tls",
-			Status:          "warn",
-			Code:            "live_tls_mismatch",
-			Message:         fmt.Sprintf("线上 443 返回证书（到期 %s）与云端当前记录不一致，可能处于生效延迟或解析指向外部源", live.NotAfter),
-			SuggestedAction: "核对当前域名 CNAME 指向是否已切到对应 CDN/OSS 实例",
-		}
+	f := certFilter{
+		account:      strings.TrimSpace(req.GetAccountName()),
+		query:        strings.ToLower(strings.TrimSpace(req.GetQuery())),
+		status:       strings.TrimSpace(req.GetStatus()),
+		issuesOnly:   req.GetIssuesOnly(),
+		blockedOnly:  req.GetBlockedOnly(),
+		unissuedOnly: req.GetUnissuedOnly(),
+		issues:       issueSet,
+		hasExpiry:    req.ExpiringWithinDays != nil && req.GetExpiringWithinDays() > 0,
+		expiryCutoff: time.Time{},
+		hasManaged:   req.Managed != nil,
+		wantManaged:  req.GetManaged(),
 	}
-	return &certshipv1.DiagnosticCheck{
-		Name:    "live_tls",
-		Status:  "ok",
-		Code:    "ok",
-		Message: fmt.Sprintf("线上 443 证书与云端一致（到期 %s）", live.NotAfter),
+	if f.hasExpiry {
+		f.expiryCutoff = now.Add(time.Duration(req.GetExpiringWithinDays()) * 24 * time.Hour)
 	}
+	return f
+}
+
+// empty 报告是否没有任何筛选条件。
+func (f certFilter) empty() bool {
+	return f.account == "" && f.query == "" && f.status == "" &&
+		!f.issuesOnly && !f.blockedOnly && !f.unissuedOnly &&
+		len(f.issues) == 0 && !f.hasExpiry && !f.hasManaged
+}
+
+// matchesFlags 检查状态、问题、阻塞、签发与托管类条件。
+func (f certFilter) matchesFlags(item *certshipv1.CertificateItem) bool {
+	switch {
+	case f.status != "" && item.GetStatus() != f.status:
+		return false
+	case f.issuesOnly && len(item.GetOwnershipIssues()) == 0:
+		return false
+	case f.blockedOnly && item.GetBlockedReason() == "":
+		return false
+	case f.unissuedOnly && item.GetExpiresAt() != "":
+		return false
+	case len(f.issues) > 0 && !itemHasAnyIssue(item, f.issues):
+		return false
+	case f.hasManaged && item.GetManaged() != f.wantManaged:
+		return false
+	default:
+		return true
+	}
+}
+
+func (f certFilter) matches(item *certshipv1.CertificateItem) bool {
+	if f.account != "" && !itemInvolvesAccount(item, f.account) {
+		return false
+	}
+	if !f.matchesFlags(item) {
+		return false
+	}
+	if f.hasExpiry && !itemExpiresBefore(item, f.expiryCutoff) {
+		return false
+	}
+	return f.query == "" || itemMatchesQuery(item, f.query)
 }
 
 func filterCertificates(items []*certshipv1.CertificateItem, req *certshipv1.ListCertificatesRequest, now time.Time) []*certshipv1.CertificateItem {
 	if req == nil {
 		return items
 	}
-	accountFilter := strings.TrimSpace(req.GetAccountName())
-	queryFilter := strings.ToLower(strings.TrimSpace(req.GetQuery()))
-	statusFilter := strings.TrimSpace(req.GetStatus())
-	issuesOnly := req.GetIssuesOnly()
-	blockedOnly := req.GetBlockedOnly()
-	unissuedOnly := req.GetUnissuedOnly()
-	issueSet := make(map[string]struct{}, len(req.OwnershipIssues))
-	for _, iss := range req.OwnershipIssues {
-		if trimmed := strings.TrimSpace(iss); trimmed != "" {
-			issueSet[trimmed] = struct{}{}
-		}
-	}
-	hasExpiryFilter := req.ExpiringWithinDays != nil && *req.ExpiringWithinDays > 0
-	var expiryCutoff time.Time
-	if hasExpiryFilter {
-		expiryCutoff = now.Add(time.Duration(*req.ExpiringWithinDays) * 24 * time.Hour)
-	}
-	hasManagedFilter := req.Managed != nil
-	wantManaged := req.GetManaged()
-
-	if accountFilter == "" && queryFilter == "" && statusFilter == "" && !issuesOnly && !blockedOnly && !unissuedOnly && len(issueSet) == 0 && !hasExpiryFilter && !hasManagedFilter {
+	f := newCertFilter(req, now)
+	if f.empty() {
 		return items
 	}
-
 	filtered := make([]*certshipv1.CertificateItem, 0, len(items))
 	for _, item := range items {
-		if accountFilter != "" && !itemInvolvesAccount(item, accountFilter) {
-			continue
+		if f.matches(item) {
+			filtered = append(filtered, item)
 		}
-		if statusFilter != "" && item.Status != statusFilter {
-			continue
-		}
-		if issuesOnly && len(item.OwnershipIssues) == 0 {
-			continue
-		}
-		if blockedOnly && item.BlockedReason == "" {
-			continue
-		}
-		if unissuedOnly && item.ExpiresAt != "" {
-			continue
-		}
-		if len(issueSet) > 0 && !itemHasAnyIssue(item, issueSet) {
-			continue
-		}
-		if hasManagedFilter && item.Managed != wantManaged {
-			continue
-		}
-		if hasExpiryFilter && !itemExpiresBefore(item, expiryCutoff) {
-			continue
-		}
-		if queryFilter != "" && !itemMatchesQuery(item, queryFilter) {
-			continue
-		}
-		filtered = append(filtered, item)
 	}
 	return filtered
 }
 
 func itemInvolvesAccount(item *certshipv1.CertificateItem, account string) bool {
-	return item.AccountName == account ||
-		item.OssAccountName == account ||
-		item.CdnAccountName == account ||
-		item.DnsAccountName == account
+	return item.GetAccountName() == account ||
+		item.GetOssAccountName() == account ||
+		item.GetCdnAccountName() == account ||
+		item.GetDnsAccountName() == account
 }
 
 func itemHasAnyIssue(item *certshipv1.CertificateItem, want map[string]struct{}) bool {
-	for _, iss := range item.OwnershipIssues {
+	for _, iss := range item.GetOwnershipIssues() {
 		if _, ok := want[iss]; ok {
 			return true
 		}
@@ -607,10 +718,10 @@ func itemHasAnyIssue(item *certshipv1.CertificateItem, want map[string]struct{})
 }
 
 func itemExpiresBefore(item *certshipv1.CertificateItem, cutoff time.Time) bool {
-	if item.ExpiresAt == "" {
+	if item.GetExpiresAt() == "" {
 		return false
 	}
-	t, err := time.Parse(time.RFC3339, item.ExpiresAt)
+	t, err := time.Parse(time.RFC3339, item.GetExpiresAt())
 	if err != nil {
 		return false
 	}
@@ -619,14 +730,14 @@ func itemExpiresBefore(item *certshipv1.CertificateItem, cutoff time.Time) bool 
 
 func itemMatchesQuery(item *certshipv1.CertificateItem, q string) bool {
 	fields := []string{
-		item.Domain,
-		item.Bucket,
-		item.AccountName,
-		item.OssAccountName,
-		item.CdnAccountName,
-		item.DnsAccountName,
-		item.DnsZone,
-		item.ErrorCode,
+		item.GetDomain(),
+		item.GetBucket(),
+		item.GetAccountName(),
+		item.GetOssAccountName(),
+		item.GetCdnAccountName(),
+		item.GetDnsAccountName(),
+		item.GetDnsZone(),
+		item.GetErrorCode(),
 	}
 	for _, f := range fields {
 		if strings.Contains(strings.ToLower(f), q) {
@@ -661,14 +772,24 @@ func currentCertificates(snapshot discovery.Result, states map[string]*ent.Domai
 }
 
 func mapCertificateItem(info discovery.DomainInfo, state *ent.Domain) *certshipv1.CertificateItem {
+	// 本地状态字段在 state 非空时填充，证书时间与状态在有云端证书时填充
 	item := &certshipv1.CertificateItem{
+		Id:              "",
 		Domain:          info.Domain,
 		Bucket:          info.Bucket,
 		Region:          info.Region,
 		AccountName:     accountName(info.Account),
+		Status:          certStatusPending,
+		IssuedAt:        "",
+		ExpiresAt:       "",
+		ErrorMessage:    "",
 		DeployTarget:    string(info.DeployTarget()),
+		BlockedReason:   "",
 		Origin:          string(info.Origin),
-		Status:          "pending",
+		Managed:         false,
+		RetryCount:      0,
+		NextRetryAt:     "",
+		ErrorKind:       "",
 		OssAccountName:  accountName(info.OSSAccount),
 		CdnAccountName:  accountName(info.CDNAccount),
 		DnsAccountName:  accountName(info.DNSAccount),
@@ -676,11 +797,13 @@ func mapCertificateItem(info discovery.DomainInfo, state *ent.Domain) *certshipv
 		DnsStatus:       string(info.DNSStatus),
 		DnsNameservers:  append([]string(nil), info.DNSNameservers...),
 		OwnershipIssues: issueStrings(info.OwnershipIssues),
+		ErrorCode:       "",
+		FailedAccount:   "",
 	}
 	if state != nil {
 		item.Id = state.ID
 		item.Managed = state.Managed
-		item.RetryCount = uint32(state.RetryCount)
+		item.RetryCount = model.ClampUint32(state.RetryCount)
 		item.ErrorKind = string(state.ErrorKind)
 		item.ErrorMessage = state.ErrorMessage
 		item.ErrorCode = state.ErrorCode
@@ -691,9 +814,9 @@ func mapCertificateItem(info discovery.DomainInfo, state *ent.Domain) *certshipv
 	if cert := info.CloudCert(); cert != nil {
 		item.IssuedAt = cert.ValidStartDate.UTC().Format(time.RFC3339)
 		item.ExpiresAt = cert.ValidEndDate.UTC().Format(time.RFC3339)
-		item.Status = "active"
+		item.Status = certStatusActive
 		if !cert.ValidEndDate.After(time.Now()) {
-			item.Status = "error"
+			item.Status = certStatusError
 		}
 	}
 	return item
@@ -722,7 +845,7 @@ func issueStrings(issues []discovery.OwnershipIssue) []string {
 // 这是"我不想让 certship 管这个域名"的正确表达方式——记录、历史和证书都留着,
 // 只是不再自动签发续期。恢复托管时顺带清掉阻塞与退避,让它能立刻重新开始。
 func (s *Server) SetCertificateManaged(ctx context.Context, req *certshipv1.SetCertificateManagedRequest) (*certshipv1.SetCertificateManagedResponse, error) {
-	id := strings.TrimSpace(req.Id)
+	id := strings.TrimSpace(req.GetId())
 	domainName := strings.TrimSpace(req.GetDomain())
 	if id == "" && domainName == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "id 或 domain 不能同时为空")
@@ -745,8 +868,8 @@ func (s *Server) SetCertificateManaged(ctx context.Context, req *certshipv1.SetC
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 
-	updater := record.Update().SetManaged(req.Managed)
-	if req.Managed {
+	updater := record.Update().SetManaged(req.GetManaged())
+	if req.GetManaged() {
 		updater = updater.
 			SetBlockedReason("").
 			SetErrorKind(domain.ErrorKindNone).
@@ -755,14 +878,14 @@ func (s *Server) SetCertificateManaged(ctx context.Context, req *certshipv1.SetC
 			SetRetryCount(0).
 			ClearNextRetryAt()
 	}
-	if err := updater.Exec(ctx); err != nil {
+	if err = updater.Exec(ctx); err != nil {
 		s.logger.Error("更新托管状态失败", zap.String("domain", record.Domain), zap.Error(err))
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 
 	s.logger.Info("域名托管状态已变更",
 		zap.String("domain", record.Domain),
-		zap.Bool("managed", req.Managed),
+		zap.Bool("managed", req.GetManaged()),
 	)
 	return &certshipv1.SetCertificateManagedResponse{}, nil
 }

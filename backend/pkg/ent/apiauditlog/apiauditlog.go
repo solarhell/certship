@@ -141,7 +141,7 @@ func ActorTypeValidator(at ActorType) error {
 	}
 }
 
-// OrderOption defines the ordering options for the ApiAuditLog queries.
+// OrderOption defines the ordering options for the APIAuditLog queries.
 type OrderOption func(*sql.Selector)
 
 // ByID orders the results by the id field.

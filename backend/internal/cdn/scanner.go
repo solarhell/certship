@@ -1,6 +1,7 @@
 package cdn
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -22,6 +23,9 @@ type DomainInfo struct {
 	Cert *CertInfo
 }
 
+// ErrNoCert 表示 CDN 域名确认未配置证书（或 HTTPS 未开启），区别于查询失败。
+var ErrNoCert = errors.New("cdn domain has no certificate")
+
 // CertInfo CDN 域名上已配置证书的有效期
 type CertInfo struct {
 	ValidStartDate time.Time
@@ -34,7 +38,7 @@ type CertInfo struct {
 // 语义上等价于 OSS 侧非 Enabled 的 cname。
 // 任何一页失败都返回 error:残缺的域名列表不能用来判定下线。
 func (m *Manager) ListDomains(accessKeyID, accessKeySecret string) ([]DomainInfo, error) {
-	client, err := newClient(accessKeyID, accessKeySecret)
+	client, err := m.newClient(accessKeyID, accessKeySecret)
 	if err != nil {
 		return nil, fmt.Errorf("创建 CDN 客户端失败: %w", err)
 	}
@@ -43,13 +47,13 @@ func (m *Manager) ListDomains(accessKeyID, accessKeySecret string) ([]DomainInfo
 	var domains []DomainInfo
 
 	for pageNumber := int32(1); ; pageNumber++ {
-		req := &cdn.DescribeUserDomainsRequest{}
-		req.SetPageSize(pageSize)
-		req.SetPageNumber(pageNumber)
+		req := new(cdn.DescribeUserDomainsRequest).
+			SetPageSize(pageSize).
+			SetPageNumber(pageNumber)
 
-		resp, err := client.DescribeUserDomains(req)
-		if err != nil {
-			return nil, fmt.Errorf("查询 CDN 域名列表第 %d 页失败: %w", pageNumber, err)
+		resp, describeErr := client.DescribeUserDomains(req)
+		if describeErr != nil {
+			return nil, fmt.Errorf("查询 CDN 域名列表第 %d 页失败: %w", pageNumber, describeErr)
 		}
 		if resp == nil || resp.Body == nil || resp.Body.Domains == nil {
 			return nil, fmt.Errorf("查询 CDN 域名列表第 %d 页返回不完整响应", pageNumber)
@@ -62,8 +66,11 @@ func (m *Manager) ListDomains(accessKeyID, accessKeySecret string) ([]DomainInfo
 				continue
 			}
 			info := DomainInfo{
-				Domain: name,
-				SSLOn:  deref(d.SslProtocol) == "on",
+				Domain:       name,
+				SourceBucket: "",
+				SourceRegion: "",
+				SSLOn:        deref(d.SslProtocol) == "on",
+				Cert:         nil,
 			}
 			if d.Sources != nil {
 				info.SourceBucket, info.SourceRegion = parseOSSSource(d.Sources.Source)
@@ -78,15 +85,14 @@ func (m *Manager) ListDomains(accessKeyID, accessKeySecret string) ([]DomainInfo
 	return domains, nil
 }
 
-// DescribeCert 查询 CDN 域名上已配置证书的有效期,查不到返回 nil
+// DescribeCert 查询 CDN 域名上已配置证书的有效期,确认未配置证书时返回 [ErrNoCert]
 func (m *Manager) DescribeCert(accessKeyID, accessKeySecret, domain string) (*CertInfo, error) {
-	client, err := newClient(accessKeyID, accessKeySecret)
+	client, err := m.newClient(accessKeyID, accessKeySecret)
 	if err != nil {
 		return nil, err
 	}
 
-	req := &cdn.DescribeDomainCertificateInfoRequest{}
-	req.SetDomainName(domain)
+	req := new(cdn.DescribeDomainCertificateInfoRequest).SetDomainName(domain)
 
 	resp, err := client.DescribeDomainCertificateInfo(req)
 	if err != nil {
@@ -97,27 +103,25 @@ func (m *Manager) DescribeCert(accessKeyID, accessKeySecret, domain string) (*Ce
 		return nil, fmt.Errorf("查询 CDN 域名 %s 证书返回不完整响应", domain)
 	}
 	if len(resp.Body.CertInfos.CertInfo) == 0 {
-		return nil, nil
+		return nil, ErrNoCert
 	}
 
 	info := resp.Body.CertInfos.CertInfo[0]
 	if info.ServerCertificateStatus != nil && *info.ServerCertificateStatus != "on" {
-		return nil, nil
+		return nil, ErrNoCert
 	}
 	end, ok := certtime.Parse(deref(info.CertExpireTime))
 	if !ok {
 		return nil, fmt.Errorf("CDN 域名 %s 的证书有效期无法解析", domain)
 	}
-	cert := &CertInfo{ValidEndDate: end}
-	if start, ok := certtime.Parse(deref(info.CertStartTime)); ok {
-		cert.ValidStartDate = start
-	}
-	return cert, nil
+	// 起始时间解析失败时保持零值
+	start, _ := certtime.Parse(deref(info.CertStartTime))
+	return &CertInfo{ValidStartDate: start, ValidEndDate: end}, nil
 }
 
 // parseOSSSource 从源站列表里找出 OSS 类型的源站,解析出 bucket 与 region。
 // 形如 my-bucket.oss-cn-hangzhou.aliyuncs.com / my-bucket.oss-cn-hangzhou-internal.aliyuncs.com
-func parseOSSSource(sources []*cdn.DescribeUserDomainsResponseBodyDomainsPageDataSourcesSource) (bucket, region string) {
+func parseOSSSource(sources []*cdn.DescribeUserDomainsResponseBodyDomainsPageDataSourcesSource) (string, string) {
 	for _, src := range sources {
 		content := deref(src.Content)
 		if content == "" {
@@ -128,8 +132,8 @@ func parseOSSSource(sources []*cdn.DescribeUserDomainsResponseBodyDomainsPageDat
 		if !ok || name == "" {
 			continue
 		}
-		region, _, ok = strings.Cut(rest, ".")
-		if !ok || region == "" {
+		region, _, found := strings.Cut(rest, ".")
+		if !found || region == "" {
 			continue
 		}
 		region = strings.TrimSuffix(region, "-internal")

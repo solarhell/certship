@@ -27,7 +27,7 @@ func Load(path string) (*Config, error) {
 		return nil, fmt.Errorf("读取配置文件失败: %w", err)
 	}
 
-	c := &Config{}
+	c := new(Config)
 	if err := k.Unmarshal("", c); err != nil {
 		return nil, fmt.Errorf("解析配置文件失败: %w", err)
 	}

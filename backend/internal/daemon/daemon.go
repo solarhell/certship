@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -30,13 +31,36 @@ import (
 // 压得低是因为每个任务都要写阿里云 DNS 记录并向 CA 发起订单,两边都有速率限制。
 const renewConcurrency = 4
 
-type Daemon struct {
-	logger   *zap.Logger
-	inflight sync.Map
+// Option 调整 Daemon 访问云端的方式，主要用于把云 API 指向自定义端点。
+type Option func(*Daemon)
+
+// WithDiscoveryOptions 透传给云资源盘点（discovery.Run）的选项。
+func WithDiscoveryOptions(opts ...discovery.Option) Option {
+	return func(d *Daemon) { d.discovery = append(d.discovery, opts...) }
 }
 
-func New(logger *zap.Logger) *Daemon {
-	return &Daemon{logger: logger}
+// WithTargetOptions 设置部署与预检时创建 OSS 与 CDN 客户端的选项。
+func WithTargetOptions(ossOpts []oss.ScannerOption, cdnOpts []cdnpkg.Option) Option {
+	return func(d *Daemon) {
+		d.ossOptions = append(d.ossOptions, ossOpts...)
+		d.cdnOptions = append(d.cdnOptions, cdnOpts...)
+	}
+}
+
+func New(logger *zap.Logger, opts ...Option) *Daemon {
+	d := &Daemon{logger: logger, inflight: sync.Map{}, discovery: nil, ossOptions: nil, cdnOptions: nil}
+	for _, opt := range opts {
+		opt(d)
+	}
+	return d
+}
+
+type Daemon struct {
+	logger     *zap.Logger
+	inflight   sync.Map
+	discovery  []discovery.Option
+	ossOptions []oss.ScannerOption
+	cdnOptions []cdnpkg.Option
 }
 
 func (d *Daemon) Run(ctx context.Context) error {
@@ -104,8 +128,8 @@ func (d *Daemon) ensureACMEAccount(ctx context.Context, mgr *acme.Manager, setti
 		return nil, fmt.Errorf("准备 ACME 账号失败: %w", err)
 	}
 	if account.Registered {
-		if err := database.SaveACMEAccount(ctx, account.KeyPEM, account.RegistrationJSON); err != nil {
-			d.logger.Warn("保存 ACME 账号信息失败", zap.Error(err))
+		if saveErr := database.SaveACMEAccount(ctx, account.KeyPEM, account.RegistrationJSON); saveErr != nil {
+			d.logger.Warn("保存 ACME 账号信息失败", zap.Error(saveErr))
 		}
 	}
 	return account, nil
@@ -119,12 +143,12 @@ func (d *Daemon) cycle(ctx context.Context) {
 		d.logger.Error("读取配置失败", zap.Error(err))
 		return
 	}
-	snapshot, err := cloudstate.Refresh(ctx, d.logger, true)
+	snapshot, err := cloudstate.Refresh(ctx, d.logger, true, d.discovery...)
 	if err != nil {
 		d.logger.Error("获取云资源失败", zap.Error(err))
 		return
 	}
-	if _, err := management.Load(ctx, snapshot); err != nil {
+	if _, err = management.Load(ctx, snapshot); err != nil {
 		d.logger.Error("读取托管设置失败", zap.Error(err))
 		return
 	}
@@ -139,7 +163,7 @@ const auditLogRetention = 90 * 24 * time.Hour
 
 func (d *Daemon) pruneAuditLogs(ctx context.Context) {
 	cutoff := time.Now().UTC().Add(-auditLogRetention)
-	deleted, err := database.GetClient().ApiAuditLog.Delete().
+	deleted, err := database.GetClient().APIAuditLog.Delete().
 		Where(apiauditlog.CreatedAtLT(cutoff)).
 		Exec(ctx)
 	if err != nil {
@@ -163,7 +187,7 @@ func (d *Daemon) notifyDomainState(ctx context.Context, domainName string, state
 		return
 	}
 	database.SendToAllFeishuChannels(ctx, text, d.logger)
-	if err := dom.Update().
+	if err = dom.Update().
 		SetNotifiedState(string(state)).
 		SetLastNotifiedAt(now).
 		Exec(ctx); err != nil {
@@ -189,18 +213,18 @@ func (d *Daemon) checkAndRedeploy(ctx context.Context, snapshot discovery.Result
 		if !ok {
 			continue
 		}
-		tl := &taskLog{ctx: ctx}
-		if err := d.preflight(ctx, info, tl); err != nil {
+		tl := &taskLog{ctx: ctx, task: nil, entries: nil}
+		if err = d.preflight(ctx, info, tl); err != nil {
 			d.logger.Warn("跳过证书补部署", zap.String("domain", dom.Domain), zap.Error(err))
 			continue
 		}
-		if err := d.deploy(ctx, info, dom.CertPem, dom.KeyPem, tl); err != nil {
+		if err = d.deploy(ctx, info, dom.CertPem, dom.KeyPem, tl); err != nil {
 			d.logger.Warn("补部署证书失败", zap.String("domain", dom.Domain), zap.Error(err))
 			continue
 		}
 		d.logger.Info("补部署证书成功", zap.String("domain", dom.Domain))
 		if dom.Status != entdomain.StatusActive || dom.ErrorMessage != "" || dom.ErrorCode != "" || dom.FailedAccount != "" || dom.ErrorKind != entdomain.ErrorKindNone || dom.RetryCount > 0 || dom.NextRetryAt != nil {
-			if err := dom.Update().
+			if err = dom.Update().
 				SetStatus(entdomain.StatusActive).
 				SetErrorMessage("").
 				SetErrorCode("").
@@ -298,12 +322,12 @@ func (d *Daemon) createRenewTasks(ctx context.Context, renewBeforeDays int, snap
 			continue
 		}
 
-		err := db.RenewTask.Create().
+		createErr := db.RenewTask.Create().
 			SetDomain(dom.Domain).
 			SetTrigger(renewtask.TriggerAuto).
 			Exec(ctx)
-		if err != nil {
-			d.logger.Warn("创建续期任务失败", zap.String("domain", dom.Domain), zap.Error(err))
+		if createErr != nil {
+			d.logger.Warn("创建续期任务失败", zap.String("domain", dom.Domain), zap.Error(createErr))
 		} else {
 			d.logger.Info("已创建续期任务", zap.String("domain", dom.Domain))
 		}
@@ -385,12 +409,11 @@ func (l *taskLog) appendf(format string, args ...any) {
 // 三段是解耦的:预检不过就绝不去 ACME 签证书,证书够新就直接复用现有的去重试部署。
 // 这样"签发成功、部署失败"的域名重试起来不再消耗 Let's Encrypt 配额。
 func (d *Daemon) executeTask(ctx context.Context, task *ent.RenewTask, acmeMgr *acme.Manager, acmeAccount *acme.Account, settings *ent.AppSettings) {
-	db := database.GetClient()
 	log := d.logger.With(
 		zap.String("task_id", task.ID),
 		zap.String("domain", task.Domain),
 	)
-	tl := &taskLog{ctx: ctx, task: task}
+	tl := &taskLog{ctx: ctx, task: task, entries: nil}
 
 	if task.Domain == "" {
 		d.failTask(ctx, task, nil, "", log, tl, renewerr.Permanent("任务缺少 domain 字段"))
@@ -403,33 +426,21 @@ func (d *Daemon) executeTask(ctx context.Context, task *ent.RenewTask, acmeMgr *
 		return
 	}
 	defer d.inflight.Delete(task.Domain)
-	now := time.Now()
-	claimed, err := db.RenewTask.Update().Where(renewtask.IDEQ(task.ID), renewtask.StatusEQ(renewtask.StatusPending)).SetStatus(renewtask.StatusRunning).SetStartedAt(now).Save(ctx)
-	if err != nil {
-		log.Error("领取续期任务失败", zap.Error(err))
-		return
-	}
-	if claimed != 1 {
+	if !claimTask(ctx, task, log) {
 		return
 	}
 
 	tl.appendf("开始执行续期任务,域名: %s", task.Domain)
 	log.Info("开始执行续期任务")
 
-	dom, err := db.Domain.Query().
-		Where(entdomain.DomainEQ(task.Domain)).
-		Only(ctx)
+	dom, err := loadManagedDomain(ctx, task.Domain)
 	if err != nil {
-		d.failTask(ctx, task, nil, "", log, tl, fmt.Errorf("查询域名 %s 失败: %w", task.Domain, err))
+		// 查询失败时 dom 为 nil,只能直报;已暂停托管时 dom 有效,按域名记录失败
+		d.failTask(ctx, task, dom, "", log, tl, err)
 		return
 	}
 
-	if !dom.Managed {
-		d.failTask(ctx, task, dom, "", log, tl, renewerr.Permanent("域名 %s 已暂停托管", task.Domain))
-		return
-	}
-
-	info, err := cloudstate.Resolve(ctx, d.logger, dom.Domain, false)
+	info, err := cloudstate.Resolve(ctx, d.logger, dom.Domain, false, d.discovery...)
 	if err != nil {
 		d.failTask(ctx, task, dom, "", log, tl, err)
 		return
@@ -441,17 +452,17 @@ func (d *Daemon) executeTask(ctx context.Context, task *ent.RenewTask, acmeMgr *
 	tl.appendf("所属云账号: %s,部署目标: %s", targetAccount, info.DeployTarget())
 
 	// 第一步:目标侧还认不认这个域名
-	if err := d.preflight(ctx, info, tl); err != nil {
+	if err = d.preflight(ctx, info, tl); err != nil {
 		d.failTask(ctx, task, dom, targetAccount, log, tl, err)
 		return
 	}
 
 	// 第二步:拿到一张可用证书(够新就复用,不够才去签)
-	certPEM, keyPEM, expiry, issued, certAccount, err := d.ensureCert(ctx, dom, acmeMgr, acmeAccount, settings, tl)
+	material, err := d.ensureCert(ctx, dom, acmeMgr, acmeAccount, settings, tl)
 	if err != nil {
 		failedAcct := targetAccount
-		if certAccount != "" {
-			failedAcct = certAccount
+		if material.dnsAccountName != "" {
+			failedAcct = material.dnsAccountName
 		}
 		d.failTask(ctx, task, dom, failedAcct, log, tl, err)
 		return
@@ -459,48 +470,65 @@ func (d *Daemon) executeTask(ctx context.Context, task *ent.RenewTask, acmeMgr *
 	afterIssue := time.Now()
 
 	// 先持久保存签发材料，再调用云写接口；部署失败后可直接复用。
-	if err := saveCertificate(ctx, dom, certPEM, keyPEM); err != nil {
+	if err = saveCertificate(ctx, dom, material.certPEM, material.keyPEM); err != nil {
 		d.failTask(ctx, task, dom, targetAccount, log, tl, err)
 		return
 	}
-	// DNS 挑战期间绑定位置或托管意图可能变化，写入前再次从云上确认。
-	if issued {
-		info, err = cloudstate.ResolveSince(ctx, d.logger, dom.Domain, afterIssue)
-	} else {
-		info, err = cloudstate.Resolve(ctx, d.logger, dom.Domain, false)
-	}
-	if err != nil {
-		d.failTask(ctx, task, dom, targetAccount, log, tl, err)
-		return
-	}
+	info, err = d.reconfirmTarget(ctx, dom, material.issued, afterIssue, tl)
 	if info.Account != nil {
 		targetAccount = info.Account.Name
 	}
-	current, err := db.Domain.Get(ctx, dom.ID)
 	if err != nil {
-		d.failTask(ctx, task, dom, targetAccount, log, tl, err)
-		return
-	}
-	if !current.Managed {
-		d.failTask(ctx, task, dom, targetAccount, log, tl, renewerr.Permanent("域名 %s 已暂停托管", dom.Domain))
-		return
-	}
-	if err := d.preflight(ctx, info, tl); err != nil {
 		d.failTask(ctx, task, dom, targetAccount, log, tl, err)
 		return
 	}
 
 	// 第三步:部署到目标侧
-	if err := d.deploy(ctx, info, certPEM, keyPEM, tl); err != nil {
+	if err = d.deploy(ctx, info, material.certPEM, material.keyPEM, tl); err != nil {
 		d.failTask(ctx, task, dom, targetAccount, log, tl, err)
 		return
 	}
 
+	d.completeTask(ctx, task, dom, material, log, tl)
+}
+
+// loadManagedDomain 读取域名记录并确认仍在托管中。
+// 记录存在但已暂停托管时同时返回记录与错误。
+func loadManagedDomain(ctx context.Context, domain string) (*ent.Domain, error) {
+	dom, err := database.GetClient().Domain.Query().
+		Where(entdomain.DomainEQ(domain)).
+		Only(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("查询域名 %s 失败: %w", domain, err)
+	}
+	if !dom.Managed {
+		return dom, renewerr.Permanent("域名 %s 已暂停托管", domain)
+	}
+	return dom, nil
+}
+
+// claimTask 把 pending 任务原子地改为 running;只有领取成功的调用方继续执行。
+func claimTask(ctx context.Context, task *ent.RenewTask, log *zap.Logger) bool {
+	claimed, err := database.GetClient().RenewTask.Update().
+		Where(renewtask.IDEQ(task.ID), renewtask.StatusEQ(renewtask.StatusPending)).
+		SetStatus(renewtask.StatusRunning).
+		SetStartedAt(time.Now()).
+		Save(ctx)
+	if err != nil {
+		log.Error("领取续期任务失败", zap.Error(err))
+		return false
+	}
+	return claimed == 1
+}
+
+// completeTask 部署成功后更新域名记录、标记任务成功并通知。
+func (d *Daemon) completeTask(ctx context.Context, task *ent.RenewTask, dom *ent.Domain, material certMaterial, log *zap.Logger, tl *taskLog) {
+	expiry := material.expiry
 	// 更新域名记录,清掉全部失败痕迹
 	updater := dom.Update().
 		SetExpiresAt(expiry).
-		SetCertPem(certPEM).
-		SetKeyPem(keyPEM).
+		SetCertPem(material.certPEM).
+		SetKeyPem(material.keyPEM).
 		SetStatus(entdomain.StatusActive).
 		SetErrorMessage("").
 		SetErrorCode("").
@@ -531,6 +559,34 @@ func (d *Daemon) executeTask(ctx context.Context, task *ent.RenewTask, acmeMgr *
 	log.Info("续期任务执行成功", zap.Time("expires_at", expiry))
 }
 
+// reconfirmTarget 在签发后、写入云端前再次确认部署目标:DNS 挑战期间绑定位置或托管意图可能变化。
+//
+// 新签发的证书要求观测不早于 afterIssue;复用旧证书时允许使用缓存观测。
+// 云上解析成功后返回的 DomainInfo 即使伴随错误也有效,调用方据此记录失败账号。
+func (d *Daemon) reconfirmTarget(ctx context.Context, dom *ent.Domain, issued bool, afterIssue time.Time, tl *taskLog) (discovery.DomainInfo, error) {
+	var info discovery.DomainInfo
+	var err error
+	if issued {
+		info, err = cloudstate.ResolveSince(ctx, d.logger, dom.Domain, afterIssue, d.discovery...)
+	} else {
+		info, err = cloudstate.Resolve(ctx, d.logger, dom.Domain, false, d.discovery...)
+	}
+	if err != nil {
+		return discovery.DomainInfo{}, err
+	}
+	current, err := database.GetClient().Domain.Get(ctx, dom.ID)
+	if err != nil {
+		return info, err
+	}
+	if !current.Managed {
+		return info, renewerr.Permanent("域名 %s 已暂停托管", dom.Domain)
+	}
+	if err = d.preflight(ctx, info, tl); err != nil {
+		return info, err
+	}
+	return info, nil
+}
+
 // preflight 部署前确认目标侧还接受这个域名。
 //
 // 这是最省钱的一道闸:域名早就从 bucket 解绑、或从 CDN 下线时,
@@ -545,9 +601,9 @@ func (d *Daemon) preflight(ctx context.Context, info discovery.DomainInfo, tl *t
 		return fmt.Errorf("云账号配置已变更，请重新扫描后重试")
 	}
 	if info.DeployTarget() == discovery.DeployTargetCDN {
-		online, err := cdnpkg.NewManager(d.logger).CheckOnline(account.AccessKeyID, account.AccessKeySecret, info.Domain)
-		if err != nil {
-			return fmt.Errorf("预检 CDN 域名 %s 失败: %w", info.Domain, err)
+		online, checkErr := cdnpkg.NewManager(d.logger, d.cdnOptions...).CheckOnline(account.AccessKeyID, account.AccessKeySecret, info.Domain)
+		if checkErr != nil {
+			return fmt.Errorf("预检 CDN 域名 %s 失败: %w", info.Domain, checkErr)
 		}
 		if !online {
 			return renewerr.Permanent("域名 %s 已不是账号 %s 下 online 的 CDN 加速域名", info.Domain, account.Name)
@@ -555,7 +611,7 @@ func (d *Daemon) preflight(ctx context.Context, info discovery.DomainInfo, tl *t
 		tl.appendf("✓ 预检通过: %s 在 CDN 上处于 online", info.Domain)
 		return nil
 	}
-	online, err := cdnpkg.NewManager(d.logger).CheckOnline(account.AccessKeyID, account.AccessKeySecret, info.Domain)
+	online, err := cdnpkg.NewManager(d.logger, d.cdnOptions...).CheckOnline(account.AccessKeyID, account.AccessKeySecret, info.Domain)
 	if err != nil {
 		return fmt.Errorf("确认 OSS 域名未迁往 CDN: %w", err)
 	}
@@ -563,12 +619,12 @@ func (d *Daemon) preflight(ctx context.Context, info discovery.DomainInfo, tl *t
 		return fmt.Errorf("域名 %s 已迁往 CDN，请重新扫描后重试", info.Domain)
 	}
 
-	cname, err := oss.NewScanner(d.logger).FindCname(ctx, account, info.Bucket, info.Region, info.Domain)
+	cname, err := oss.NewScanner(d.logger, d.ossOptions...).FindCname(ctx, account, info.Bucket, info.Region, info.Domain)
+	if errors.Is(err, oss.ErrCnameNotFound) {
+		return renewerr.Permanent("域名 %s 已不在 bucket %s 的自定义域名列表中", info.Domain, info.Bucket)
+	}
 	if err != nil {
 		return fmt.Errorf("预检 OSS 域名 %s 失败: %w", info.Domain, err)
-	}
-	if cname == nil {
-		return renewerr.Permanent("域名 %s 已不在 bucket %s 的自定义域名列表中", info.Domain, info.Bucket)
 	}
 	if cname.Status != "Enabled" {
 		return renewerr.Permanent("域名 %s 在 bucket %s 上的状态为 %s,非 Enabled", info.Domain, info.Bucket, cname.Status)
@@ -577,8 +633,18 @@ func (d *Daemon) preflight(ctx context.Context, info discovery.DomainInfo, tl *t
 	return nil
 }
 
-// ensureCert 返回一张可用于部署的证书。
+// certMaterial 是一张可用于部署的证书。
 // issued 表示是否是本次新签发的——复用旧证书时不该刷新 issued_at。
+// dnsAccountName 是做 DNS-01 挑战的账号,签发失败时也可能有值,用于记录失败账号。
+type certMaterial struct {
+	certPEM        string
+	keyPEM         string
+	expiry         time.Time
+	issued         bool
+	dnsAccountName string
+}
+
+// ensureCert 返回一张可用于部署的证书。
 func (d *Daemon) ensureCert(
 	ctx context.Context,
 	dom *ent.Domain,
@@ -586,25 +652,26 @@ func (d *Daemon) ensureCert(
 	acmeAccount *acme.Account,
 	settings *ent.AppSettings,
 	tl *taskLog,
-) (certPEM, keyPEM string, expiry time.Time, issued bool, dnsAccountName string, err error) {
+) (certMaterial, error) {
 	threshold := time.Now().Add(time.Duration(settings.RenewBeforeDays) * 24 * time.Hour)
-	if cert, err := reusableCertificate(dom.Domain, dom.CertPem, dom.KeyPem, threshold); err == nil {
+	if cert, reuseErr := reusableCertificate(dom.Domain, dom.CertPem, dom.KeyPem, threshold); reuseErr == nil {
 		tl.appendf("复用已有证书(到期 %s),跳过签发", cert.NotAfter.Format("2006-01-02"))
-		return dom.CertPem, dom.KeyPem, cert.NotAfter, false, "", nil
+		return certMaterial{certPEM: dom.CertPem, keyPEM: dom.KeyPem, expiry: cert.NotAfter, issued: false, dnsAccountName: ""}, nil
 	}
 
 	db := database.GetClient()
 	allAccounts, err := db.CloudAccount.Query().Where(entcloudaccount.EnabledEQ(true)).All(ctx)
 	if err != nil {
-		return "", "", time.Time{}, false, "", fmt.Errorf("查询启用的云账号失败: %w", err)
+		return certMaterial{}, fmt.Errorf("查询启用的云账号失败: %w", err)
 	}
 
 	// DNS-01 挑战所用账号可能与部署账号不同,探测 zone 实际所在账号
 	resolvers := alidnsutil.ParseResolvers(settings.DNSResolvers)
 	dnsAccount, zone, err := alidnsutil.FindAccountForDomain(ctx, d.logger, dom.Domain, allAccounts, resolvers)
 	if err != nil {
-		return "", "", time.Time{}, false, "", fmt.Errorf("定位 DNS 账号失败: %w", err)
+		return certMaterial{}, fmt.Errorf("定位 DNS 账号失败: %w", err)
 	}
+	failed := certMaterial{certPEM: "", keyPEM: "", expiry: time.Time{}, issued: false, dnsAccountName: dnsAccount.Name}
 	tl.appendf("DNS zone %s，使用账号 %s 做 DNS-01 挑战", zone, dnsAccount.Name)
 
 	tl.appendf("正在申请证书 (DNS-01)...")
@@ -615,51 +682,63 @@ func (d *Daemon) ensureCert(
 		Resolvers:       resolvers,
 	})
 	if err != nil {
-		return "", "", time.Time{}, false, dnsAccount.Name, fmt.Errorf("申请证书失败: %w", err)
+		return failed, fmt.Errorf("申请证书失败: %w", err)
 	}
 
-	expiry, err = acme.ParseCertExpiry(result.CertPEM)
+	expiry, err := acme.ParseCertExpiry(result.CertPEM)
 	if err != nil {
-		return "", "", time.Time{}, false, dnsAccount.Name, fmt.Errorf("解析证书到期时间失败: %w", err)
+		return failed, fmt.Errorf("解析证书到期时间失败: %w", err)
 	}
 	tl.appendf("证书申请成功,到期时间: %s", expiry.Format("2006-01-02"))
-	return result.CertPEM, result.KeyPEM, expiry, true, dnsAccount.Name, nil
+	return certMaterial{certPEM: result.CertPEM, keyPEM: result.KeyPEM, expiry: expiry, issued: true, dnsAccountName: dnsAccount.Name}, nil
 }
 
 // deploy 把证书部署到域名的目标侧
 func (d *Daemon) deploy(ctx context.Context, info discovery.DomainInfo, certPEM, keyPEM string, tl *taskLog) error {
-	account := info.Account
 	if info.DeployTarget() == discovery.DeployTargetCDN {
-		cdnMgr := cdnpkg.NewManager(d.logger)
-		tl.appendf("部署证书到 CDN 域名 %s...", info.Domain)
-		if err := cdnMgr.DeployCert(account.AccessKeyID, account.AccessKeySecret, info.Domain, certPEM, keyPEM); err != nil {
-			return fmt.Errorf("部署证书到 CDN %s 失败: %w", info.Domain, err)
-		}
-		tl.appendf("✓ CDN 证书部署成功: %s", info.Domain)
-
-		// 域名同时绑在 bucket 上时清掉 OSS 侧的旧证书,避免两处过期时间不一致
-		if info.Origin == discovery.OriginBoth && info.OSSAccount != nil && info.OSSBucket != "" {
-			ossScanner := oss.NewScanner(d.logger)
-			ossBinder := oss.NewCertBinder(d.logger)
-			binding := oss.DomainInfo{Domain: info.Domain, Bucket: info.OSSBucket, Region: info.OSSRegion, Account: info.OSSAccount}
-			if cert := ossScanner.GetDomainCert(ctx, binding.Account, binding.Bucket, binding.Region, info.Domain); cert != nil {
-				if err := ossBinder.DeleteCert(ctx, binding); err != nil {
-					tl.appendf("⚠ 删除 OSS 侧证书失败: %v", err)
-				} else {
-					tl.appendf("✓ 已清理 OSS 侧证书: %s", info.Domain)
-				}
-			}
-		}
-		return nil
+		return d.deployCDN(ctx, info, certPEM, keyPEM, tl)
 	}
 
 	tl.appendf("绑定证书到 OSS 自定义域名 %s...", info.Domain)
-	binding := oss.DomainInfo{Domain: info.Domain, Bucket: info.Bucket, Region: info.Region, Account: account}
+	binding := ossBinding(info.Domain, info.Bucket, info.Region, info.Account)
 	if err := oss.NewCertBinder(d.logger).BindCert(ctx, binding, certPEM, keyPEM); err != nil {
 		return fmt.Errorf("绑定证书到 OSS %s 失败: %w", info.Domain, err)
 	}
 	tl.appendf("✓ OSS 证书绑定成功: %s (bucket: %s)", info.Domain, info.Bucket)
 	return nil
+}
+
+// deployCDN 把证书部署到 CDN 域名;域名同时绑在 bucket 上时再清掉 OSS 侧的旧证书。
+func (d *Daemon) deployCDN(ctx context.Context, info discovery.DomainInfo, certPEM, keyPEM string, tl *taskLog) error {
+	account := info.Account
+	tl.appendf("部署证书到 CDN 域名 %s...", info.Domain)
+	if err := cdnpkg.NewManager(d.logger, d.cdnOptions...).DeployCert(account.AccessKeyID, account.AccessKeySecret, info.Domain, certPEM, keyPEM); err != nil {
+		return fmt.Errorf("部署证书到 CDN %s 失败: %w", info.Domain, err)
+	}
+	tl.appendf("✓ CDN 证书部署成功: %s", info.Domain)
+
+	// 域名同时绑在 bucket 上时清掉 OSS 侧的旧证书,避免两处过期时间不一致
+	if info.Origin == discovery.OriginBoth && info.OSSAccount != nil && info.OSSBucket != "" {
+		d.clearOSSCert(ctx, ossBinding(info.Domain, info.OSSBucket, info.OSSRegion, info.OSSAccount), tl)
+	}
+	return nil
+}
+
+// clearOSSCert 删除 OSS 自定义域名上已绑定的证书;失败只记日志,不影响 CDN 部署结果。
+func (d *Daemon) clearOSSCert(ctx context.Context, binding oss.DomainInfo, tl *taskLog) {
+	if oss.NewScanner(d.logger, d.ossOptions...).GetDomainCert(ctx, binding.Account, binding.Bucket, binding.Region, binding.Domain) == nil {
+		return
+	}
+	if err := oss.NewCertBinder(d.logger).DeleteCert(ctx, binding); err != nil {
+		tl.appendf("⚠ 删除 OSS 侧证书失败: %v", err)
+		return
+	}
+	tl.appendf("✓ 已清理 OSS 侧证书: %s", binding.Domain)
+}
+
+// ossBinding 构造写 OSS 绑定所需的最小域名信息。
+func ossBinding(domain, bucket, region string, account *ent.CloudAccount) oss.DomainInfo {
+	return oss.DomainInfo{Domain: domain, Bucket: bucket, Region: region, Account: account, OSSCert: nil, CertKnown: false}
 }
 
 // failTask 标记任务失败，并按错误分类更新域名的重试状态
@@ -727,8 +806,8 @@ func (d *Daemon) recordFailure(ctx context.Context, dom *ent.Domain, taskID, acc
 		text += fmt.Sprintf("\n第 %d 次失败，已停止自动重试（%s），需人工处理后手动触发续期", attempts, kindLabel(kind))
 	}
 
-	if err := updater.Exec(ctx); err != nil {
-		d.logger.Warn("更新域名失败状态出错", zap.String("domain", dom.Domain), zap.Error(err))
+	if execErr := updater.Exec(ctx); execErr != nil {
+		d.logger.Warn("更新域名失败状态出错", zap.String("domain", dom.Domain), zap.Error(execErr))
 	}
 
 	d.notifyDomainState(ctx, dom.Domain, state, text)
@@ -742,6 +821,8 @@ func kindLabel(kind entdomain.ErrorKind) string {
 		return "被限速"
 	case entdomain.ErrorKindTransient:
 		return "重试次数已用尽"
+	case entdomain.ErrorKindNone:
+		return string(kind)
 	default:
 		return string(kind)
 	}

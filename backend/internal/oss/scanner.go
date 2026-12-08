@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -15,8 +16,11 @@ import (
 	"github.com/solarhell/certship/pkg/ent"
 )
 
-// OSSCertInfo 从 OSS ListCname 接口读取的现有证书信息
-type OSSCertInfo struct {
+// ErrCnameNotFound 表示域名确认已不在该 bucket 的自定义域名列表中，区别于查询失败。
+var ErrCnameNotFound = errors.New("oss cname not found")
+
+// CertInfo 从 OSS ListCname 接口读取的现有证书信息
+type CertInfo struct {
 	ValidStartDate time.Time
 	ValidEndDate   time.Time
 }
@@ -28,7 +32,7 @@ type DomainInfo struct {
 	Region  string // 如 "cn-hangzhou"
 	Account *ent.CloudAccount
 	// OSSCert 为 nil 表示该域名在 OSS 侧未绑定证书
-	OSSCert   *OSSCertInfo
+	OSSCert   *CertInfo
 	CertKnown bool
 }
 
@@ -49,8 +53,28 @@ type Scanner struct {
 	client func(string, string, string) *alioss.Client
 }
 
-func NewScanner(logger *zap.Logger) *Scanner {
-	return &Scanner{logger: logger, client: newClient}
+// ScannerOption 调整 Scanner 的构造参数。
+type ScannerOption func(*Scanner)
+
+// WithEndpoint 让 Scanner 以 path-style 访问指定 OSS endpoint，并用 httpClient 发送请求。
+// 用于私有化/测试 endpoint；默认按 region 访问阿里云公网 endpoint。
+func WithEndpoint(endpoint string, httpClient *http.Client) ScannerOption {
+	return func(s *Scanner) {
+		s.client = func(accessKeyID, accessKeySecret, region string) *alioss.Client {
+			return alioss.NewClient(newConfig(accessKeyID, accessKeySecret, region).
+				WithEndpoint(endpoint).
+				WithUsePathStyle(true).
+				WithHttpClient(httpClient))
+		}
+	}
+}
+
+func NewScanner(logger *zap.Logger, opts ...ScannerOption) *Scanner {
+	s := &Scanner{logger: logger, client: newClient}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 // ScanAccount 扫描单个账号下所有 bucket 的自定义域名。
@@ -60,7 +84,7 @@ func (s *Scanner) ScanAccount(ctx context.Context, account *ent.CloudAccount) (S
 	client := s.client(account.AccessKeyID, account.AccessKeySecret, "cn-hangzhou")
 
 	var result ScanResult
-	p := client.NewListBucketsPaginator(&alioss.ListBucketsRequest{})
+	p := client.NewListBucketsPaginator(new(alioss.ListBucketsRequest))
 	for p.HasNext() {
 		page, err := p.NextPage(ctx)
 		if err != nil {
@@ -72,12 +96,12 @@ func (s *Scanner) ScanAccount(ctx context.Context, account *ent.CloudAccount) (S
 			location := alioss.ToString(bucket.Location)
 			region := strings.TrimPrefix(location, "oss-")
 
-			bucketDomains, err := s.listBucketCnames(ctx, account, bucketName, region)
-			if err != nil {
+			bucketDomains, listErr := s.listBucketCnames(ctx, account, bucketName, region)
+			if listErr != nil {
 				s.logger.Warn("获取 bucket CNAME 失败，本轮资源观测不完整",
 					zap.String("bucket", bucketName),
 					zap.String("region", region),
-					zap.Error(err),
+					zap.Error(listErr),
 				)
 				continue
 			}
@@ -95,10 +119,11 @@ func (s *Scanner) listBucketCnames(ctx context.Context, account *ent.CloudAccoun
 	client := s.client(account.AccessKeyID, account.AccessKeySecret, region)
 
 	result, err := client.ListCname(ctx, &alioss.ListCnameRequest{
-		Bucket: new(bucket),
+		Bucket:        new(bucket),
+		RequestCommon: noRequestCommon(),
 	})
 	if err != nil {
-		if serviceErr, ok := errors.AsType[*alioss.ServiceError](err); ok && serviceErr.Code == "NoSuchCname" {
+		if isNoSuchCname(err) {
 			return nil, nil
 		}
 		return nil, err
@@ -118,15 +143,16 @@ func (s *Scanner) listBucketCnames(ctx context.Context, account *ent.CloudAccoun
 			continue
 		}
 
+		// 读取 OSS 侧已绑定的证书信息
+		ossCert := parseCert(cname.Certificate)
 		info := DomainInfo{
-			Domain:  domain,
-			Bucket:  bucket,
-			Region:  region,
-			Account: account,
-
-			// 读取 OSS 侧已绑定的证书信息
-			OSSCert: parseCert(cname.Certificate)}
-		info.CertKnown = cname.Certificate == nil || alioss.ToString(cname.Certificate.Status) == "Disabled" || info.OSSCert != nil
+			Domain:    domain,
+			Bucket:    bucket,
+			Region:    region,
+			Account:   account,
+			OSSCert:   ossCert,
+			CertKnown: cname.Certificate == nil || alioss.ToString(cname.Certificate.Status) == "Disabled" || ossCert != nil,
+		}
 
 		domains = append(domains, info)
 	}
@@ -137,14 +163,14 @@ func (s *Scanner) listBucketCnames(ctx context.Context, account *ent.CloudAccoun
 type CnameInfo struct {
 	Domain string
 	Status string
-	Cert   *OSSCertInfo
+	Cert   *CertInfo
 }
 
 // FindCname 查询某个域名当前是否还绑定在该 bucket 上。
 //
 // 三种返回要分清楚:
 //   - (info, nil)   域名确实绑着
-//   - (nil, nil)    域名确实不在这个 bucket 上了
+//   - (nil, ErrCnameNotFound) 域名确实不在这个 bucket 上了
 //   - (nil, err)    查不到,不能据此下任何结论
 //
 // 部署前拿它做预检:域名早已解绑时直接放弃,不必先去 Let's Encrypt 白签一张证书。
@@ -154,11 +180,12 @@ func (s *Scanner) FindCname(ctx context.Context, account *ent.CloudAccount, buck
 	}
 	client := s.client(account.AccessKeyID, account.AccessKeySecret, region)
 	result, err := client.ListCname(ctx, &alioss.ListCnameRequest{
-		Bucket: new(bucket),
+		Bucket:        new(bucket),
+		RequestCommon: noRequestCommon(),
 	})
 	if err != nil {
-		if serviceErr, ok := errors.AsType[*alioss.ServiceError](err); ok && serviceErr.Code == "NoSuchCname" {
-			return nil, nil
+		if isNoSuchCname(err) {
+			return nil, ErrCnameNotFound
 		}
 		return nil, fmt.Errorf("list cname for %s: %w", bucket, err)
 	}
@@ -166,18 +193,23 @@ func (s *Scanner) FindCname(ctx context.Context, account *ent.CloudAccount, buck
 		if alioss.ToString(cname.Domain) != domain {
 			continue
 		}
-		info := &CnameInfo{
+		return &CnameInfo{
 			Domain: domain,
 			Status: alioss.ToString(cname.Status),
-		}
-		info.Cert = parseCert(cname.Certificate)
-		return info, nil
+			Cert:   parseCert(cname.Certificate),
+		}, nil
 	}
-	return nil, nil
+	return nil, ErrCnameNotFound
+}
+
+// isNoSuchCname 判断 ListCname 错误是否表示 bucket 上没有任何自定义域名。
+func isNoSuchCname(err error) bool {
+	serviceErr, ok := errors.AsType[*alioss.ServiceError](err)
+	return ok && serviceErr.Code == "NoSuchCname"
 }
 
 // GetDomainCert 查询指定域名在 OSS 侧的证书信息,查不到返回 nil
-func (s *Scanner) GetDomainCert(ctx context.Context, account *ent.CloudAccount, bucket, region, domain string) *OSSCertInfo {
+func (s *Scanner) GetDomainCert(ctx context.Context, account *ent.CloudAccount, bucket, region, domain string) *CertInfo {
 	info, err := s.FindCname(ctx, account, bucket, region, domain)
 	if err != nil || info == nil {
 		return nil
@@ -185,8 +217,8 @@ func (s *Scanner) GetDomainCert(ctx context.Context, account *ent.CloudAccount, 
 	return info.Cert
 }
 
-// parseCert 把 ListCname 返回的证书信息转成 OSSCertInfo，读不出有效期时返回 nil
-func parseCert(cert *alioss.CnameCertificate) *OSSCertInfo {
+// parseCert 把 ListCname 返回的证书信息转成 CertInfo，读不出有效期时返回 nil
+func parseCert(cert *alioss.CnameCertificate) *CertInfo {
 	if cert == nil || alioss.ToString(cert.Status) == "Disabled" {
 		return nil
 	}
@@ -194,20 +226,21 @@ func parseCert(cert *alioss.CnameCertificate) *OSSCertInfo {
 	if !ok {
 		return nil
 	}
-	info := &OSSCertInfo{ValidEndDate: end}
-	if start, ok := certtime.Parse(alioss.ToString(cert.ValidStartDate)); ok {
-		info.ValidStartDate = start
-	}
-	return info
+	// 起始时间解析失败时保持零值
+	start, _ := certtime.Parse(alioss.ToString(cert.ValidStartDate))
+	return &CertInfo{ValidStartDate: start, ValidEndDate: end}
 }
 
 func newClient(accessKeyID, accessKeySecret, region string) *alioss.Client {
-	cfg := alioss.LoadDefaultConfig().
+	return alioss.NewClient(newConfig(accessKeyID, accessKeySecret, region))
+}
+
+func newConfig(accessKeyID, accessKeySecret, region string) *alioss.Config {
+	return alioss.LoadDefaultConfig().
 		WithCredentialsProvider(credentials.NewStaticCredentialsProvider(
 			accessKeyID,
 			accessKeySecret,
 			"",
 		)).WithReadWriteTimeout(15 * time.Second).
 		WithRegion(region)
-	return alioss.NewClient(cfg)
 }

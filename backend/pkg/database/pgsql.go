@@ -16,6 +16,7 @@ import (
 	"github.com/solarhell/certship/pkg/ent"
 )
 
+//nolint:gochecknoglobals // 进程级数据库连接单例：logic、daemon、middleware 都经 GetClient 共享，Setup 只执行一次
 var (
 	client *ent.Client
 	once   sync.Once
@@ -63,7 +64,7 @@ func Setup(cfg config.DatabaseConfig) {
 		db.SetMaxOpenConns(10)
 		db.SetConnMaxLifetime(5 * time.Minute)
 
-		if err := db.PingContext(context.Background()); err != nil {
+		if err = db.PingContext(context.Background()); err != nil {
 			panic(fmt.Errorf("PostgreSQL ping 失败: %w", err))
 		}
 
@@ -71,12 +72,12 @@ func Setup(cfg config.DatabaseConfig) {
 		client = ent.NewClient(ent.Driver(drv))
 
 		zap.L().Info("数据库连接成功，开始执行 migration")
-		if err := client.Schema.Create(context.Background()); err != nil {
+		if err = client.Schema.Create(context.Background()); err != nil {
 			panic(fmt.Errorf("数据库 migration 失败: %w", err))
 		}
 		zap.L().Info("数据库 migration 完成")
 
-		if err := ensureAppSettings(context.Background()); err != nil {
+		if err = ensureAppSettings(context.Background()); err != nil {
 			panic(fmt.Errorf("初始化全局配置失败: %w", err))
 		}
 	})

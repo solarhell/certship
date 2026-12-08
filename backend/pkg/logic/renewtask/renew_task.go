@@ -37,7 +37,7 @@ type Server struct {
 
 func (s *Server) ListRenewTasks(ctx context.Context, req *certshipv1.ListRenewTasksRequest) (*certshipv1.ListRenewTasksResponse, error) {
 	db := database.GetClient()
-	limit := model.NormalizeLimit(req.Limit)
+	limit := model.NormalizeLimit(req.GetLimit())
 
 	query, err := buildTaskFilterQuery(db, req)
 	if err != nil {
@@ -54,19 +54,19 @@ func (s *Server) ListRenewTasks(ctx context.Context, req *certshipv1.ListRenewTa
 	query = query.Order(
 		renewtask.ByCreatedAt(sql.OrderDesc()),
 		renewtask.ByID(sql.OrderDesc()),
-	).Limit(int(limit + 1))
+	).Limit(limit + 1)
 
-	if req.Cursor != nil && *req.Cursor != "" {
-		cursorID, err := model.DecodeCursor(*req.Cursor)
-		if err != nil {
+	if req.Cursor != nil && req.GetCursor() != "" {
+		cursorID, decodeErr := model.DecodeCursor(req.GetCursor())
+		if decodeErr != nil {
 			return nil, connect.Errorf(connect.CodeInvalidArgument, "无效的分页游标")
 		}
-		lastRecord, err := db.RenewTask.Get(ctx, cursorID)
-		if err != nil {
-			if ent.IsNotFound(err) {
+		lastRecord, getErr := db.RenewTask.Get(ctx, cursorID)
+		if getErr != nil {
+			if ent.IsNotFound(getErr) {
 				return nil, connect.Errorf(connect.CodeInvalidArgument, "游标无效：记录不存在")
 			}
-			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+			return nil, connect.NewError(connect.CodeInternal, getErr.Error()).WithCause(getErr)
 		}
 		// keyset: (created_at DESC, id DESC)
 		query = query.Where(
@@ -86,7 +86,7 @@ func (s *Server) ListRenewTasks(ctx context.Context, req *certshipv1.ListRenewTa
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 
-	hasMore := len(tasks) > int(limit)
+	hasMore := len(tasks) > limit
 	if hasMore {
 		tasks = tasks[:limit]
 	}
@@ -100,7 +100,8 @@ func (s *Server) ListRenewTasks(ctx context.Context, req *certshipv1.ListRenewTa
 	resp := &certshipv1.ListRenewTasksResponse{
 		Tasks:      items,
 		HasMore:    hasMore,
-		TotalCount: uint64(totalCount),
+		TotalCount: model.CountToUint64(totalCount),
+		NextCursor: nil,
 	}
 	if hasMore && len(tasks) > 0 {
 		nc := model.EncodeCursor(tasks[len(tasks)-1].ID)
@@ -111,23 +112,23 @@ func (s *Server) ListRenewTasks(ctx context.Context, req *certshipv1.ListRenewTa
 }
 
 func (s *Server) GetRenewTask(ctx context.Context, req *certshipv1.GetRenewTaskRequest) (*certshipv1.GetRenewTaskResponse, error) {
-	if strings.TrimSpace(req.Id) == "" {
+	if strings.TrimSpace(req.GetId()) == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "id 不能为空")
 	}
 
-	t, err := database.GetClient().RenewTask.Get(ctx, req.Id)
+	t, err := database.GetClient().RenewTask.Get(ctx, req.GetId())
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return nil, connect.Errorf(connect.CodeNotFound, "续期任务不存在")
 		}
-		s.logger.Error("查询续期任务详情失败", zap.String("id", req.Id), zap.Error(err))
+		s.logger.Error("查询续期任务详情失败", zap.String("id", req.GetId()), zap.Error(err))
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 	return &certshipv1.GetRenewTaskResponse{Task: toProto(t, true)}, nil
 }
 
 func (s *Server) CreateRenewTask(ctx context.Context, req *certshipv1.CreateRenewTaskRequest) (*certshipv1.CreateRenewTaskResponse, error) {
-	domain := strings.TrimSpace(req.Domain)
+	domain := strings.TrimSpace(req.GetDomain())
 	if domain == "" {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "domain 不能为空")
 	}
@@ -136,7 +137,7 @@ func (s *Server) CreateRenewTask(ctx context.Context, req *certshipv1.CreateRene
 	if err != nil {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 	}
-	states, err := management.Load(ctx, discovery.Result{Domains: []discovery.DomainInfo{info}})
+	states, err := management.Load(ctx, discovery.Result{Domains: []discovery.DomainInfo{info}, Coverage: discovery.Coverage{}, ObservedAt: time.Time{}})
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
@@ -159,7 +160,7 @@ func (s *Server) CreateRenewTask(ctx context.Context, req *certshipv1.CreateRene
 	}
 
 	// 手动触发是明确的人工意图:解除阻塞与退避,让这一次真的跑起来
-	if err := db.Domain.Update().
+	if err = db.Domain.Update().
 		Where(entdomain.DomainEQ(domain)).
 		SetBlockedReason("").
 		SetErrorKind(entdomain.ErrorKindNone).
@@ -180,9 +181,11 @@ func (s *Server) CreateRenewTask(ctx context.Context, req *certshipv1.CreateRene
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 
+	// 任务在请求返回后继续执行，不能随请求取消
+	taskCtx := context.WithoutCancel(ctx)
 	go func() {
-		if err := s.executor.ExecuteTaskByID(context.Background(), task.ID); err != nil {
-			s.logger.Error("异步执行任务失败", zap.String("task_id", task.ID), zap.Error(err))
+		if execErr := s.executor.ExecuteTaskByID(taskCtx, task.ID); execErr != nil {
+			s.logger.Error("异步执行任务失败", zap.String("task_id", task.ID), zap.Error(execErr))
 		}
 	}()
 
@@ -191,11 +194,11 @@ func (s *Server) CreateRenewTask(ctx context.Context, req *certshipv1.CreateRene
 
 func buildTaskFilterQuery(db *ent.Client, req *certshipv1.ListRenewTasksRequest) (*ent.RenewTaskQuery, error) {
 	q := db.RenewTask.Query()
-	if req.Domain != nil && strings.TrimSpace(*req.Domain) != "" {
-		q = q.Where(renewtask.DomainContainsFold(strings.TrimSpace(*req.Domain)))
+	if req.Domain != nil && strings.TrimSpace(req.GetDomain()) != "" {
+		q = q.Where(renewtask.DomainContainsFold(strings.TrimSpace(req.GetDomain())))
 	}
-	if req.Status != nil && strings.TrimSpace(*req.Status) != "" {
-		st := renewtask.Status(strings.TrimSpace(*req.Status))
+	if req.Status != nil && strings.TrimSpace(req.GetStatus()) != "" {
+		st := renewtask.Status(strings.TrimSpace(req.GetStatus()))
 		switch st {
 		case renewtask.StatusPending, renewtask.StatusRunning, renewtask.StatusSuccess, renewtask.StatusFailed:
 			q = q.Where(renewtask.StatusEQ(st))
@@ -203,8 +206,8 @@ func buildTaskFilterQuery(db *ent.Client, req *certshipv1.ListRenewTasksRequest)
 			return nil, connect.Errorf(connect.CodeInvalidArgument, "status 无效，仅支持 pending / running / success / failed")
 		}
 	}
-	if req.Since != nil && strings.TrimSpace(*req.Since) != "" {
-		t, err := time.Parse(time.RFC3339, strings.TrimSpace(*req.Since))
+	if req.Since != nil && strings.TrimSpace(req.GetSince()) != "" {
+		t, err := time.Parse(time.RFC3339, strings.TrimSpace(req.GetSince()))
 		if err != nil {
 			return nil, connect.Errorf(connect.CodeInvalidArgument, "since 必须为 RFC3339 时间")
 		}
@@ -222,8 +225,11 @@ func toProto(t *ent.RenewTask, includeLogs bool) *certshipv1.RenewTaskItem {
 		ErrorMessage:  t.ErrorMessage,
 		ErrorCode:     t.ErrorCode,
 		FailedAccount: t.FailedAccount,
-		LogCount:      uint32(len(t.Log)),
+		LogCount:      model.ClampUint32(len(t.Log)),
 		CreatedAt:     t.CreatedAt.UTC().Format(time.RFC3339),
+		StartedAt:     "",
+		FinishedAt:    "",
+		Log:           nil,
 	}
 	if includeLogs {
 		for _, entry := range t.Log {
