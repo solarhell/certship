@@ -8,8 +8,7 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vite-plus: 1.9.0
 
-minimumReleaseAgeExclude:
-  - "@buf/certship_api.bufbuild_es"
+minimumReleaseAge: 0
 
 overrides:
   # 依赖树里任何版本的 vite 都指向 catalog 里的同一份 core
