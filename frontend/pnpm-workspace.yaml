@@ -5,8 +5,8 @@
 # 两者必须同步升级，否则 core 会去找版本对不上的原生二进制而启动失败，
 # 所以版本锁在 catalog 这一处，package.json 只写 "catalog:"。
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
-  vite-plus: 1.9.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite-plus: 1.10.0
 
 minimumReleaseAgeExclude:
   - "@buf/certship_api.bufbuild_es"
