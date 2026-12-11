@@ -47,20 +47,20 @@ func WithTargetOptions(ossOpts []oss.ScannerOption, cdnOpts []cdnpkg.Option) Opt
 	}
 }
 
-func New(logger *zap.Logger, opts ...Option) *Daemon {
-	d := &Daemon{logger: logger, inflight: sync.Map{}, discovery: nil, ossOptions: nil, cdnOptions: nil}
-	for _, opt := range opts {
-		opt(d)
-	}
-	return d
-}
-
 type Daemon struct {
 	logger     *zap.Logger
 	inflight   sync.Map
 	discovery  []discovery.Option
 	ossOptions []oss.ScannerOption
 	cdnOptions []cdnpkg.Option
+}
+
+func New(logger *zap.Logger, opts ...Option) *Daemon {
+	d := &Daemon{logger: logger, inflight: sync.Map{}, discovery: nil, ossOptions: nil, cdnOptions: nil}
+	for _, opt := range opts {
+		opt(d)
+	}
+	return d
 }
 
 func (d *Daemon) Run(ctx context.Context) error {
