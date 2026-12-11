@@ -2,5 +2,17 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>solarhell/.github"
+  ],
+  "packageRules": [
+    {
+      "description": "Align postgres Docker image with Aliyun PolarDB PostgreSQL 17",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "postgres"
+      ],
+      "allowedVersions": "<18"
+    }
   ]
 }
