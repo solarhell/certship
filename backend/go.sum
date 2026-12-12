@@ -97,8 +97,8 @@ github.com/fsnotify/fsnotify v1.10.1 h1:b0/UzAf9yR5rhf3RPm9gf3ehBPpf0oZKIjtpKrx5
 github.com/fsnotify/fsnotify v1.10.1/go.mod h1:TLheqan6HD6GBK6PrDWyDPBaEV8LspOxvPSjC+bVfgo=
 github.com/go-acme/alidns-20150109/v5 v5.6.1 h1:+n2xWb4N+/5HQPyCiuYoV3R4buQdHzIEkj9KT4uipw8=
 github.com/go-acme/alidns-20150109/v5 v5.6.1/go.mod h1:zEqeSo/nXn2UX58HLUK/YrsfKLsqArp1awwPBVJqtNM=
-github.com/go-acme/lego/v5 v5.10.0 h1:gHiAfdLcWlC2c5vFPwm3JbMDDkSN3OXcFoeGVImlMY8=
-github.com/go-acme/lego/v5 v5.10.0/go.mod h1:1UYgeJQ9XE6dnP8v2RDrkA5OgSv3AfWSd137JhfLwUY=
+github.com/go-acme/lego/v5 v5.10.2 h1:k/vaJRIMpK5eKPcVlXB0x15FFA1sD6o17kdUBDRYPng=
+github.com/go-acme/lego/v5 v5.10.2/go.mod h1:3JVYhD47tO08DByLNfipx4kGx/xYo+d48HEg4sW+MEE=
 github.com/go-jose/go-jose/v4 v4.1.9 h1:pKfeQkig1NmgK4hJrZYXLEYURXfoJB61Larw0uIW4gY=
 github.com/go-jose/go-jose/v4 v4.1.9/go.mod h1:x4oUasVrzR7071A4TnHLGSPpNOm2a21K9Kf04k1rs08=
 github.com/go-lark/card-builder v1.0.0-beta.2 h1:DfH/14fs+R/G8CC+a2WoIp2wpWoD2isDcBpYZoSLwaU=
