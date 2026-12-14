@@ -114,7 +114,7 @@ type domainStats struct {
 const renewDueSoonWindow = 7 * 24 * time.Hour
 
 // countDomainStats 统计即将续期、被阻塞与存在归属错配的域名数。
-// 即将续期只统计托管中的域名:按续期规则已到或 7 天内将到续期时间。
+// 即将续期只统计托管中的域名:按续期规则已到或 7 天内将到续期时间;云上证书查询失败的不计入。
 func countDomainStats(domains []discovery.DomainInfo, states map[string]*ent.Domain, now time.Time) domainStats {
 	var stats domainStats
 	for _, info := range domains {

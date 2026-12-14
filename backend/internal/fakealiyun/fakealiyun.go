@@ -128,11 +128,23 @@ func (c *Cloud) AddCDNDomain(accessKeyID string, domain CDNDomain) {
 	c.Accounts[accessKeyID] = acc
 }
 
+// SetCDNCert 把 domain 在 CDN 上的证书改成 certPEM,不计入部署记录;用于模拟线上仍是旧证书。
+func (c *Cloud) SetCDNCert(domain, certPEM string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.storeCert(domain, certPEM)
+}
+
 // recordDeploy 记录一次 CDN 证书部署;证书可解析时保存其有效期。
 func (c *Cloud) recordDeploy(domain, certPEM string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.deployed = append(c.deployed, domain)
+	c.storeCert(domain, certPEM)
+}
+
+// storeCert 保存 certPEM 的有效期,调用方持有 c.mu。
+func (c *Cloud) storeCert(domain, certPEM string) {
 	block, _ := pem.Decode([]byte(certPEM))
 	if block == nil {
 		return

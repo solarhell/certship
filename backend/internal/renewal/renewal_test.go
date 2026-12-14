@@ -65,32 +65,32 @@ func TestDecide(t *testing.T) {
 	}{
 		{
 			name:  "云上无证书立即续期",
-			in:    renewal.Input{Now: now, Deployed: nil, CertID: "", ARI: nil},
+			in:    renewal.Input{Now: now, Deployed: nil, CertID: "", ARI: nil, Pending: nil},
 			basis: renewal.BasisMissing, at: now, dueNow: true,
 		},
 		{
 			name:  "云上证书已过期立即续期",
-			in:    renewal.Input{Now: now, Deployed: validity(now.Add(-91*day), 90*day), CertID: "cert-a", ARI: window(day, 2*day)},
+			in:    renewal.Input{Now: now, Deployed: validity(now.Add(-91*day), 90*day), CertID: "cert-a", ARI: window(day, 2*day), Pending: nil},
 			basis: renewal.BasisExpired, at: now, dueNow: true,
 		},
 		{
 			name:  "新鲜 ARI 优先于寿命规则",
-			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "cert-a", ARI: window(5*day, 7*day)},
+			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "cert-a", ARI: window(5*day, 7*day), Pending: nil},
 			basis: renewal.BasisARI, at: now.Add(6 * day), dueNow: false,
 		},
 		{
 			name:  "ARI 窗口在过去时立即续期",
-			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "cert-a", ARI: window(-3*day, -day)},
+			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "cert-a", ARI: window(-3*day, -day), Pending: nil},
 			basis: renewal.BasisARI, at: now.Add(-2 * day), dueNow: true,
 		},
 		{
 			name:  "ARI 属于别的证书时用寿命规则",
-			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "cert-b", ARI: window(5*day, 7*day)},
+			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "cert-b", ARI: window(5*day, 7*day), Pending: nil},
 			basis: renewal.BasisLifetime, at: lifetimeAt, dueNow: false,
 		},
 		{
 			name:  "线上是外来证书时用寿命规则",
-			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "", ARI: window(5*day, 7*day)},
+			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "", ARI: window(5*day, 7*day), Pending: nil},
 			basis: renewal.BasisLifetime, at: lifetimeAt, dueNow: false,
 		},
 		{
@@ -98,13 +98,13 @@ func TestDecide(t *testing.T) {
 			in: func() renewal.Input {
 				a := window(5*day, 7*day)
 				a.CheckedAt = now.Add(-renewal.ARIFreshness - time.Minute)
-				return renewal.Input{Now: now, Deployed: deployed, CertID: "cert-a", ARI: a}
+				return renewal.Input{Now: now, Deployed: deployed, CertID: "cert-a", ARI: a, Pending: nil}
 			}(),
 			basis: renewal.BasisLifetime, at: lifetimeAt, dueNow: false,
 		},
 		{
 			name:  "ARI 窗口起点晚于到期视为无效",
-			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "cert-a", ARI: window(41*day, 42*day)},
+			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "cert-a", ARI: window(41*day, 42*day), Pending: nil},
 			basis: renewal.BasisLifetime, at: lifetimeAt, dueNow: false,
 		},
 		{
@@ -112,13 +112,28 @@ func TestDecide(t *testing.T) {
 			in: func() renewal.Input {
 				a := window(5*day, 7*day)
 				a.RenewAt = now.Add(8 * day)
-				return renewal.Input{Now: now, Deployed: deployed, CertID: "cert-a", ARI: a}
+				return renewal.Input{Now: now, Deployed: deployed, CertID: "cert-a", ARI: a, Pending: nil}
 			}(),
 			basis: renewal.BasisLifetime, at: lifetimeAt, dueNow: false,
 		},
 		{
+			name:  "本地有明显更新的证书未上线时立即部署",
+			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "", ARI: nil, Pending: validity(now.Add(-time.Hour), 45*day)},
+			basis: renewal.BasisUndeployed, at: now, dueNow: true,
+		},
+		{
+			name:  "本地证书不比线上新时不重复部署",
+			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "", ARI: nil, Pending: &renewal.Validity{NotBefore: now.Add(-50 * day), NotAfter: deployed.NotAfter.Add(30 * time.Minute)}},
+			basis: renewal.BasisLifetime, at: lifetimeAt, dueNow: false,
+		},
+		{
+			name:  "本地新证书自身也到期时按线上证书判断",
+			in:    renewal.Input{Now: now, Deployed: validity(now.Add(-80*day), 90*day), CertID: "", ARI: nil, Pending: validity(now.Add(-40*day), 45*day)},
+			basis: renewal.BasisLifetime, at: now.Add(-20 * day), dueNow: true,
+		},
+		{
 			name:  "寿命规则到点即续期",
-			in:    renewal.Input{Now: lifetimeAt, Deployed: deployed, CertID: "", ARI: nil},
+			in:    renewal.Input{Now: lifetimeAt, Deployed: deployed, CertID: "", ARI: nil, Pending: nil},
 			basis: renewal.BasisLifetime, at: lifetimeAt, dueNow: true,
 		},
 	}
@@ -156,6 +171,12 @@ func TestScheduleRenewAt(t *testing.T) {
 	if at := renewal.ScheduleRenewAt(prev, "cert-a", now.Add(29*day), now.Add(40*day), notAfter); at.After(notAfter) {
 		t.Fatalf("renewAt %s must not exceed expiry %s", at, notAfter)
 	}
+	// 保存的是 CA 原始窗口(终点超过到期时间);同一窗口再次返回时沿用已选时刻
+	rawEnd := notAfter.Add(2 * time.Hour)
+	capped := &renewal.ARI{CertID: "cert-a", WindowStart: notAfter.Add(-2 * time.Hour), WindowEnd: rawEnd, RenewAt: notAfter.Add(-time.Hour), CheckedAt: now}
+	if at := renewal.ScheduleRenewAt(capped, "cert-a", capped.WindowStart, rawEnd, notAfter); !at.Equal(capped.RenewAt) {
+		t.Fatalf("window beyond expiry must keep chosen time, got %s", at)
+	}
 	if at := renewal.ScheduleRenewAt(nil, "cert-a", start, start, notAfter); !at.Equal(start) {
 		t.Fatalf("empty window must return start, got %s", at)
 	}
@@ -175,6 +196,7 @@ func TestMovedEarlier(t *testing.T) {
 		{"换了证书不算提前", prev, "cert-b", now, false},
 		{"小幅漂移不算提前", prev, "cert-a", now.Add(19*day + time.Hour), false},
 		{"窗口提前一天以上", prev, "cert-a", now.Add(18 * day), true},
+		{"窗口恰好提前一天", prev, "cert-a", now.Add(19 * day), true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -183,6 +205,13 @@ func TestMovedEarlier(t *testing.T) {
 				t.Fatalf("MovedEarlier = %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestDueWithUnknownTime(t *testing.T) {
+	t.Parallel()
+	if (renewal.Decision{Basis: renewal.BasisUnknown, RenewAt: time.Time{}}).Due(now) {
+		t.Fatal("unknown renewal time must never be due")
 	}
 }
 

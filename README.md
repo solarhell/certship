@@ -46,12 +46,14 @@
 | 依据 | 条件 | 续期时间 |
 | --- | --- | --- |
 | `missing` / `expired` | 云上没有证书或已过期 | 下一轮扫描 |
+| `undeployed` | 本地已签发的证书比云上的晚到期 1 小时以上（上次部署没成功） | 下一轮扫描，直接部署本地证书，不重新签发 |
 | `ari` | 云上就是 certship 签发的那张，且 CA 的 ARI 建议在 48 小时内获取过 | 在建议窗口内随机选定并持久化的时刻 |
 | `lifetime` | 其他情况（外来证书、CA 不提供 ARI 或查询失败） | 到期前 min(寿命 ÷ 3, 30 天) |
+| `unknown` | 暂未读到云上证书信息 | 不排期，读到后再定 |
 
 寿命比例让 90 / 64 / 45 天证书分别提前 30 / 约 21 / 15 天续期，Let's Encrypt 逐步缩短有效期时不需要调配置。
 ARI 按 CA 的 `Retry-After` 查询（限定 1～24 小时），查询失败只记录在域名上，不影响续期。
-CA 把窗口明显提前（通常是计划吊销）时，会推送飞书通知并附上 CA 的说明链接，下一轮即续期。
+CA 把窗口明显提前（通常是计划吊销）时，会推送飞书通知并附上 CA 的说明链接，并按更新后的窗口重新排期续期。
 
 续期订单通过 `replaces` 声明替换上一张证书，Let's Encrypt 不把这类订单计入签发配额；
 任务记录续期依据、证书 profile 与被替换证书的 ID。
@@ -196,7 +198,7 @@ zone 探测、NS 归属校验、TXT 传播检查三处用的是同一组解析�
 表结构由启动时的自动迁移维护，schema 删掉的列会一并删除。升级前用只读命令核对将执行的 DDL：
 
 ```bash
-./certship migrate-preview --config config.toml
+./certship migrate-preview --config configs/config.toml
 ```
 
 ACME 的注册邮箱与目录地址固定在代码里（`internal/acme/manager.go`），不对外暴露：

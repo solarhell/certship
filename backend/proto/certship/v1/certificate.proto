@@ -75,9 +75,9 @@ message CertificateItem {
   string failed_account = 27;
 
   // ---- 续期计划 ----
-  // 计划续期时间（RFC3339）；云上无证书或已过期时为观测时刻
+  // 计划续期时间（RFC3339）；云上无证书、已过期或有待部署的新证书时为观测时刻；云上证书查询失败时为空
   string renew_at = 28;
-  // 续期时间依据：missing / expired / ari / lifetime
+  // 续期时间依据：missing / expired / ari / lifetime / undeployed（本地更新证书待部署）/ unknown（云上证书查询失败）
   string renew_basis = 29;
   // CA 的 ARI 建议续期窗口（仅云上证书就是 certship 签发的那张且查询过 ARI 时非空）
   string ari_window_start = 30;
@@ -120,7 +120,7 @@ message RenewTaskSummary {
   string error_message = 5;
   string created_at = 6;
   string finished_at = 7;
-  // missing / expired / ari / lifetime / manual
+  // missing / expired / ari / lifetime / undeployed / manual
   string renew_basis = 8;
 }
 

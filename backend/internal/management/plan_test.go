@@ -99,3 +99,23 @@ func TestLocalDue(t *testing.T) {
 		t.Fatal("45-day certificate with 10 days left must be due")
 	}
 }
+
+// 本地已签出明显更新的证书、线上仍是旧证书（上次部署失败）时立即重试部署；
+// 云上证书查询失败时不给出续期时间。
+func TestPlanForPendingAndUnknown(t *testing.T) {
+	t.Parallel()
+	now := time.Now().Truncate(time.Second)
+	dom, _ := localDomain(t, now.Add(-time.Hour), now.Add(45*24*time.Hour))
+
+	plan := management.PlanFor(online(now.Add(-20*24*time.Hour), now.Add(25*24*time.Hour)), dom, now)
+	if plan.Basis != renewal.BasisUndeployed || !plan.Due(now) {
+		t.Fatalf("newer local certificate not deployed: basis=%s renew_at=%s", plan.Basis, plan.RenewAt)
+	}
+
+	unknown := online(time.Time{}, time.Time{})
+	unknown.CDNCert, unknown.CertKnown = nil, false
+	plan = management.PlanFor(unknown, dom, now)
+	if plan.Basis != renewal.BasisUnknown || plan.Due(now.Add(365*24*time.Hour)) {
+		t.Fatalf("unknown cloud certificate: basis=%s renew_at=%s", plan.Basis, plan.RenewAt)
+	}
+}

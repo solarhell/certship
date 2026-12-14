@@ -516,14 +516,28 @@ func diagnoseManagementState(state *ent.Domain) *certshipv1.DiagnosticCheck {
 	)
 }
 
+// nextScan 说明立即续期类计划何时执行:暂停托管的域名要恢复托管后才执行。
+func nextScan(item *certshipv1.CertificateItem) string {
+	if !item.GetManaged() {
+		return "恢复托管后下一轮扫描即续期"
+	}
+	return "下一轮扫描即续期"
+}
+
 // diagnoseRenewalSchedule 说明下次续期的时间与依据;ARI 查询出错时给出警告,但不阻止续期。
 func diagnoseRenewalSchedule(item *certshipv1.CertificateItem) *certshipv1.DiagnosticCheck {
 	var message string
 	switch renewal.Basis(item.GetRenewBasis()) {
+	case renewal.BasisUnknown:
+		return newCheck(checkRenewalSchedule, statusWarn, "cloud_cert_unknown",
+			"云上证书查询失败，无法确定续期时间，本轮不会自动续期",
+			"检查云账号权限或稍后重新诊断")
 	case renewal.BasisMissing:
-		message = "云上没有证书，到下一轮扫描即续期"
+		message = "云上没有证书，" + nextScan(item)
 	case renewal.BasisExpired:
-		message = "云上证书已过期，到下一轮扫描即续期"
+		message = "云上证书已过期，" + nextScan(item)
+	case renewal.BasisUndeployed:
+		message = "本地已有更新的证书尚未上线（通常是上次部署失败），" + nextScan(item)
 	case renewal.BasisARI:
 		message = fmt.Sprintf("按 CA 的 ARI 建议窗口（%s ~ %s）在 %s 续期", item.GetAriWindowStart(), item.GetAriWindowEnd(), item.GetRenewAt())
 		if item.GetAriExplanationUrl() != "" {
@@ -533,6 +547,9 @@ func diagnoseRenewalSchedule(item *certshipv1.CertificateItem) *certshipv1.Diagn
 		message = fmt.Sprintf("按证书寿命（到期前 min(寿命/3, 30 天)）在 %s 续期", item.GetRenewAt())
 	default:
 		message = "续期时间：" + item.GetRenewAt()
+	}
+	if !item.GetManaged() && (renewal.Basis(item.GetRenewBasis()) == renewal.BasisARI || renewal.Basis(item.GetRenewBasis()) == renewal.BasisLifetime) {
+		message += "（暂停托管期间不会自动续期）"
 	}
 	if item.GetAriError() != "" {
 		return newCheck(checkRenewalSchedule, statusWarn, "ari_unavailable",
@@ -866,7 +883,9 @@ func mapCertificateItem(info discovery.DomainInfo, state *ent.Domain) *certshipv
 	}
 	now := time.Now()
 	plan := management.PlanFor(info, state, now)
-	item.RenewAt = plan.RenewAt.UTC().Format(time.RFC3339)
+	if !plan.RenewAt.IsZero() {
+		item.RenewAt = plan.RenewAt.UTC().Format(time.RFC3339)
+	}
 	item.RenewBasis = string(plan.Basis)
 	if state != nil && plan.CertID != "" && state.AriCertID == plan.CertID {
 		item.AriWindowStart = formatTime(state.AriWindowStart)

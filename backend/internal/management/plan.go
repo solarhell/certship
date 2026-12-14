@@ -25,17 +25,27 @@ type Plan struct {
 }
 
 // PlanFor 按 renewal 规则计算 info 的续期计划。dom 为 nil 表示没有本地状态。
+// 云上证书查询失败(CertKnown 为 false)时返回 BasisUnknown,续期时间为零值。
 func PlanFor(info discovery.DomainInfo, dom *ent.Domain, now time.Time) Plan {
+	plan := Plan{Basis: "", RenewAt: time.Time{}, Local: nil, CertID: "", ARI: nil}
+	if !info.CertKnown {
+		plan.Basis = renewal.BasisUnknown
+		return plan
+	}
 	var deployed *renewal.Validity
 	if cert := info.CloudCert(); cert != nil {
 		deployed = &renewal.Validity{NotBefore: cert.ValidStartDate, NotAfter: cert.ValidEndDate}
 	}
-	plan := Plan{Basis: "", RenewAt: time.Time{}, Local: nil, CertID: "", ARI: nil}
+	var pending *renewal.Validity
 	if dom != nil {
 		plan.Local, plan.CertID = matchLocal(dom, deployed)
 		plan.ARI = ARIState(dom, plan.CertID)
+		if plan.Local != nil && plan.CertID == "" {
+			v := renewal.ValidityOf(plan.Local)
+			pending = &v
+		}
 	}
-	plan.Decision = renewal.Decide(renewal.Input{Now: now, Deployed: deployed, CertID: plan.CertID, ARI: plan.ARI})
+	plan.Decision = renewal.Decide(renewal.Input{Now: now, Deployed: deployed, CertID: plan.CertID, ARI: plan.ARI, Pending: pending})
 	return plan
 }
 
@@ -62,7 +72,7 @@ func LocalDue(dom *ent.Domain, leaf *x509.Certificate, now time.Time) bool {
 	if err != nil {
 		id = ""
 	}
-	return renewal.Decide(renewal.Input{Now: now, Deployed: &validity, CertID: id, ARI: ARIState(dom, id)}).Due(now)
+	return renewal.Decide(renewal.Input{Now: now, Deployed: &validity, CertID: id, ARI: ARIState(dom, id), Pending: nil}).Due(now)
 }
 
 // ARIState 返回 dom 上属于 certID 的 ARI 状态;没有查询成功过或属于别的证书时返回 nil。

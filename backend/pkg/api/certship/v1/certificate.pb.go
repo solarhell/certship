@@ -196,9 +196,9 @@ type CertificateItem struct {
 	ErrorCode     string `protobuf:"bytes,26,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
 	FailedAccount string `protobuf:"bytes,27,opt,name=failed_account,json=failedAccount,proto3" json:"failed_account,omitempty"`
 	// ---- 续期计划 ----
-	// 计划续期时间（RFC3339）；云上无证书或已过期时为观测时刻
+	// 计划续期时间（RFC3339）；云上无证书、已过期或有待部署的新证书时为观测时刻；云上证书查询失败时为空
 	RenewAt string `protobuf:"bytes,28,opt,name=renew_at,json=renewAt,proto3" json:"renew_at,omitempty"`
-	// 续期时间依据：missing / expired / ari / lifetime
+	// 续期时间依据：missing / expired / ari / lifetime / undeployed（本地更新证书待部署）/ unknown（云上证书查询失败）
 	RenewBasis string `protobuf:"bytes,29,opt,name=renew_basis,json=renewBasis,proto3" json:"renew_basis,omitempty"`
 	// CA 的 ARI 建议续期窗口（仅云上证书就是 certship 签发的那张且查询过 ARI 时非空）
 	AriWindowStart string `protobuf:"bytes,30,opt,name=ari_window_start,json=ariWindowStart,proto3" json:"ari_window_start,omitempty"`
@@ -715,7 +715,7 @@ type RenewTaskSummary struct {
 	ErrorMessage string                 `protobuf:"bytes,5,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
 	CreatedAt    string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	FinishedAt   string                 `protobuf:"bytes,7,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
-	// missing / expired / ari / lifetime / manual
+	// missing / expired / ari / lifetime / undeployed / manual
 	RenewBasis    string `protobuf:"bytes,8,opt,name=renew_basis,json=renewBasis,proto3" json:"renew_basis,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

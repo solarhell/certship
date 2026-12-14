@@ -774,6 +774,10 @@ func (d *Daemon) ensureCert(
 		ReplacesCertID:  replaces,
 	})
 	if err != nil {
+		if rejected, ok := errors.AsType[*acme.ReplacesRejectedError](err); ok {
+			tl.appendf("⚠ CA 拒绝替换关系，已改为普通订单: %s", rejected.Reason)
+			failed.replacesCertID = ""
+		}
 		return failed, fmt.Errorf("申请证书失败: %w", err)
 	}
 	if result.ReplacesRejected != "" {

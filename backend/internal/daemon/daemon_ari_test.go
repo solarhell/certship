@@ -39,6 +39,28 @@ func testARIRenewalWithPebble(t *testing.T, db *ent.Client, cloud *fakealiyun.Cl
 	firstCert, firstID := ariFirstIssuance(t, db, opts)
 	ariObserve(t, db, opts, firstID)
 	ariIncidentRenewal(t, db, cloud, pebble, opts, firstCert, firstID)
+	ariRedeployAfterFailedDeploy(t, db, cloud, opts)
+}
+
+// ariRedeployAfterFailedDeploy 第四轮：线上仍是 10 天后到期的旧证书（模拟新证书部署失败），
+// 本地新证书明显更新，立即建任务复用本地证书补部署，不再签发。
+func ariRedeployAfterFailedDeploy(t *testing.T, db *ent.Client, cloud *fakealiyun.Cloud, opts []daemon.Option) {
+	t.Helper()
+	local := ariState(t, db).CertPem
+	oldPEM, _ := testMaterialValidity(t, ariDomain, time.Now().Add(-35*24*time.Hour), time.Now().Add(10*24*time.Hour))
+	cloud.SetCDNCert(ariDomain, oldPEM)
+	before := len(cloud.Deployed())
+	runOneCycle(t, db, opts)
+	task := onlyTask(t, db, 3)
+	if task.Status != renewtask.StatusSuccess || task.RenewBasis != renewtask.RenewBasisUndeployed || task.Profile != "" {
+		t.Fatalf("redeploy: status=%s basis=%s profile=%q err=%q", task.Status, task.RenewBasis, task.Profile, task.ErrorMessage)
+	}
+	if ariState(t, db).CertPem != local {
+		t.Fatal("redeploy must reuse the saved certificate instead of issuing a new one")
+	}
+	if deployed := cloud.Deployed()[before:]; len(deployed) != 1 || deployed[0] != ariDomain {
+		t.Fatalf("saved certificate not redeployed: %v", deployed)
+	}
 }
 
 // ariFirstIssuance 第一轮：云上无证书，按 tlsserver 签发并部署；证书尚未在线上观测到，不查询 ARI。

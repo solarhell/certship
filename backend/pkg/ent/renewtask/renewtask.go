@@ -150,11 +150,12 @@ type RenewBasis string
 
 // RenewBasis values.
 const (
-	RenewBasisMissing  RenewBasis = "missing"
-	RenewBasisExpired  RenewBasis = "expired"
-	RenewBasisAri      RenewBasis = "ari"
-	RenewBasisLifetime RenewBasis = "lifetime"
-	RenewBasisManual   RenewBasis = "manual"
+	RenewBasisMissing    RenewBasis = "missing"
+	RenewBasisExpired    RenewBasis = "expired"
+	RenewBasisAri        RenewBasis = "ari"
+	RenewBasisLifetime   RenewBasis = "lifetime"
+	RenewBasisUndeployed RenewBasis = "undeployed"
+	RenewBasisManual     RenewBasis = "manual"
 )
 
 func (rb RenewBasis) String() string {
@@ -164,7 +165,7 @@ func (rb RenewBasis) String() string {
 // RenewBasisValidator is a validator for the "renew_basis" field enum values. It is called by the builders before save.
 func RenewBasisValidator(rb RenewBasis) error {
 	switch rb {
-	case RenewBasisMissing, RenewBasisExpired, RenewBasisAri, RenewBasisLifetime, RenewBasisManual:
+	case RenewBasisMissing, RenewBasisExpired, RenewBasisAri, RenewBasisLifetime, RenewBasisUndeployed, RenewBasisManual:
 		return nil
 	default:
 		return fmt.Errorf("renewtask: invalid enum value for renew_basis field: %q", rb)

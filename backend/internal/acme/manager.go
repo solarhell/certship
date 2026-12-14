@@ -142,10 +142,11 @@ func (m *Manager) EnsureAccount(ctx context.Context, accountKeyPEM, registration
 		return account, nil
 	}
 
-	client, err := m.newClient(u)
+	client, release, err := m.newClient(u)
 	if err != nil {
 		return nil, err
 	}
+	defer release()
 	reg, err := client.Registration.Register(ctx, registration.RegisterOptions{TermsOfServiceAgreed: true})
 	if err != nil {
 		return nil, fmt.Errorf("register acme account: %w", err)
@@ -171,10 +172,11 @@ func (m *Manager) ObtainCert(ctx context.Context, account *Account, opts ObtainO
 	}
 	defer release()
 
-	client, err := m.newClient(account.user)
+	client, release, err := m.newClient(account.user)
 	if err != nil {
 		return nil, err
 	}
+	defer release()
 	if err = m.setDNS01(client, opts); err != nil {
 		return nil, err
 	}
@@ -192,7 +194,11 @@ func (m *Manager) ObtainCert(ctx context.Context, account *Account, opts ObtainO
 		certs, err = client.Certificate.Obtain(ctx, obtainRequest(opts, replaces))
 	}
 	if err != nil {
-		return nil, fmt.Errorf("obtain cert for %v: %w", opts.Domains, err)
+		err = fmt.Errorf("obtain cert for %v: %w", opts.Domains, err)
+		if rejected != "" {
+			return nil, &ReplacesRejectedError{Reason: rejected, Err: err}
+		}
+		return nil, err
 	}
 	m.logger.Info("证书申请成功", zap.Strings("domains", opts.Domains))
 
@@ -230,6 +236,17 @@ func (m *Manager) setDNS01(client *lego.Client, opts ObtainOptions) error {
 	return nil
 }
 
+// ReplacesRejectedError 表示 CA 不接受 replaces、改下的普通订单也失败了。
+// 调用方据此知道失败的订单并未声明替换关系。
+type ReplacesRejectedError struct {
+	Reason string
+	Err    error
+}
+
+func (e *ReplacesRejectedError) Error() string { return e.Err.Error() }
+
+func (e *ReplacesRejectedError) Unwrap() error { return e.Err }
+
 func obtainRequest(opts ObtainOptions, replaces string) certificate.ObtainRequest {
 	return certificate.ObtainRequest{
 		Domains:                        opts.Domains,
@@ -258,8 +275,9 @@ func replacesRejected(err error) bool {
 	return strings.Contains(detail, "replace") || strings.Contains(detail, "certid")
 }
 
-// newClient 建立指向 ACME 目录(默认 Let's Encrypt 生产环境)的 lego client
-func (m *Manager) newClient(u *user) (*lego.Client, error) {
+// newClient 建立指向 ACME 目录(默认 Let's Encrypt 生产环境)的 lego client。
+// 每次调用都新建 HTTP 客户端;release 关闭其空闲连接,调用方用完即调用,避免连接池在两轮扫描之间滞留。
+func (m *Manager) newClient(u *user) (*lego.Client, func(), error) {
 	legoCfg := lego.NewConfig(u)
 	legoCfg.CADirURL = m.directoryURL
 	if m.httpClient != nil {
@@ -267,11 +285,13 @@ func (m *Manager) newClient(u *user) (*lego.Client, error) {
 		client := *m.httpClient
 		legoCfg.HTTPClient = &client
 	}
+	release := legoCfg.HTTPClient.CloseIdleConnections
 	client, err := lego.NewClient(legoCfg)
 	if err != nil {
-		return nil, fmt.Errorf("create lego client: %w", err)
+		release()
+		return nil, nil, fmt.Errorf("create lego client: %w", err)
 	}
-	return client, nil
+	return client, release, nil
 }
 
 func (m *Manager) buildUser(accountKeyPEM, registrationJSON string) (*user, error) {

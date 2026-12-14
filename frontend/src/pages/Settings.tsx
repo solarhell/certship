@@ -11,14 +11,14 @@ import {
 import { transport } from "@/api/transport";
 import { formatError } from "@/utils/error";
 
+const client = createClient(AppSettingsService, transport);
+
 export default function Settings() {
   const { message } = App.useApp();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [profiles, setProfiles] = useState<AcmeProfile[]>([]);
-
-  const client = createClient(AppSettingsService, transport);
 
   useEffect(() => {
     client
@@ -33,7 +33,7 @@ export default function Settings() {
       })
       .catch((err) => message.error(`加载设置失败:${formatError(err)}`))
       .finally(() => setLoading(false));
-  }, [form, client, message]);
+  }, [form, message]);
 
   interface SettingsForm {
     scanInterval: string;

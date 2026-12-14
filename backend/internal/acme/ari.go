@@ -29,10 +29,11 @@ func CertID(leaf *x509.Certificate) (string, error) {
 
 // RenewalInfo 查询 leaf 的 ARI 建议续期窗口。CA 不支持或窗口无效时返回 ErrNoARI。
 func (m *Manager) RenewalInfo(ctx context.Context, account *Account, leaf *x509.Certificate) (*RenewalInfo, error) {
-	client, err := m.newClient(account.user)
+	client, release, err := m.newClient(account.user)
 	if err != nil {
 		return nil, err
 	}
+	defer release()
 	info, err := client.Certificate.GetRenewalInfo(ctx, leaf)
 	if err != nil {
 		if errors.Is(err, api.ErrNoARI) {
@@ -46,16 +47,4 @@ func (m *Manager) RenewalInfo(ctx context.Context, account *Account, leaf *x509.
 		ExplanationURL: info.ExplanationURL,
 		RetryAfter:     info.RetryAfter,
 	}, nil
-}
-
-// Profiles 返回 CA 目录公布的证书 profile(名称 → 说明链接)。
-func (m *Manager) Profiles(ctx context.Context, account *Account) (map[string]string, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	client, err := m.newClient(account.user)
-	if err != nil {
-		return nil, err
-	}
-	return client.GetServerMetadata().Profiles, nil
 }

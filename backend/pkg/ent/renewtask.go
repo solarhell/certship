@@ -26,7 +26,7 @@ type RenewTask struct {
 	Status renewtask.Status `json:"status,omitempty"`
 	// 触发方式：auto=自动，manual=手动
 	Trigger renewtask.Trigger `json:"trigger,omitempty"`
-	// 续期依据：missing=云上无证书，expired=已过期，ari=CA 建议窗口，lifetime=寿命比例，manual=手动；引入该字段前的历史任务为空
+	// 续期依据：missing=云上无证书，expired=已过期，ari=CA 建议窗口，lifetime=寿命比例，undeployed=本地更新证书待部署，manual=手动；引入该字段前的历史任务为空
 	RenewBasis renewtask.RenewBasis `json:"renew_basis,omitempty"`
 	// 签发时向 CA 申请的证书 profile,复用已有证书时为空
 	Profile string `json:"profile,omitempty"`

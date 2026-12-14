@@ -207,7 +207,7 @@ type RenewTaskItem struct {
 	ErrorCode     string                 `protobuf:"bytes,10,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
 	FailedAccount string                 `protobuf:"bytes,11,opt,name=failed_account,json=failedAccount,proto3" json:"failed_account,omitempty"`
 	LogCount      uint32                 `protobuf:"varint,12,opt,name=log_count,json=logCount,proto3" json:"log_count,omitempty"`
-	// 续期依据：missing / expired / ari / lifetime / manual；引入该字段前的历史任务为空
+	// 续期依据：missing / expired / ari / lifetime / undeployed / manual；引入该字段前的历史任务为空
 	RenewBasis string `protobuf:"bytes,13,opt,name=renew_basis,json=renewBasis,proto3" json:"renew_basis,omitempty"`
 	// 签发时申请的证书 profile，复用已有证书时为空
 	Profile string `protobuf:"bytes,14,opt,name=profile,proto3" json:"profile,omitempty"`

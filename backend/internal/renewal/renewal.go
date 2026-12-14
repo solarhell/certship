@@ -24,6 +24,10 @@ const (
 	BasisExpired  Basis = "expired"  // 云上证书已过期
 	BasisARI      Basis = "ari"      // CA 的 ARI 建议窗口
 	BasisLifetime Basis = "lifetime" // 寿命比例兜底
+	// BasisUndeployed 表示本地已有明显更新的签发材料、但线上仍是旧证书(通常是上次部署失败),应立即重试部署。
+	BasisUndeployed Basis = "undeployed"
+	// BasisUnknown 表示云上证书查询失败,无法判断;不建任务,也不计入即将续期。
+	BasisUnknown Basis = "unknown"
 )
 
 const (
@@ -41,6 +45,9 @@ const (
 	earlierThreshold = 24 * time.Hour
 	// sameCertTolerance 是云侧证书时间与本地证书时间视为同一张证书的误差。
 	sameCertTolerance = time.Second
+	// newerThreshold 是本地证书比线上证书晚到期多少才算"更新的证书待部署",
+	// 留足余量,避免云侧时间精度问题让同一张证书被反复部署。
+	newerThreshold = time.Hour
 )
 
 // Validity 是证书有效期。NotBefore 为零表示云侧未给出起始时间。
@@ -72,6 +79,8 @@ type Input struct {
 	CertID string
 	// ARI 是已保存的 ARI 状态,可为 nil。
 	ARI *ARI
+	// Pending 是尚未上线的本地签发材料有效期,本地材料就是线上证书或不可用时为 nil。
+	Pending *Validity
 }
 
 // Decision 是续期时间与依据。
@@ -80,8 +89,8 @@ type Decision struct {
 	RenewAt time.Time
 }
 
-// Due 报告 now 时是否该续期。
-func (d Decision) Due(now time.Time) bool { return !d.RenewAt.After(now) }
+// Due 报告 now 时是否该续期。续期时间未知(BasisUnknown)时永不到期。
+func (d Decision) Due(now time.Time) bool { return !d.RenewAt.IsZero() && !d.RenewAt.After(now) }
 
 // Decide 按包注释里的规则计算续期时间。
 func Decide(in Input) Decision {
@@ -90,6 +99,10 @@ func Decide(in Input) Decision {
 	}
 	if !in.Deployed.NotAfter.After(in.Now) {
 		return Decision{Basis: BasisExpired, RenewAt: in.Now}
+	}
+	if p := in.Pending; p != nil && p.NotAfter.After(in.Deployed.NotAfter.Add(newerThreshold)) &&
+		LifetimeRenewAt(*p).After(in.Now) {
+		return Decision{Basis: BasisUndeployed, RenewAt: in.Now}
 	}
 	if UsableARI(in) {
 		return Decision{Basis: BasisARI, RenewAt: in.ARI.RenewAt}
@@ -133,7 +146,8 @@ func WindowValid(start, end, notAfter time.Time) bool {
 // 超过证书到期的部分不参与选择。
 func ScheduleRenewAt(prev *ARI, certID string, start, end, notAfter time.Time) time.Time {
 	end = minTime(end, notAfter)
-	if prev != nil && prev.CertID == certID && prev.WindowStart.Equal(start) && prev.WindowEnd.Equal(end) &&
+	// 保存的是 CA 原始窗口,比较时同样截到到期时间
+	if prev != nil && prev.CertID == certID && prev.WindowStart.Equal(start) && minTime(prev.WindowEnd, notAfter).Equal(end) &&
 		!prev.RenewAt.Before(start) && !prev.RenewAt.After(end) {
 		return prev.RenewAt
 	}
@@ -147,7 +161,7 @@ func ScheduleRenewAt(prev *ARI, certID string, start, end, notAfter time.Time) t
 // MovedEarlier 报告新窗口是否比上次明显提前,通常意味着 CA 计划吊销或发生事故。
 func MovedEarlier(prev *ARI, certID string, start time.Time) bool {
 	return prev != nil && prev.CertID == certID && !prev.WindowStart.IsZero() &&
-		start.Before(prev.WindowStart.Add(-earlierThreshold))
+		!start.After(prev.WindowStart.Add(-earlierThreshold))
 }
 
 // NextPoll 返回下次查询 ARI 的时刻:遵循 Retry-After,并限制在 [ARIMinPoll, ARIMaxPoll]。

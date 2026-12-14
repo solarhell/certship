@@ -78,10 +78,13 @@ func seedFakeAliyun(t *testing.T, db *ent.Client) (*fakealiyun.Cloud, []daemon.O
 	valid := func(domain string) (string, string) { return testMaterial(t, domain, now.Add(90*24*time.Hour)) }
 	_, otherKey := valid(wrongKeyDomain)
 	material := map[string][2]string{}
-	for _, domain := range []string{reuseDomain, expiredDomain, freshDomain, blockedDomain, unmanagedDomain} {
+	for _, domain := range []string{reuseDomain, expiredDomain, blockedDomain, unmanagedDomain} {
 		cert, key := valid(domain)
 		material[domain] = [2]string{cert, key}
 	}
+	// 本地证书与云上证书同时到期：不比线上新，不触发补部署
+	freshCert, freshKey := testMaterial(t, freshDomain, now.Add(60*24*time.Hour))
+	material[freshDomain] = [2]string{freshCert, freshKey}
 	wrongKeyCert, _ := valid(wrongKeyDomain)
 	material[wrongKeyDomain] = [2]string{wrongKeyCert, otherKey}
 	otherHostCert, otherHostKey := valid("other.ext.test")

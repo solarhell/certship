@@ -40,7 +40,7 @@ message RenewTaskItem {
   string error_code = 10;
   string failed_account = 11;
   uint32 log_count = 12;
-  // 续期依据：missing / expired / ari / lifetime / manual；引入该字段前的历史任务为空
+  // 续期依据：missing / expired / ari / lifetime / undeployed / manual；引入该字段前的历史任务为空
   string renew_basis = 13;
   // 签发时申请的证书 profile，复用已有证书时为空
   string profile = 14;

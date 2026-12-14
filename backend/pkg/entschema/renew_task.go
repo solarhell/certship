@@ -41,9 +41,9 @@ func (RenewTask) Fields() []ent.Field {
 			Comment("触发方式：auto=自动，manual=手动"),
 
 		field.Enum("renew_basis").
-			Values("missing", "expired", "ari", "lifetime", "manual").
+			Values("missing", "expired", "ari", "lifetime", "undeployed", "manual").
 			Optional().
-			Comment("续期依据：missing=云上无证书，expired=已过期，ari=CA 建议窗口，lifetime=寿命比例，manual=手动；引入该字段前的历史任务为空"),
+			Comment("续期依据：missing=云上无证书，expired=已过期，ari=CA 建议窗口，lifetime=寿命比例，undeployed=本地更新证书待部署，manual=手动；引入该字段前的历史任务为空"),
 
 		field.String("profile").
 			Optional().
