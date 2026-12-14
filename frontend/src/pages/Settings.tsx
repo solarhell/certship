@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Card, Form, Input, InputNumber, Button, Spin, App } from "antd";
+import { Card, Form, Input, Button, Spin, App, Radio, Space, Typography } from "antd";
 import { createClient } from "@connectrpc/connect";
 import { create } from "@bufbuild/protobuf";
 import {
+  type AcmeProfile,
   AppSettingsService,
   GetAppSettingsRequestSchema,
   UpdateAppSettingsRequestSchema,
@@ -15,27 +16,29 @@ export default function Settings() {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [profiles, setProfiles] = useState<AcmeProfile[]>([]);
 
   const client = createClient(AppSettingsService, transport);
 
   useEffect(() => {
     client
       .getAppSettings(create(GetAppSettingsRequestSchema, {}))
-      .then((data) =>
+      .then((data) => {
+        setProfiles(data.acmeProfiles);
         form.setFieldsValue({
           scanInterval: data.scanInterval,
-          renewBeforeDays: data.renewBeforeDays,
           dnsResolvers: data.dnsResolvers,
-        }),
-      )
+          acmeProfile: data.acmeProfile,
+        });
+      })
       .catch((err) => message.error(`加载设置失败:${formatError(err)}`))
       .finally(() => setLoading(false));
   }, [form, client, message]);
 
   interface SettingsForm {
     scanInterval: string;
-    renewBeforeDays: number;
     dnsResolvers: string;
+    acmeProfile: string;
   }
 
   const onFinish = async (values: SettingsForm) => {
@@ -63,12 +66,24 @@ export default function Settings() {
             <Input placeholder="10m" />
           </Form.Item>
           <Form.Item
-            name="renewBeforeDays"
-            label="提前续期天数"
-            rules={[{ required: true, message: "请输入天数" }]}
-            tooltip="证书到期前多少天自动续期(1-60)"
+            name="acmeProfile"
+            label="证书 profile"
+            rules={[{ required: true, message: "请选择证书 profile" }]}
+            tooltip="续期时间不需要配置：优先按 CA 的 ARI 建议窗口，否则在到期前 min(寿命/3, 30 天) 续期"
+            extra="只影响之后新签发的证书"
           >
-            <InputNumber min={1} max={60} style={{ width: "100%" }} />
+            <Radio.Group>
+              <Space orientation="vertical">
+                {profiles.map((p) => (
+                  <Radio key={p.name} value={p.name}>
+                    <Typography.Text code>{p.name}</Typography.Text> {p.description}{" "}
+                    <Typography.Link href={p.url} target="_blank" rel="noreferrer">
+                      说明
+                    </Typography.Link>
+                  </Radio>
+                ))}
+              </Space>
+            </Radio.Group>
           </Form.Item>
           <Form.Item
             name="dnsResolvers"

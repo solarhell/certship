@@ -26,6 +26,7 @@ import {
 import { transport } from "@/api/transport";
 import { useAutoRefresh, REFRESH_OPTIONS } from "@/hooks/useAutoRefresh";
 import { formatError } from "@/utils/error";
+import { renewBasisMeta } from "@/utils/renewal";
 
 const statusMap = {
   pending: { color: "default" as const, text: "待执行" },
@@ -118,6 +119,30 @@ export default function RenewTasks() {
       render: (t: string) => {
         const m = triggerMap[t as keyof typeof triggerMap];
         return m ? <Tag color={m.color}>{m.text}</Tag> : t;
+      },
+    },
+    {
+      title: "续期依据",
+      width: 110,
+      align: "center",
+      dataIndex: "renewBasis",
+      render: (b: string, r: RenewTaskItem) => {
+        if (!b) return "-";
+        const meta = renewBasisMeta[b];
+        const details = [
+          meta?.hint,
+          r.profile && `证书 profile：${r.profile}`,
+          r.replacesCertId && `替换旧证书：${r.replacesCertId}`,
+        ].filter(Boolean);
+        return (
+          <Tooltip
+            title={details.map((line) => (
+              <div key={line as string}>{line}</div>
+            ))}
+          >
+            <Tag color={meta?.color ?? "default"}>{meta?.text ?? b}</Tag>
+          </Tooltip>
+        );
       },
     },
     {

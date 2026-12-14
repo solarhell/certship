@@ -47,6 +47,7 @@ import {
 import { transport } from "@/api/transport";
 import { useAutoRefresh, REFRESH_OPTIONS } from "@/hooks/useAutoRefresh";
 import OwnershipCell from "@/components/OwnershipCell";
+import RenewPlanCell from "@/components/RenewPlanCell";
 import { fetchCertificatesSnapshot } from "@/utils/certificates";
 import { formatError } from "@/utils/error";
 import {
@@ -328,6 +329,11 @@ export default function Certificates() {
         const color = days <= 0 ? "red" : days <= 7 ? "red" : days <= 30 ? "orange" : "green";
         return <Tag color={color}>{days <= 0 ? "已过期" : `${days}天`}</Tag>;
       },
+    },
+    {
+      title: "计划续期",
+      width: 170,
+      render: (_: unknown, record: CertificateItem) => <RenewPlanCell record={record} />,
     },
     {
       title: "操作",
@@ -613,6 +619,21 @@ export default function Certificates() {
                       </Descriptions.Item>
                       <Descriptions.Item label="有效期至">
                         {dayjs(diagResult.liveTls.notAfter).format("YYYY-MM-DD HH:mm")}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="TLS 版本">
+                        {diagResult.liveTls.tlsVersion || "-"}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="密钥交换">
+                        <Space size={4}>
+                          {diagResult.liveTls.keyExchange || "-"}
+                          {diagResult.liveTls.postQuantum ? (
+                            <Tag color="success">后量子混合</Tag>
+                          ) : (
+                            <Tooltip title="由 CDN / OSS 的 TLS 终端决定，certship 只做观测">
+                              <Tag>非后量子</Tag>
+                            </Tooltip>
+                          )}
+                        </Space>
                       </Descriptions.Item>
                       <Descriptions.Item label="SHA-256 指纹" span={2}>
                         <Typography.Text code style={{ fontSize: 11 }}>
