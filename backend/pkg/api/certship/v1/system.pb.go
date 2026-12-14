@@ -142,19 +142,20 @@ func (x *AccountScanStatus) GetDnsOk() bool {
 }
 
 type GetSystemStatusResponse struct {
-	state               protoimpl.MessageState `protogen:"open.v1"`
-	Version             string                 `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
-	GitCommit           string                 `protobuf:"bytes,2,opt,name=git_commit,json=gitCommit,proto3" json:"git_commit,omitempty"`
-	BuildDate           string                 `protobuf:"bytes,3,opt,name=build_date,json=buildDate,proto3" json:"build_date,omitempty"`
-	ObservedAt          string                 `protobuf:"bytes,4,opt,name=observed_at,json=observedAt,proto3" json:"observed_at,omitempty"`
-	FromCache           bool                   `protobuf:"varint,5,opt,name=from_cache,json=fromCache,proto3" json:"from_cache,omitempty"`
-	CoverageComplete    bool                   `protobuf:"varint,6,opt,name=coverage_complete,json=coverageComplete,proto3" json:"coverage_complete,omitempty"`
-	TotalDomains        uint32                 `protobuf:"varint,7,opt,name=total_domains,json=totalDomains,proto3" json:"total_domains,omitempty"`
-	ExpiringSoonCount   uint32                 `protobuf:"varint,8,opt,name=expiring_soon_count,json=expiringSoonCount,proto3" json:"expiring_soon_count,omitempty"`
-	BlockedCount        uint32                 `protobuf:"varint,9,opt,name=blocked_count,json=blockedCount,proto3" json:"blocked_count,omitempty"`
-	OwnershipIssueCount uint32                 `protobuf:"varint,10,opt,name=ownership_issue_count,json=ownershipIssueCount,proto3" json:"ownership_issue_count,omitempty"`
-	ActiveApiKeyCount   uint32                 `protobuf:"varint,11,opt,name=active_api_key_count,json=activeApiKeyCount,proto3" json:"active_api_key_count,omitempty"`
-	Accounts            []*AccountScanStatus   `protobuf:"bytes,12,rep,name=accounts,proto3" json:"accounts,omitempty"`
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Version          string                 `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
+	GitCommit        string                 `protobuf:"bytes,2,opt,name=git_commit,json=gitCommit,proto3" json:"git_commit,omitempty"`
+	BuildDate        string                 `protobuf:"bytes,3,opt,name=build_date,json=buildDate,proto3" json:"build_date,omitempty"`
+	ObservedAt       string                 `protobuf:"bytes,4,opt,name=observed_at,json=observedAt,proto3" json:"observed_at,omitempty"`
+	FromCache        bool                   `protobuf:"varint,5,opt,name=from_cache,json=fromCache,proto3" json:"from_cache,omitempty"`
+	CoverageComplete bool                   `protobuf:"varint,6,opt,name=coverage_complete,json=coverageComplete,proto3" json:"coverage_complete,omitempty"`
+	TotalDomains     uint32                 `protobuf:"varint,7,opt,name=total_domains,json=totalDomains,proto3" json:"total_domains,omitempty"`
+	// 已到续期时间或 7 天内将到续期时间的托管域名数（按 certship 续期规则计算）
+	RenewDueSoonCount   uint32               `protobuf:"varint,13,opt,name=renew_due_soon_count,json=renewDueSoonCount,proto3" json:"renew_due_soon_count,omitempty"`
+	BlockedCount        uint32               `protobuf:"varint,9,opt,name=blocked_count,json=blockedCount,proto3" json:"blocked_count,omitempty"`
+	OwnershipIssueCount uint32               `protobuf:"varint,10,opt,name=ownership_issue_count,json=ownershipIssueCount,proto3" json:"ownership_issue_count,omitempty"`
+	ActiveApiKeyCount   uint32               `protobuf:"varint,11,opt,name=active_api_key_count,json=activeApiKeyCount,proto3" json:"active_api_key_count,omitempty"`
+	Accounts            []*AccountScanStatus `protobuf:"bytes,12,rep,name=accounts,proto3" json:"accounts,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -238,9 +239,9 @@ func (x *GetSystemStatusResponse) GetTotalDomains() uint32 {
 	return 0
 }
 
-func (x *GetSystemStatusResponse) GetExpiringSoonCount() uint32 {
+func (x *GetSystemStatusResponse) GetRenewDueSoonCount() uint32 {
 	if x != nil {
-		return x.ExpiringSoonCount
+		return x.RenewDueSoonCount
 	}
 	return 0
 }
@@ -285,7 +286,7 @@ const file_certship_v1_system_proto_rawDesc = "" +
 	"\aenabled\x18\x03 \x01(\bR\aenabled\x12\x15\n" +
 	"\x06oss_ok\x18\x04 \x01(\bR\x05ossOk\x12\x15\n" +
 	"\x06cdn_ok\x18\x05 \x01(\bR\x05cdnOk\x12\x15\n" +
-	"\x06dns_ok\x18\x06 \x01(\bR\x05dnsOk\"\xf9\x03\n" +
+	"\x06dns_ok\x18\x06 \x01(\bR\x05dnsOk\"\x95\x04\n" +
 	"\x17GetSystemStatusResponse\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x1d\n" +
 	"\n" +
@@ -297,13 +298,13 @@ const file_certship_v1_system_proto_rawDesc = "" +
 	"\n" +
 	"from_cache\x18\x05 \x01(\bR\tfromCache\x12+\n" +
 	"\x11coverage_complete\x18\x06 \x01(\bR\x10coverageComplete\x12#\n" +
-	"\rtotal_domains\x18\a \x01(\rR\ftotalDomains\x12.\n" +
-	"\x13expiring_soon_count\x18\b \x01(\rR\x11expiringSoonCount\x12#\n" +
+	"\rtotal_domains\x18\a \x01(\rR\ftotalDomains\x12/\n" +
+	"\x14renew_due_soon_count\x18\r \x01(\rR\x11renewDueSoonCount\x12#\n" +
 	"\rblocked_count\x18\t \x01(\rR\fblockedCount\x122\n" +
 	"\x15ownership_issue_count\x18\n" +
 	" \x01(\rR\x13ownershipIssueCount\x12/\n" +
 	"\x14active_api_key_count\x18\v \x01(\rR\x11activeApiKeyCount\x12:\n" +
-	"\baccounts\x18\f \x03(\v2\x1e.certship.v1.AccountScanStatusR\baccounts2m\n" +
+	"\baccounts\x18\f \x03(\v2\x1e.certship.v1.AccountScanStatusR\baccountsJ\x04\b\b\x10\tR\x13expiring_soon_count2m\n" +
 	"\rSystemService\x12\\\n" +
 	"\x0fGetSystemStatus\x12#.certship.v1.GetSystemStatusRequest\x1a$.certship.v1.GetSystemStatusResponseB>Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1b\x06proto3"
 

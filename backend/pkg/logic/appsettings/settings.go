@@ -10,7 +10,7 @@ import (
 	certshipv1 "github.com/solarhell/certship/pkg/api/certship/v1"
 	"github.com/solarhell/certship/pkg/api/certship/v1/certshipv1connect"
 	"github.com/solarhell/certship/pkg/database"
-	"github.com/solarhell/certship/pkg/model"
+	"github.com/solarhell/certship/pkg/ent/appsettings"
 )
 
 // Option 调整 AppSettingsService 行为。
@@ -42,10 +42,29 @@ func (s *Server) GetAppSettings(ctx context.Context, _ *certshipv1.GetAppSetting
 	}
 
 	return &certshipv1.GetAppSettingsResponse{
-		ScanInterval:    settings.ScanInterval,
-		RenewBeforeDays: model.ClampInt32(settings.RenewBeforeDays),
-		DnsResolvers:    settings.DNSResolvers,
+		ScanInterval: settings.ScanInterval,
+		DnsResolvers: settings.DNSResolvers,
+		AcmeProfile:  string(settings.AcmeProfile),
+		AcmeProfiles: acmeProfiles(),
 	}, nil
+}
+
+// acmeProfiles 列出可选的证书 profile。
+//
+// 不开放 shortlived(6 天):每 4 天左右就要写一次云端,部署失败留给人工补救的时间太少。
+func acmeProfiles() []*certshipv1.AcmeProfile {
+	return []*certshipv1.AcmeProfile{
+		{
+			Name:        string(appsettings.AcmeProfileClassic),
+			Description: "默认证书，有效期随 Let's Encrypt 计划缩短（2027 年起 64 天，2028 年起 45 天）",
+			Url:         "https://letsencrypt.org/docs/profiles/#classic",
+		},
+		{
+			Name:        string(appsettings.AcmeProfileTlsserver),
+			Description: "仅用于 TLS 服务端、不含 CN 的证书，提前采用 45 天有效期",
+			Url:         "https://letsencrypt.org/docs/profiles/#tlsserver",
+		},
+	}
 }
 
 func (s *Server) UpdateAppSettings(ctx context.Context, req *certshipv1.UpdateAppSettingsRequest) (*certshipv1.UpdateAppSettingsResponse, error) {
@@ -61,11 +80,12 @@ func (s *Server) UpdateAppSettings(ctx context.Context, req *certshipv1.UpdateAp
 		}
 		updater = updater.SetScanInterval(req.GetScanInterval())
 	}
-	if req.GetRenewBeforeDays() < 0 || req.GetRenewBeforeDays() > 60 {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "renew_before_days 必须在 1 到 60 之间")
-	}
-	if req.GetRenewBeforeDays() > 0 {
-		updater = updater.SetRenewBeforeDays(int(req.GetRenewBeforeDays()))
+	if req.GetAcmeProfile() != "" {
+		profile := appsettings.AcmeProfile(req.GetAcmeProfile())
+		if validateErr := appsettings.AcmeProfileValidator(profile); validateErr != nil {
+			return nil, connect.Errorf(connect.CodeInvalidArgument, "acme_profile 只能是 classic 或 tlsserver")
+		}
+		updater = updater.SetAcmeProfile(profile)
 	}
 	if req.GetDnsResolvers() != "" {
 		if len(alidns.ParseResolvers(req.GetDnsResolvers())) == 0 {

@@ -301,6 +301,12 @@ func analyzeACMEProblem(problem *acme.ProblemDetails) Detail {
 			Code:            "acme_malformed",
 			SuggestedAction: "检查域名格式及 ACME 请求参数",
 		}
+	case "urn:ietf:params:acme:error:invalidProfile":
+		return Detail{
+			Kind:            entdomain.ErrorKindPermanent,
+			Code:            "acme_invalid_profile",
+			SuggestedAction: "CA 不支持当前证书 profile，请在系统设置中改选 CA 支持的 profile 后手动触发续期",
+		}
 	case "urn:ietf:params:acme:error:accountDoesNotExist",
 		"urn:ietf:params:acme:error:rejectedIdentifier",
 		"urn:ietf:params:acme:error:invalidContact",

@@ -53,7 +53,23 @@ type Domain struct {
 	// 创建时间
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// 更新时间
-	UpdatedAt    time.Time `json:"updated_at,omitempty"`
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// ARI 状态所属证书的 ARI 证书 ID,本地证书更换后清空
+	AriCertID string `json:"ari_cert_id,omitempty"`
+	// CA 建议续期窗口起点
+	AriWindowStart *time.Time `json:"ari_window_start,omitempty"`
+	// CA 建议续期窗口终点
+	AriWindowEnd *time.Time `json:"ari_window_end,omitempty"`
+	// 在建议窗口内选定的续期时刻,窗口不变时沿用
+	AriRenewAt *time.Time `json:"ari_renew_at,omitempty"`
+	// CA 对续期建议的说明链接,通常在吊销或事故时出现
+	AriExplanationURL string `json:"ari_explanation_url,omitempty"`
+	// 最近一次成功获取 ARI 建议的时间
+	AriCheckedAt *time.Time `json:"ari_checked_at,omitempty"`
+	// 下次允许查询 ARI 的时间,遵循 CA 的 Retry-After
+	AriNextCheckAt *time.Time `json:"ari_next_check_at,omitempty"`
+	// 最近一次查询 ARI 的错误,成功后清空
+	AriError     string `json:"ari_error,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -66,9 +82,9 @@ func (*Domain) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case domain.FieldRetryCount:
 			values[i] = new(sql.NullInt64)
-		case domain.FieldID, domain.FieldDomain, domain.FieldCertPem, domain.FieldKeyPem, domain.FieldStatus, domain.FieldErrorKind, domain.FieldNotifiedState, domain.FieldErrorMessage, domain.FieldErrorCode, domain.FieldFailedAccount, domain.FieldBlockedReason:
+		case domain.FieldID, domain.FieldDomain, domain.FieldCertPem, domain.FieldKeyPem, domain.FieldStatus, domain.FieldErrorKind, domain.FieldNotifiedState, domain.FieldErrorMessage, domain.FieldErrorCode, domain.FieldFailedAccount, domain.FieldBlockedReason, domain.FieldAriCertID, domain.FieldAriExplanationURL, domain.FieldAriError:
 			values[i] = new(sql.NullString)
-		case domain.FieldIssuedAt, domain.FieldExpiresAt, domain.FieldNextRetryAt, domain.FieldLastNotifiedAt, domain.FieldCreatedAt, domain.FieldUpdatedAt:
+		case domain.FieldIssuedAt, domain.FieldExpiresAt, domain.FieldNextRetryAt, domain.FieldLastNotifiedAt, domain.FieldCreatedAt, domain.FieldUpdatedAt, domain.FieldAriWindowStart, domain.FieldAriWindowEnd, domain.FieldAriRenewAt, domain.FieldAriCheckedAt, domain.FieldAriNextCheckAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -203,6 +219,59 @@ func (_m *Domain) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case domain.FieldAriCertID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field ari_cert_id", values[i])
+			} else if value.Valid {
+				_m.AriCertID = value.String
+			}
+		case domain.FieldAriWindowStart:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field ari_window_start", values[i])
+			} else if value.Valid {
+				_m.AriWindowStart = new(time.Time)
+				*_m.AriWindowStart = value.Time
+			}
+		case domain.FieldAriWindowEnd:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field ari_window_end", values[i])
+			} else if value.Valid {
+				_m.AriWindowEnd = new(time.Time)
+				*_m.AriWindowEnd = value.Time
+			}
+		case domain.FieldAriRenewAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field ari_renew_at", values[i])
+			} else if value.Valid {
+				_m.AriRenewAt = new(time.Time)
+				*_m.AriRenewAt = value.Time
+			}
+		case domain.FieldAriExplanationURL:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field ari_explanation_url", values[i])
+			} else if value.Valid {
+				_m.AriExplanationURL = value.String
+			}
+		case domain.FieldAriCheckedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field ari_checked_at", values[i])
+			} else if value.Valid {
+				_m.AriCheckedAt = new(time.Time)
+				*_m.AriCheckedAt = value.Time
+			}
+		case domain.FieldAriNextCheckAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field ari_next_check_at", values[i])
+			} else if value.Valid {
+				_m.AriNextCheckAt = new(time.Time)
+				*_m.AriNextCheckAt = value.Time
+			}
+		case domain.FieldAriError:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field ari_error", values[i])
+			} else if value.Valid {
+				_m.AriError = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -300,6 +369,40 @@ func (_m *Domain) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("ari_cert_id=")
+	builder.WriteString(_m.AriCertID)
+	builder.WriteString(", ")
+	if v := _m.AriWindowStart; v != nil {
+		builder.WriteString("ari_window_start=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.AriWindowEnd; v != nil {
+		builder.WriteString("ari_window_end=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.AriRenewAt; v != nil {
+		builder.WriteString("ari_renew_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("ari_explanation_url=")
+	builder.WriteString(_m.AriExplanationURL)
+	builder.WriteString(", ")
+	if v := _m.AriCheckedAt; v != nil {
+		builder.WriteString("ari_checked_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.AriNextCheckAt; v != nil {
+		builder.WriteString("ari_next_check_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("ari_error=")
+	builder.WriteString(_m.AriError)
 	builder.WriteByte(')')
 	return builder.String()
 }

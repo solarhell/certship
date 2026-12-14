@@ -35,8 +35,26 @@ func newRootCmd() *cobra.Command {
 	rootCmd.Flags().StringVar(&opts.configPath, "config", "config.toml", "配置文件路径")
 	rootCmd.Flags().BoolVar(&opts.debug, "debug", false, "开启 debug 日志")
 	rootCmd.Flags().StringVar(&opts.addr, "addr", "127.0.0.1:8080", "API server 监听地址")
-	rootCmd.AddCommand(newVersionCmd())
+	rootCmd.AddCommand(newVersionCmd(), newMigratePreviewCmd())
 	return rootCmd
+}
+
+// newMigratePreviewCmd 打印启动时自动迁移将执行的 DDL,不修改数据库。发版前用它核对删列等变更。
+func newMigratePreviewCmd() *cobra.Command {
+	var configPath string
+	cmd := &cobra.Command{
+		Use:   "migrate-preview",
+		Short: "打印将执行的数据库迁移 DDL（只读）",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			cfg, err := config.Load(configPath)
+			if err != nil {
+				return err
+			}
+			return database.PreviewMigration(cmd.Context(), cfg.Database, cmd.OutOrStdout())
+		},
+	}
+	cmd.Flags().StringVar(&configPath, "config", "config.toml", "配置文件路径")
+	return cmd
 }
 
 func newVersionCmd() *cobra.Command {

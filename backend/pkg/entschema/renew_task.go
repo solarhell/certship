@@ -40,6 +40,21 @@ func (RenewTask) Fields() []ent.Field {
 			Default("auto").
 			Comment("触发方式：auto=自动，manual=手动"),
 
+		field.Enum("renew_basis").
+			Values("missing", "expired", "ari", "lifetime", "manual").
+			Optional().
+			Comment("续期依据：missing=云上无证书，expired=已过期，ari=CA 建议窗口，lifetime=寿命比例，manual=手动；引入该字段前的历史任务为空"),
+
+		field.String("profile").
+			Optional().
+			Default("").
+			Comment("签发时向 CA 申请的证书 profile,复用已有证书时为空"),
+
+		field.String("replaces_cert_id").
+			Optional().
+			Default("").
+			Comment("订单声明替换的旧证书 ARI 证书 ID,未声明或被 CA 拒绝时为空"),
+
 		field.JSON("log", []model.TaskLogEntry{}).
 			Optional().
 			Comment("执行日志"),

@@ -12,22 +12,34 @@ service AppSettingsService {
 message GetAppSettingsRequest {}
 
 message GetAppSettingsResponse {
-  reserved 5, 6, 7, 8, 9;
-  reserved "missing_grace", "archive_after", "archived_retention";
+  reserved 4, 5, 6, 7, 8, 9;
+  reserved "renew_before_days", "missing_grace", "archive_after", "archived_retention";
 
   string scan_interval = 3;
-  int32 renew_before_days = 4;
   // 做 zone 探测与 DNS-01 校验的递归 DNS，逗号分隔的 host:port
   string dns_resolvers = 10;
+  // 向 CA 申请的证书 profile：classic / tlsserver
+  string acme_profile = 11;
+  // 可选的证书 profile
+  repeated AcmeProfile acme_profiles = 12;
+}
+
+message AcmeProfile {
+  // profile 名称，即 acme_profile 的取值
+  string name = 1;
+  string description = 2;
+  // CA 对该 profile 的说明页
+  string url = 3;
 }
 
 message UpdateAppSettingsRequest {
-  reserved 5, 6, 7, 8, 9;
-  reserved "missing_grace", "archive_after", "archived_retention";
+  reserved 4, 5, 6, 7, 8, 9;
+  reserved "renew_before_days", "missing_grace", "archive_after", "archived_retention";
 
+  // 以下字段为空表示不修改
   string scan_interval = 3;
-  int32 renew_before_days = 4;
   string dns_resolvers = 10;
+  string acme_profile = 11;
 }
 
 message UpdateAppSettingsResponse {}

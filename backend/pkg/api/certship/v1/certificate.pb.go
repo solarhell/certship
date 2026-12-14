@@ -195,6 +195,19 @@ type CertificateItem struct {
 	// 最近一次结构化错误码与关联失败账号
 	ErrorCode     string `protobuf:"bytes,26,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
 	FailedAccount string `protobuf:"bytes,27,opt,name=failed_account,json=failedAccount,proto3" json:"failed_account,omitempty"`
+	// ---- 续期计划 ----
+	// 计划续期时间（RFC3339）；云上无证书或已过期时为观测时刻
+	RenewAt string `protobuf:"bytes,28,opt,name=renew_at,json=renewAt,proto3" json:"renew_at,omitempty"`
+	// 续期时间依据：missing / expired / ari / lifetime
+	RenewBasis string `protobuf:"bytes,29,opt,name=renew_basis,json=renewBasis,proto3" json:"renew_basis,omitempty"`
+	// CA 的 ARI 建议续期窗口（仅云上证书就是 certship 签发的那张且查询过 ARI 时非空）
+	AriWindowStart string `protobuf:"bytes,30,opt,name=ari_window_start,json=ariWindowStart,proto3" json:"ari_window_start,omitempty"`
+	AriWindowEnd   string `protobuf:"bytes,31,opt,name=ari_window_end,json=ariWindowEnd,proto3" json:"ari_window_end,omitempty"`
+	// CA 对续期建议的说明链接，通常在吊销或事故时出现
+	AriExplanationUrl string `protobuf:"bytes,32,opt,name=ari_explanation_url,json=ariExplanationUrl,proto3" json:"ari_explanation_url,omitempty"`
+	// 最近一次成功获取 ARI 的时间与最近一次查询错误
+	AriCheckedAt  string `protobuf:"bytes,33,opt,name=ari_checked_at,json=ariCheckedAt,proto3" json:"ari_checked_at,omitempty"`
+	AriError      string `protobuf:"bytes,34,opt,name=ari_error,json=ariError,proto3" json:"ari_error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -400,6 +413,55 @@ func (x *CertificateItem) GetErrorCode() string {
 func (x *CertificateItem) GetFailedAccount() string {
 	if x != nil {
 		return x.FailedAccount
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetRenewAt() string {
+	if x != nil {
+		return x.RenewAt
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetRenewBasis() string {
+	if x != nil {
+		return x.RenewBasis
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetAriWindowStart() string {
+	if x != nil {
+		return x.AriWindowStart
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetAriWindowEnd() string {
+	if x != nil {
+		return x.AriWindowEnd
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetAriExplanationUrl() string {
+	if x != nil {
+		return x.AriExplanationUrl
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetAriCheckedAt() string {
+	if x != nil {
+		return x.AriCheckedAt
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetAriError() string {
+	if x != nil {
+		return x.AriError
 	}
 	return ""
 }
@@ -645,14 +707,16 @@ func (x *GetCertificateRequest) GetForceRefresh() bool {
 }
 
 type RenewTaskSummary struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
-	Trigger       string                 `protobuf:"bytes,3,opt,name=trigger,proto3" json:"trigger,omitempty"`
-	ErrorCode     string                 `protobuf:"bytes,4,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
-	ErrorMessage  string                 `protobuf:"bytes,5,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	FinishedAt    string                 `protobuf:"bytes,7,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Id           string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Status       string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	Trigger      string                 `protobuf:"bytes,3,opt,name=trigger,proto3" json:"trigger,omitempty"`
+	ErrorCode    string                 `protobuf:"bytes,4,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
+	ErrorMessage string                 `protobuf:"bytes,5,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
+	CreatedAt    string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	FinishedAt   string                 `protobuf:"bytes,7,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
+	// missing / expired / ari / lifetime / manual
+	RenewBasis    string `protobuf:"bytes,8,opt,name=renew_basis,json=renewBasis,proto3" json:"renew_basis,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -732,6 +796,13 @@ func (x *RenewTaskSummary) GetCreatedAt() string {
 func (x *RenewTaskSummary) GetFinishedAt() string {
 	if x != nil {
 		return x.FinishedAt
+	}
+	return ""
+}
+
+func (x *RenewTaskSummary) GetRenewBasis() string {
+	if x != nil {
+		return x.RenewBasis
 	}
 	return ""
 }
@@ -935,8 +1006,14 @@ type LiveTlsInfo struct {
 	NotAfter          string                 `protobuf:"bytes,7,opt,name=not_after,json=notAfter,proto3" json:"not_after,omitempty"`
 	Sha256Fingerprint string                 `protobuf:"bytes,8,opt,name=sha256_fingerprint,json=sha256Fingerprint,proto3" json:"sha256_fingerprint,omitempty"`
 	MatchesCloudCert  bool                   `protobuf:"varint,9,opt,name=matches_cloud_cert,json=matchesCloudCert,proto3" json:"matches_cloud_cert,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// 协商出的 TLS 版本，如 TLS 1.3
+	TlsVersion string `protobuf:"bytes,10,opt,name=tls_version,json=tlsVersion,proto3" json:"tls_version,omitempty"`
+	// 协商出的密钥交换组，如 X25519MLKEM768
+	KeyExchange string `protobuf:"bytes,11,opt,name=key_exchange,json=keyExchange,proto3" json:"key_exchange,omitempty"`
+	// 密钥交换是否为后量子混合算法（只做观测，由 CDN/OSS 的 TLS 终端决定）
+	PostQuantum   bool `protobuf:"varint,12,opt,name=post_quantum,json=postQuantum,proto3" json:"post_quantum,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *LiveTlsInfo) Reset() {
@@ -1028,6 +1105,27 @@ func (x *LiveTlsInfo) GetSha256Fingerprint() string {
 func (x *LiveTlsInfo) GetMatchesCloudCert() bool {
 	if x != nil {
 		return x.MatchesCloudCert
+	}
+	return false
+}
+
+func (x *LiveTlsInfo) GetTlsVersion() string {
+	if x != nil {
+		return x.TlsVersion
+	}
+	return ""
+}
+
+func (x *LiveTlsInfo) GetKeyExchange() string {
+	if x != nil {
+		return x.KeyExchange
+	}
+	return ""
+}
+
+func (x *LiveTlsInfo) GetPostQuantum() bool {
+	if x != nil {
+		return x.PostQuantum
 	}
 	return false
 }
@@ -1138,7 +1236,7 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\x0e_force_refreshB\t\n" +
 	"\a_statusB\x0f\n" +
 	"\r_blocked_onlyB\x10\n" +
-	"\x0e_unissued_only\"\xdd\x06\n" +
+	"\x0e_unissued_only\"\xdc\b\n" +
 	"\x0fCertificateItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06domain\x18\x02 \x01(\tR\x06domain\x12\x16\n" +
@@ -1170,7 +1268,15 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\x10ownership_issues\x18\x19 \x03(\tR\x0fownershipIssues\x12\x1d\n" +
 	"\n" +
 	"error_code\x18\x1a \x01(\tR\terrorCode\x12%\n" +
-	"\x0efailed_account\x18\x1b \x01(\tR\rfailedAccountJ\x04\b\f\x10\rJ\x04\b\x0e\x10\x0fR\bpresenceR\flast_seen_at\"p\n" +
+	"\x0efailed_account\x18\x1b \x01(\tR\rfailedAccount\x12\x19\n" +
+	"\brenew_at\x18\x1c \x01(\tR\arenewAt\x12\x1f\n" +
+	"\vrenew_basis\x18\x1d \x01(\tR\n" +
+	"renewBasis\x12(\n" +
+	"\x10ari_window_start\x18\x1e \x01(\tR\x0eariWindowStart\x12$\n" +
+	"\x0eari_window_end\x18\x1f \x01(\tR\fariWindowEnd\x12.\n" +
+	"\x13ari_explanation_url\x18  \x01(\tR\x11ariExplanationUrl\x12$\n" +
+	"\x0eari_checked_at\x18! \x01(\tR\fariCheckedAt\x12\x1b\n" +
+	"\tari_error\x18\" \x01(\tR\bariErrorJ\x04\b\f\x10\rJ\x04\b\x0e\x10\x0fR\bpresenceR\flast_seen_at\"p\n" +
 	"\x1cSetCertificateManagedRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\amanaged\x18\x02 \x01(\bR\amanaged\x12\x1b\n" +
@@ -1193,7 +1299,7 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\x15GetCertificateRequest\x12\x16\n" +
 	"\x06domain\x18\x01 \x01(\tR\x06domain\x12(\n" +
 	"\rforce_refresh\x18\x02 \x01(\bH\x00R\fforceRefresh\x88\x01\x01B\x10\n" +
-	"\x0e_force_refresh\"\xd8\x01\n" +
+	"\x0e_force_refresh\"\xf9\x01\n" +
 	"\x10RenewTaskSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12\x18\n" +
@@ -1204,7 +1310,9 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x06 \x01(\tR\tcreatedAt\x12\x1f\n" +
 	"\vfinished_at\x18\a \x01(\tR\n" +
-	"finishedAt\"\xda\x01\n" +
+	"finishedAt\x12\x1f\n" +
+	"\vrenew_basis\x18\b \x01(\tR\n" +
+	"renewBasis\"\xda\x01\n" +
 	"\x16GetCertificateResponse\x12>\n" +
 	"\vcertificate\x18\x01 \x01(\v2\x1c.certship.v1.CertificateItemR\vcertificate\x12\x1f\n" +
 	"\vobserved_at\x18\x02 \x01(\tR\n" +
@@ -1219,7 +1327,7 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12\x12\n" +
 	"\x04code\x18\x03 \x01(\tR\x04code\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12)\n" +
-	"\x10suggested_action\x18\x05 \x01(\tR\x0fsuggestedAction\"\xa0\x02\n" +
+	"\x10suggested_action\x18\x05 \x01(\tR\x0fsuggestedAction\"\x87\x03\n" +
 	"\vLiveTlsInfo\x12\x1c\n" +
 	"\treachable\x18\x01 \x01(\bR\treachable\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12\x18\n" +
@@ -1230,7 +1338,12 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"not_before\x18\x06 \x01(\tR\tnotBefore\x12\x1b\n" +
 	"\tnot_after\x18\a \x01(\tR\bnotAfter\x12-\n" +
 	"\x12sha256_fingerprint\x18\b \x01(\tR\x11sha256Fingerprint\x12,\n" +
-	"\x12matches_cloud_cert\x18\t \x01(\bR\x10matchesCloudCert\"\x8a\x02\n" +
+	"\x12matches_cloud_cert\x18\t \x01(\bR\x10matchesCloudCert\x12\x1f\n" +
+	"\vtls_version\x18\n" +
+	" \x01(\tR\n" +
+	"tlsVersion\x12!\n" +
+	"\fkey_exchange\x18\v \x01(\tR\vkeyExchange\x12!\n" +
+	"\fpost_quantum\x18\f \x01(\bR\vpostQuantum\"\x8a\x02\n" +
 	"\x16DiagnoseDomainResponse\x12>\n" +
 	"\vcertificate\x18\x01 \x01(\v2\x1c.certship.v1.CertificateItemR\vcertificate\x12\x1f\n" +
 	"\vobserved_at\x18\x02 \x01(\tR\n" +

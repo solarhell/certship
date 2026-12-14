@@ -23,6 +23,10 @@ func (Domain) Annotations() []schema.Annotation {
 }
 
 func (Domain) Fields() []ent.Field {
+	return append(domainFields(), ariFields()...)
+}
+
+func domainFields() []ent.Field {
 	return []ent.Field{
 		field.String("id").Unique().Immutable().NotEmpty().DefaultFunc(newID).Comment("主键 UUID"),
 
@@ -91,6 +95,51 @@ func (Domain) Fields() []ent.Field {
 
 		field.Time("created_at").Immutable().Default(time.Now).Annotations(entsql.Default("CURRENT_TIMESTAMP")).Comment("创建时间"),
 		field.Time("updated_at").Default(time.Now).UpdateDefault(time.Now).Annotations(entsql.Default("CURRENT_TIMESTAMP")).Comment("更新时间"),
+	}
+}
+
+// ariFields 是 ARI(RFC 9773)续期建议,仅针对 certship 本地签发且已部署的那张证书。
+func ariFields() []ent.Field {
+	return []ent.Field{
+		field.String("ari_cert_id").
+			Optional().
+			Default("").
+			Comment("ARI 状态所属证书的 ARI 证书 ID,本地证书更换后清空"),
+
+		field.Time("ari_window_start").
+			Optional().
+			Nillable().
+			Comment("CA 建议续期窗口起点"),
+
+		field.Time("ari_window_end").
+			Optional().
+			Nillable().
+			Comment("CA 建议续期窗口终点"),
+
+		field.Time("ari_renew_at").
+			Optional().
+			Nillable().
+			Comment("在建议窗口内选定的续期时刻,窗口不变时沿用"),
+
+		field.String("ari_explanation_url").
+			Optional().
+			Default("").
+			Comment("CA 对续期建议的说明链接,通常在吊销或事故时出现"),
+
+		field.Time("ari_checked_at").
+			Optional().
+			Nillable().
+			Comment("最近一次成功获取 ARI 建议的时间"),
+
+		field.Time("ari_next_check_at").
+			Optional().
+			Nillable().
+			Comment("下次允许查询 ARI 的时间,遵循 CA 的 Retry-After"),
+
+		field.Text("ari_error").
+			Optional().
+			Default("").
+			Comment("最近一次查询 ARI 的错误,成功后清空"),
 	}
 }
 

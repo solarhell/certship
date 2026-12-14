@@ -72,6 +72,66 @@ func (_u *RenewTaskUpdate) SetNillableTrigger(v *renewtask.Trigger) *RenewTaskUp
 	return _u
 }
 
+// SetRenewBasis sets the "renew_basis" field.
+func (_u *RenewTaskUpdate) SetRenewBasis(v renewtask.RenewBasis) *RenewTaskUpdate {
+	_u.mutation.SetRenewBasis(v)
+	return _u
+}
+
+// SetNillableRenewBasis sets the "renew_basis" field if the given value is not nil.
+func (_u *RenewTaskUpdate) SetNillableRenewBasis(v *renewtask.RenewBasis) *RenewTaskUpdate {
+	if v != nil {
+		_u.SetRenewBasis(*v)
+	}
+	return _u
+}
+
+// ClearRenewBasis clears the value of the "renew_basis" field.
+func (_u *RenewTaskUpdate) ClearRenewBasis() *RenewTaskUpdate {
+	_u.mutation.ClearRenewBasis()
+	return _u
+}
+
+// SetProfile sets the "profile" field.
+func (_u *RenewTaskUpdate) SetProfile(v string) *RenewTaskUpdate {
+	_u.mutation.SetProfile(v)
+	return _u
+}
+
+// SetNillableProfile sets the "profile" field if the given value is not nil.
+func (_u *RenewTaskUpdate) SetNillableProfile(v *string) *RenewTaskUpdate {
+	if v != nil {
+		_u.SetProfile(*v)
+	}
+	return _u
+}
+
+// ClearProfile clears the value of the "profile" field.
+func (_u *RenewTaskUpdate) ClearProfile() *RenewTaskUpdate {
+	_u.mutation.ClearProfile()
+	return _u
+}
+
+// SetReplacesCertID sets the "replaces_cert_id" field.
+func (_u *RenewTaskUpdate) SetReplacesCertID(v string) *RenewTaskUpdate {
+	_u.mutation.SetReplacesCertID(v)
+	return _u
+}
+
+// SetNillableReplacesCertID sets the "replaces_cert_id" field if the given value is not nil.
+func (_u *RenewTaskUpdate) SetNillableReplacesCertID(v *string) *RenewTaskUpdate {
+	if v != nil {
+		_u.SetReplacesCertID(*v)
+	}
+	return _u
+}
+
+// ClearReplacesCertID clears the value of the "replaces_cert_id" field.
+func (_u *RenewTaskUpdate) ClearReplacesCertID() *RenewTaskUpdate {
+	_u.mutation.ClearReplacesCertID()
+	return _u
+}
+
 // SetLog sets the "log" field.
 func (_u *RenewTaskUpdate) SetLog(v []model.TaskLogEntry) *RenewTaskUpdate {
 	_u.mutation.SetLog(v)
@@ -239,6 +299,11 @@ func (_u *RenewTaskUpdate) check() error {
 			return &ValidationError{Name: "trigger", err: fmt.Errorf(`ent: validator failed for field "RenewTask.trigger": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RenewBasis(); ok {
+		if err := renewtask.RenewBasisValidator(v); err != nil {
+			return &ValidationError{Name: "renew_basis", err: fmt.Errorf(`ent: validator failed for field "RenewTask.renew_basis": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -262,6 +327,24 @@ func (_u *RenewTaskUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Trigger(); ok {
 		_spec.SetField(renewtask.FieldTrigger, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.RenewBasis(); ok {
+		_spec.SetField(renewtask.FieldRenewBasis, field.TypeEnum, value)
+	}
+	if _u.mutation.RenewBasisCleared() {
+		_spec.ClearField(renewtask.FieldRenewBasis, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.Profile(); ok {
+		_spec.SetField(renewtask.FieldProfile, field.TypeString, value)
+	}
+	if _u.mutation.ProfileCleared() {
+		_spec.ClearField(renewtask.FieldProfile, field.TypeString)
+	}
+	if value, ok := _u.mutation.ReplacesCertID(); ok {
+		_spec.SetField(renewtask.FieldReplacesCertID, field.TypeString, value)
+	}
+	if _u.mutation.ReplacesCertIDCleared() {
+		_spec.ClearField(renewtask.FieldReplacesCertID, field.TypeString)
 	}
 	if value, ok := _u.mutation.Log(); ok {
 		_spec.SetField(renewtask.FieldLog, field.TypeJSON, value)
@@ -363,6 +446,66 @@ func (_u *RenewTaskUpdateOne) SetNillableTrigger(v *renewtask.Trigger) *RenewTas
 	if v != nil {
 		_u.SetTrigger(*v)
 	}
+	return _u
+}
+
+// SetRenewBasis sets the "renew_basis" field.
+func (_u *RenewTaskUpdateOne) SetRenewBasis(v renewtask.RenewBasis) *RenewTaskUpdateOne {
+	_u.mutation.SetRenewBasis(v)
+	return _u
+}
+
+// SetNillableRenewBasis sets the "renew_basis" field if the given value is not nil.
+func (_u *RenewTaskUpdateOne) SetNillableRenewBasis(v *renewtask.RenewBasis) *RenewTaskUpdateOne {
+	if v != nil {
+		_u.SetRenewBasis(*v)
+	}
+	return _u
+}
+
+// ClearRenewBasis clears the value of the "renew_basis" field.
+func (_u *RenewTaskUpdateOne) ClearRenewBasis() *RenewTaskUpdateOne {
+	_u.mutation.ClearRenewBasis()
+	return _u
+}
+
+// SetProfile sets the "profile" field.
+func (_u *RenewTaskUpdateOne) SetProfile(v string) *RenewTaskUpdateOne {
+	_u.mutation.SetProfile(v)
+	return _u
+}
+
+// SetNillableProfile sets the "profile" field if the given value is not nil.
+func (_u *RenewTaskUpdateOne) SetNillableProfile(v *string) *RenewTaskUpdateOne {
+	if v != nil {
+		_u.SetProfile(*v)
+	}
+	return _u
+}
+
+// ClearProfile clears the value of the "profile" field.
+func (_u *RenewTaskUpdateOne) ClearProfile() *RenewTaskUpdateOne {
+	_u.mutation.ClearProfile()
+	return _u
+}
+
+// SetReplacesCertID sets the "replaces_cert_id" field.
+func (_u *RenewTaskUpdateOne) SetReplacesCertID(v string) *RenewTaskUpdateOne {
+	_u.mutation.SetReplacesCertID(v)
+	return _u
+}
+
+// SetNillableReplacesCertID sets the "replaces_cert_id" field if the given value is not nil.
+func (_u *RenewTaskUpdateOne) SetNillableReplacesCertID(v *string) *RenewTaskUpdateOne {
+	if v != nil {
+		_u.SetReplacesCertID(*v)
+	}
+	return _u
+}
+
+// ClearReplacesCertID clears the value of the "replaces_cert_id" field.
+func (_u *RenewTaskUpdateOne) ClearReplacesCertID() *RenewTaskUpdateOne {
+	_u.mutation.ClearReplacesCertID()
 	return _u
 }
 
@@ -546,6 +689,11 @@ func (_u *RenewTaskUpdateOne) check() error {
 			return &ValidationError{Name: "trigger", err: fmt.Errorf(`ent: validator failed for field "RenewTask.trigger": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RenewBasis(); ok {
+		if err := renewtask.RenewBasisValidator(v); err != nil {
+			return &ValidationError{Name: "renew_basis", err: fmt.Errorf(`ent: validator failed for field "RenewTask.renew_basis": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -586,6 +734,24 @@ func (_u *RenewTaskUpdateOne) sqlSave(ctx context.Context) (_node *RenewTask, er
 	}
 	if value, ok := _u.mutation.Trigger(); ok {
 		_spec.SetField(renewtask.FieldTrigger, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.RenewBasis(); ok {
+		_spec.SetField(renewtask.FieldRenewBasis, field.TypeEnum, value)
+	}
+	if _u.mutation.RenewBasisCleared() {
+		_spec.ClearField(renewtask.FieldRenewBasis, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.Profile(); ok {
+		_spec.SetField(renewtask.FieldProfile, field.TypeString, value)
+	}
+	if _u.mutation.ProfileCleared() {
+		_spec.ClearField(renewtask.FieldProfile, field.TypeString)
+	}
+	if value, ok := _u.mutation.ReplacesCertID(); ok {
+		_spec.SetField(renewtask.FieldReplacesCertID, field.TypeString, value)
+	}
+	if _u.mutation.ReplacesCertIDCleared() {
+		_spec.ClearField(renewtask.FieldReplacesCertID, field.TypeString)
 	}
 	if value, ok := _u.mutation.Log(); ok {
 		_spec.SetField(renewtask.FieldLog, field.TypeJSON, value)

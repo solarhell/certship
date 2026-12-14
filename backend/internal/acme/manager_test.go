@@ -121,7 +121,7 @@ func TestObtainCertCanceledBeforeStarting(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	opts := acme.ObtainOptions{Domains: nil, AccessKeyID: "", AccessKeySecret: "", Resolvers: nil}
+	opts := acme.ObtainOptions{Domains: nil, AccessKeyID: "", AccessKeySecret: "", Resolvers: nil, Profile: "", ReplacesCertID: ""}
 	if _, err := acme.NewManager(zap.NewNop()).ObtainCert(ctx, nil, opts); !errors.Is(err, context.Canceled) {
 		t.Fatalf("got %v, want context.Canceled", err)
 	}

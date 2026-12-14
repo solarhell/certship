@@ -30,7 +30,7 @@ const (
 	unmanagedDomain = "unmanaged.wolo.test" // 已暂停托管
 	wrongKeyDomain  = "wrongkey.ext.test"   // 证书与私钥不匹配
 	wrongHostDomain = "wronghost.ext.test"  // 证书不覆盖该域名
-	soonDomain      = "soon.ext.test"       // 证书 10 天后到期，早于续期阈值
+	soonDomain      = "soon.ext.test"       // 90 天证书 10 天后到期，已过寿命三分之一续期点
 	corruptDomain   = "corrupt.ext.test"    // 证书内容损坏
 )
 
@@ -71,7 +71,7 @@ func seedFakeAliyun(t *testing.T, db *ent.Client) (*fakealiyun.Cloud, []daemon.O
 	if err := db.CloudAccount.Create().SetName("阿里云 D").SetAccessKeyID("ak-d").SetAccessKeySecret("secret-d").SetEnabled(true).Exec(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.AppSettings.UpdateOneID(database.AppSettingsID).SetDNSResolvers(endpoints.Resolver).SetRenewBeforeDays(30).Exec(ctx); err != nil {
+	if err := db.AppSettings.UpdateOneID(database.AppSettingsID).SetDNSResolvers(endpoints.Resolver).Exec(ctx); err != nil {
 		t.Fatal(err)
 	}
 
@@ -86,7 +86,7 @@ func seedFakeAliyun(t *testing.T, db *ent.Client) (*fakealiyun.Cloud, []daemon.O
 	material[wrongKeyDomain] = [2]string{wrongKeyCert, otherKey}
 	otherHostCert, otherHostKey := valid("other.ext.test")
 	material[wrongHostDomain] = [2]string{otherHostCert, otherHostKey}
-	soonCert, soonKey := testMaterial(t, soonDomain, now.Add(10*24*time.Hour))
+	soonCert, soonKey := testMaterialValidity(t, soonDomain, now.Add(-80*24*time.Hour), now.Add(10*24*time.Hour))
 	material[soonDomain] = [2]string{soonCert, soonKey}
 	_, corruptKey := valid(corruptDomain)
 	material[corruptDomain] = [2]string{"invalid", corruptKey}
@@ -108,11 +108,12 @@ func seedFakeAliyun(t *testing.T, db *ent.Client) (*fakealiyun.Cloud, []daemon.O
 	return cloud, []daemon.Option{
 		daemon.WithDiscoveryOptions(endpoints.Discovery()...),
 		daemon.WithTargetOptions(endpoints.OSS, endpoints.CDN),
+		daemon.WithAliDNSOptions(endpoints.AliDNS...),
 	}
 }
 
 // testReusableCertificate 经 ExecuteTaskByID 验证本地证书复用判定：
-// 可用的证书直接部署；私钥不匹配、不覆盖域名、早于续期阈值到期或内容损坏的证书不会被部署，
+// 可用的证书直接部署；私钥不匹配、不覆盖域名、已到续期时间或内容损坏的证书不会被部署，
 // 任务转去签发新证书（在定位 DNS 账号时失败）。
 func testReusableCertificate(t *testing.T, db *ent.Client, cloud *fakealiyun.Cloud, opts []daemon.Option) {
 	t.Helper()
@@ -159,12 +160,15 @@ func testReusableCertificate(t *testing.T, db *ent.Client, cloud *fakealiyun.Clo
 	}
 }
 
-// testRedeployInScanCycle 经 Run 的首轮扫描验证补部署条件：
-// 云上无证书或证书已过期、本地证书可用的域名会补部署；
-// 阻塞、暂停托管、云上证书仍有效或本地证书不可用的域名不会补部署。
-func testRedeployInScanCycle(t *testing.T, db *ent.Client, cloud *fakealiyun.Cloud, opts []daemon.Option) {
+// runOneCycle 经 Run 跑完一轮完整扫描（盘点、补部署、ARI、建任务、执行任务）后停止。
+func runOneCycle(t *testing.T, db *ent.Client, opts []daemon.Option) {
 	t.Helper()
-	// 首轮扫描最后一步清理过期审计日志；这条日志被删掉即表示首轮扫描已跑完。
+	runFirstCycle(t, db, pruneMarker(t, db), opts)
+}
+
+// pruneMarker 写入一条超期审计日志；首轮扫描最后一步清理过期审计日志，它被删掉即表示首轮扫描已跑完。
+func pruneMarker(t *testing.T, db *ent.Client) string {
+	t.Helper()
 	marker, err := db.APIAuditLog.Create().
 		SetActorType(apiauditlog.ActorTypeUser).
 		SetActorID("u").
@@ -177,16 +181,28 @@ func testRedeployInScanCycle(t *testing.T, db *ent.Client, cloud *fakealiyun.Clo
 	if err != nil {
 		t.Fatal(err)
 	}
+	return marker.ID
+}
 
-	cloud.ResetDeployed()
+func runFirstCycle(t *testing.T, db *ent.Client, markerID string, opts []daemon.Option) {
+	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 	go func() { done <- daemon.New(zap.NewNop(), opts...).Run(ctx) }()
-	waitForPrune(t, db, marker.ID)
+	waitForPrune(t, db, markerID)
 	cancel()
-	if err = <-done; err != nil {
+	if err := <-done; err != nil {
 		t.Fatal(err)
 	}
+}
+
+// testRedeployInScanCycle 经 Run 的首轮扫描验证补部署条件：
+// 云上无证书或证书已过期、本地证书可用的域名会补部署；
+// 阻塞、暂停托管、云上证书仍有效或本地证书不可用的域名不会补部署。
+func testRedeployInScanCycle(t *testing.T, db *ent.Client, cloud *fakealiyun.Cloud, opts []daemon.Option) {
+	t.Helper()
+	cloud.ResetDeployed()
+	runOneCycle(t, db, opts)
 
 	deployed := cloud.Deployed()
 	for _, domain := range []string{reuseDomain, expiredDomain} {

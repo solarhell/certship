@@ -426,9 +426,9 @@ func (e *e2eEnv) readWithKey(t *testing.T, seededTaskID string) {
 func (e *e2eEnv) checkScopeEnforcement(t *testing.T) {
 	t.Helper()
 	if _, err := e.settingsClient.UpdateAppSettings(e.withBearer(e.plainKey, ""), &certshipv1.UpdateAppSettingsRequest{
-		ScanInterval:    "24h",
-		RenewBeforeDays: 30,
-		DnsResolvers:    "",
+		ScanInterval: "24h",
+		DnsResolvers: "",
+		AcmeProfile:  "",
 	}); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("expected PermissionDenied for UpdateAppSettings, got %v", err)
 	}

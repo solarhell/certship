@@ -20,6 +20,12 @@ const (
 	FieldStatus = "status"
 	// FieldTrigger holds the string denoting the trigger field in the database.
 	FieldTrigger = "trigger"
+	// FieldRenewBasis holds the string denoting the renew_basis field in the database.
+	FieldRenewBasis = "renew_basis"
+	// FieldProfile holds the string denoting the profile field in the database.
+	FieldProfile = "profile"
+	// FieldReplacesCertID holds the string denoting the replaces_cert_id field in the database.
+	FieldReplacesCertID = "replaces_cert_id"
 	// FieldLog holds the string denoting the log field in the database.
 	FieldLog = "log"
 	// FieldErrorMessage holds the string denoting the error_message field in the database.
@@ -44,6 +50,9 @@ var Columns = []string{
 	FieldDomain,
 	FieldStatus,
 	FieldTrigger,
+	FieldRenewBasis,
+	FieldProfile,
+	FieldReplacesCertID,
 	FieldLog,
 	FieldErrorMessage,
 	FieldErrorCode,
@@ -66,6 +75,10 @@ func ValidColumn(column string) bool {
 var (
 	// DomainValidator is a validator for the "domain" field. It is called by the builders before save.
 	DomainValidator func(string) error
+	// DefaultProfile holds the default value on creation for the "profile" field.
+	DefaultProfile string
+	// DefaultReplacesCertID holds the default value on creation for the "replaces_cert_id" field.
+	DefaultReplacesCertID string
 	// DefaultErrorCode holds the default value on creation for the "error_code" field.
 	DefaultErrorCode string
 	// DefaultFailedAccount holds the default value on creation for the "failed_account" field.
@@ -132,6 +145,32 @@ func TriggerValidator(t Trigger) error {
 	}
 }
 
+// RenewBasis defines the type for the "renew_basis" enum field.
+type RenewBasis string
+
+// RenewBasis values.
+const (
+	RenewBasisMissing  RenewBasis = "missing"
+	RenewBasisExpired  RenewBasis = "expired"
+	RenewBasisAri      RenewBasis = "ari"
+	RenewBasisLifetime RenewBasis = "lifetime"
+	RenewBasisManual   RenewBasis = "manual"
+)
+
+func (rb RenewBasis) String() string {
+	return string(rb)
+}
+
+// RenewBasisValidator is a validator for the "renew_basis" field enum values. It is called by the builders before save.
+func RenewBasisValidator(rb RenewBasis) error {
+	switch rb {
+	case RenewBasisMissing, RenewBasisExpired, RenewBasisAri, RenewBasisLifetime, RenewBasisManual:
+		return nil
+	default:
+		return fmt.Errorf("renewtask: invalid enum value for renew_basis field: %q", rb)
+	}
+}
+
 // OrderOption defines the ordering options for the RenewTask queries.
 type OrderOption func(*sql.Selector)
 
@@ -153,6 +192,21 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 // ByTrigger orders the results by the trigger field.
 func ByTrigger(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTrigger, opts...).ToFunc()
+}
+
+// ByRenewBasis orders the results by the renew_basis field.
+func ByRenewBasis(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRenewBasis, opts...).ToFunc()
+}
+
+// ByProfile orders the results by the profile field.
+func ByProfile(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProfile, opts...).ToFunc()
+}
+
+// ByReplacesCertID orders the results by the replaces_cert_id field.
+func ByReplacesCertID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReplacesCertID, opts...).ToFunc()
 }
 
 // ByErrorMessage orders the results by the error_message field.

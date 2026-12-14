@@ -50,6 +50,22 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldAriCertID holds the string denoting the ari_cert_id field in the database.
+	FieldAriCertID = "ari_cert_id"
+	// FieldAriWindowStart holds the string denoting the ari_window_start field in the database.
+	FieldAriWindowStart = "ari_window_start"
+	// FieldAriWindowEnd holds the string denoting the ari_window_end field in the database.
+	FieldAriWindowEnd = "ari_window_end"
+	// FieldAriRenewAt holds the string denoting the ari_renew_at field in the database.
+	FieldAriRenewAt = "ari_renew_at"
+	// FieldAriExplanationURL holds the string denoting the ari_explanation_url field in the database.
+	FieldAriExplanationURL = "ari_explanation_url"
+	// FieldAriCheckedAt holds the string denoting the ari_checked_at field in the database.
+	FieldAriCheckedAt = "ari_checked_at"
+	// FieldAriNextCheckAt holds the string denoting the ari_next_check_at field in the database.
+	FieldAriNextCheckAt = "ari_next_check_at"
+	// FieldAriError holds the string denoting the ari_error field in the database.
+	FieldAriError = "ari_error"
 	// Table holds the table name of the domain in the database.
 	Table = "t_domain"
 )
@@ -75,6 +91,14 @@ var Columns = []string{
 	FieldBlockedReason,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldAriCertID,
+	FieldAriWindowStart,
+	FieldAriWindowEnd,
+	FieldAriRenewAt,
+	FieldAriExplanationURL,
+	FieldAriCheckedAt,
+	FieldAriNextCheckAt,
+	FieldAriError,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -108,6 +132,12 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultAriCertID holds the default value on creation for the "ari_cert_id" field.
+	DefaultAriCertID string
+	// DefaultAriExplanationURL holds the default value on creation for the "ari_explanation_url" field.
+	DefaultAriExplanationURL string
+	// DefaultAriError holds the default value on creation for the "ari_error" field.
+	DefaultAriError string
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -265,4 +295,44 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// ByAriCertID orders the results by the ari_cert_id field.
+func ByAriCertID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAriCertID, opts...).ToFunc()
+}
+
+// ByAriWindowStart orders the results by the ari_window_start field.
+func ByAriWindowStart(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAriWindowStart, opts...).ToFunc()
+}
+
+// ByAriWindowEnd orders the results by the ari_window_end field.
+func ByAriWindowEnd(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAriWindowEnd, opts...).ToFunc()
+}
+
+// ByAriRenewAt orders the results by the ari_renew_at field.
+func ByAriRenewAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAriRenewAt, opts...).ToFunc()
+}
+
+// ByAriExplanationURL orders the results by the ari_explanation_url field.
+func ByAriExplanationURL(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAriExplanationURL, opts...).ToFunc()
+}
+
+// ByAriCheckedAt orders the results by the ari_checked_at field.
+func ByAriCheckedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAriCheckedAt, opts...).ToFunc()
+}
+
+// ByAriNextCheckAt orders the results by the ari_next_check_at field.
+func ByAriNextCheckAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAriNextCheckAt, opts...).ToFunc()
+}
+
+// ByAriError orders the results by the ari_error field.
+func ByAriError(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAriError, opts...).ToFunc()
 }

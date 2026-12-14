@@ -55,6 +55,48 @@ func (_c *RenewTaskCreate) SetNillableTrigger(v *renewtask.Trigger) *RenewTaskCr
 	return _c
 }
 
+// SetRenewBasis sets the "renew_basis" field.
+func (_c *RenewTaskCreate) SetRenewBasis(v renewtask.RenewBasis) *RenewTaskCreate {
+	_c.mutation.SetRenewBasis(v)
+	return _c
+}
+
+// SetNillableRenewBasis sets the "renew_basis" field if the given value is not nil.
+func (_c *RenewTaskCreate) SetNillableRenewBasis(v *renewtask.RenewBasis) *RenewTaskCreate {
+	if v != nil {
+		_c.SetRenewBasis(*v)
+	}
+	return _c
+}
+
+// SetProfile sets the "profile" field.
+func (_c *RenewTaskCreate) SetProfile(v string) *RenewTaskCreate {
+	_c.mutation.SetProfile(v)
+	return _c
+}
+
+// SetNillableProfile sets the "profile" field if the given value is not nil.
+func (_c *RenewTaskCreate) SetNillableProfile(v *string) *RenewTaskCreate {
+	if v != nil {
+		_c.SetProfile(*v)
+	}
+	return _c
+}
+
+// SetReplacesCertID sets the "replaces_cert_id" field.
+func (_c *RenewTaskCreate) SetReplacesCertID(v string) *RenewTaskCreate {
+	_c.mutation.SetReplacesCertID(v)
+	return _c
+}
+
+// SetNillableReplacesCertID sets the "replaces_cert_id" field if the given value is not nil.
+func (_c *RenewTaskCreate) SetNillableReplacesCertID(v *string) *RenewTaskCreate {
+	if v != nil {
+		_c.SetReplacesCertID(*v)
+	}
+	return _c
+}
+
 // SetLog sets the "log" field.
 func (_c *RenewTaskCreate) SetLog(v []model.TaskLogEntry) *RenewTaskCreate {
 	_c.mutation.SetLog(v)
@@ -202,6 +244,14 @@ func (_c *RenewTaskCreate) defaults() {
 		v := renewtask.DefaultTrigger
 		_c.mutation.SetTrigger(v)
 	}
+	if _, ok := _c.mutation.Profile(); !ok {
+		v := renewtask.DefaultProfile
+		_c.mutation.SetProfile(v)
+	}
+	if _, ok := _c.mutation.ReplacesCertID(); !ok {
+		v := renewtask.DefaultReplacesCertID
+		_c.mutation.SetReplacesCertID(v)
+	}
 	if _, ok := _c.mutation.ErrorCode(); !ok {
 		v := renewtask.DefaultErrorCode
 		_c.mutation.SetErrorCode(v)
@@ -244,6 +294,11 @@ func (_c *RenewTaskCreate) check() error {
 	if v, ok := _c.mutation.Trigger(); ok {
 		if err := renewtask.TriggerValidator(v); err != nil {
 			return &ValidationError{Name: "trigger", err: fmt.Errorf(`ent: validator failed for field "RenewTask.trigger": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.RenewBasis(); ok {
+		if err := renewtask.RenewBasisValidator(v); err != nil {
+			return &ValidationError{Name: "renew_basis", err: fmt.Errorf(`ent: validator failed for field "RenewTask.renew_basis": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
@@ -300,6 +355,18 @@ func (_c *RenewTaskCreate) createSpec() (*RenewTask, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Trigger(); ok {
 		_spec.SetField(renewtask.FieldTrigger, field.TypeEnum, value)
 		_node.Trigger = value
+	}
+	if value, ok := _c.mutation.RenewBasis(); ok {
+		_spec.SetField(renewtask.FieldRenewBasis, field.TypeEnum, value)
+		_node.RenewBasis = value
+	}
+	if value, ok := _c.mutation.Profile(); ok {
+		_spec.SetField(renewtask.FieldProfile, field.TypeString, value)
+		_node.Profile = value
+	}
+	if value, ok := _c.mutation.ReplacesCertID(); ok {
+		_spec.SetField(renewtask.FieldReplacesCertID, field.TypeString, value)
+		_node.ReplacesCertID = value
 	}
 	if value, ok := _c.mutation.Log(); ok {
 		_spec.SetField(renewtask.FieldLog, field.TypeJSON, value)
