@@ -275,6 +275,20 @@ func replacesRejected(err error) bool {
 	return strings.Contains(detail, "replace") || strings.Contains(detail, "certid")
 }
 
+// idleCloser 返回关闭 c 底层 Transport 空闲连接的函数。
+// 必须在 lego.NewClient 之前取:lego 会把 Transport 换成不支持 CloseIdleConnections 的包装,
+// 之后再调 c.CloseIdleConnections 什么也不做。
+func idleCloser(c *http.Client) func() {
+	rt := c.Transport
+	if rt == nil {
+		rt = http.DefaultTransport
+	}
+	if closer, ok := rt.(interface{ CloseIdleConnections() }); ok {
+		return closer.CloseIdleConnections
+	}
+	return func() {}
+}
+
 // newClient 建立指向 ACME 目录(默认 Let's Encrypt 生产环境)的 lego client。
 // 每次调用都新建 HTTP 客户端;release 关闭其空闲连接,调用方用完即调用,避免连接池在两轮扫描之间滞留。
 func (m *Manager) newClient(u *user) (*lego.Client, func(), error) {
@@ -285,7 +299,7 @@ func (m *Manager) newClient(u *user) (*lego.Client, func(), error) {
 		client := *m.httpClient
 		legoCfg.HTTPClient = &client
 	}
-	release := legoCfg.HTTPClient.CloseIdleConnections
+	release := idleCloser(legoCfg.HTTPClient)
 	client, err := lego.NewClient(legoCfg)
 	if err != nil {
 		release()

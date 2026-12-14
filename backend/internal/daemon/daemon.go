@@ -17,6 +17,7 @@ import (
 	"github.com/solarhell/certship/internal/discovery"
 	"github.com/solarhell/certship/internal/management"
 	"github.com/solarhell/certship/internal/oss"
+	"github.com/solarhell/certship/internal/renewal"
 	"github.com/solarhell/certship/internal/renewerr"
 	"github.com/solarhell/certship/pkg/database"
 	"github.com/solarhell/certship/pkg/ent"
@@ -388,9 +389,7 @@ func (d *Daemon) createRenewTasks(ctx context.Context, snapshot discovery.Result
 			continue
 		}
 
-		// 提前探测 DNS 账号,zone 不可解析就走退避,避免每轮都白跑一次完整签发
-		if _, _, findErr := alidnsutil.FindAccountForDomain(ctx, d.logger, dom.Domain, allAccounts, resolvers, d.alidnsOptions...); findErr != nil {
-			d.recordFailure(ctx, dom, "", "", fmt.Errorf("定位 DNS 账号失败: %w", findErr))
+		if !d.dnsReady(ctx, dom, plan.Basis, allAccounts, resolvers) {
 			continue
 		}
 
@@ -405,6 +404,19 @@ func (d *Daemon) createRenewTasks(ctx context.Context, snapshot discovery.Result
 			d.logger.Info("已创建续期任务", zap.String("domain", dom.Domain), zap.String("renew_basis", string(plan.Basis)))
 		}
 	}
+}
+
+// dnsReady 提前探测 DNS 账号,zone 不可解析就记失败走退避,避免每轮都白跑一次完整签发。
+// 补部署(undeployed)直接复用本地证书、不做 DNS-01,不探测,DNS 账号不可用也不能挡住它。
+func (d *Daemon) dnsReady(ctx context.Context, dom *ent.Domain, basis renewal.Basis, accounts []*ent.CloudAccount, resolvers []string) bool {
+	if basis == renewal.BasisUndeployed {
+		return true
+	}
+	if _, _, err := alidnsutil.FindAccountForDomain(ctx, d.logger, dom.Domain, accounts, resolvers, d.alidnsOptions...); err != nil {
+		d.recordFailure(ctx, dom, "", "", fmt.Errorf("定位 DNS 账号失败: %w", err))
+		return false
+	}
+	return true
 }
 
 // executePendingTasks 查询所有 pending 任务并发执行。

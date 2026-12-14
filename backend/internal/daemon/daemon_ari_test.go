@@ -43,12 +43,14 @@ func testARIRenewalWithPebble(t *testing.T, db *ent.Client, cloud *fakealiyun.Cl
 }
 
 // ariRedeployAfterFailedDeploy 第四轮：线上仍是 10 天后到期的旧证书（模拟新证书部署失败），
-// 本地新证书明显更新，立即建任务复用本地证书补部署，不再签发。
+// 本地新证书明显更新，立即建任务复用本地证书补部署，不再签发；补部署不做 DNS-01，AliDNS 不可用也不受影响。
 func ariRedeployAfterFailedDeploy(t *testing.T, db *ent.Client, cloud *fakealiyun.Cloud, opts []daemon.Option) {
 	t.Helper()
 	local := ariState(t, db).CertPem
 	oldPEM, _ := testMaterialValidity(t, ariDomain, time.Now().Add(-35*24*time.Hour), time.Now().Add(10*24*time.Hour))
 	cloud.SetCDNCert(ariDomain, oldPEM)
+	cloud.SetAliDNSDown(true)
+	defer cloud.SetAliDNSDown(false)
 	before := len(cloud.Deployed())
 	runOneCycle(t, db, opts)
 	task := onlyTask(t, db, 3)

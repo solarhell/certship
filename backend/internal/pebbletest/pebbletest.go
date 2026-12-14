@@ -63,6 +63,11 @@ func (c *CA) Options() []acme.Option {
 	return []acme.Option{acme.WithDirectory(c.directoryURL, c.client), acme.WithDNS01Provider(noopProvider{})}
 }
 
+// Directory 返回 ACME 目录地址与能访问它的 HTTP 客户端。
+func (c *CA) Directory() (string, *http.Client) {
+	return c.directoryURL, c.client
+}
+
 // SetRenewalInfo 覆盖 certPEM 的 ARI 应答,用于模拟 CA 调整续期窗口。
 func (c *CA) SetRenewalInfo(t *testing.T, certPEM string, start, end time.Time, explanationURL string) {
 	t.Helper()

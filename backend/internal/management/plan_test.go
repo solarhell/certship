@@ -119,3 +119,30 @@ func TestPlanForPendingAndUnknown(t *testing.T) {
 		t.Fatalf("unknown cloud certificate: basis=%s renew_at=%s", plan.Basis, plan.RenewAt)
 	}
 }
+
+// 计划补部署（undeployed）与执行时能否复用（LocalDue）用同一套规则：
+// 本地证书自己的 CA 建议已到期时不补部署，执行时也不会复用。
+func TestPlanForUndeployedAgreesWithLocalDue(t *testing.T) {
+	t.Parallel()
+	now := time.Now().Truncate(time.Second)
+	dom, leaf := localDomain(t, now.Add(-time.Hour), now.Add(45*24*time.Hour))
+	older := online(now.Add(-20*24*time.Hour), now.Add(25*24*time.Hour))
+
+	plan := management.PlanFor(older, dom, now)
+	if plan.Basis != renewal.BasisUndeployed || management.LocalDue(dom, leaf, now) {
+		t.Fatalf("without ARI: basis=%s local_due=%v", plan.Basis, management.LocalDue(dom, leaf, now))
+	}
+
+	certID, err := acme.CertID(leaf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	start, end, renewAt, checked := now.Add(-2*24*time.Hour), now.Add(-24*time.Hour), now.Add(-36*time.Hour), now.Add(-time.Hour)
+	dom.AriCertID = certID
+	dom.AriWindowStart, dom.AriWindowEnd, dom.AriRenewAt, dom.AriCheckedAt = &start, &end, &renewAt, &checked
+
+	plan = management.PlanFor(older, dom, now)
+	if plan.Basis == renewal.BasisUndeployed || !management.LocalDue(dom, leaf, now) {
+		t.Fatalf("local ARI due: basis=%s local_due=%v", plan.Basis, management.LocalDue(dom, leaf, now))
+	}
+}

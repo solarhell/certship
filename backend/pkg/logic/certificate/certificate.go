@@ -224,7 +224,7 @@ func (s *Server) DiagnoseDomain(ctx context.Context, req *certshipv1.DiagnoseDom
 		readyToRenew = false
 	}
 
-	checks = append(checks, diagnoseRenewalSchedule(item))
+	checks = append(checks, diagnoseRenewalSchedule(item, state, time.Now()))
 
 	liveTLS := probeLiveTLS(ctx, info.Domain, info.CloudCert())
 	checks = append(checks, tlsCheckSummary(liveTLS))
@@ -516,16 +516,36 @@ func diagnoseManagementState(state *ent.Domain) *certshipv1.DiagnosticCheck {
 	)
 }
 
-// nextScan 说明立即续期类计划何时执行:暂停托管的域名要恢复托管后才执行。
-func nextScan(item *certshipv1.CertificateItem) string {
-	if !item.GetManaged() {
-		return "恢复托管后下一轮扫描即续期"
+// renewalHold 说明自动续期当前为何不会执行:暂停托管、已阻塞或处于退避窗口;都不是时返回空串。
+func renewalHold(item *certshipv1.CertificateItem, state *ent.Domain, now time.Time) string {
+	switch {
+	case !item.GetManaged():
+		return "暂停托管"
+	case state != nil && state.BlockedReason != "":
+		return "自动续期已阻塞"
+	case state != nil && state.NextRetryAt != nil && state.NextRetryAt.After(now):
+		return "退避至 " + state.NextRetryAt.UTC().Format(time.RFC3339)
+	default:
+		return ""
 	}
-	return "下一轮扫描即续期"
+}
+
+// nextScan 说明立即续期类计划何时执行。
+func nextScan(item *certshipv1.CertificateItem, state *ent.Domain, now time.Time) string {
+	switch {
+	case !item.GetManaged():
+		return "恢复托管后下一轮扫描即续期"
+	case state != nil && state.BlockedReason != "":
+		return "但自动续期已阻塞，需手动触发 CreateRenewTask"
+	case state != nil && state.NextRetryAt != nil && state.NextRetryAt.After(now):
+		return "退避结束（" + state.NextRetryAt.UTC().Format(time.RFC3339) + "）后的下一轮扫描续期"
+	default:
+		return "下一轮扫描即续期"
+	}
 }
 
 // diagnoseRenewalSchedule 说明下次续期的时间与依据;ARI 查询出错时给出警告,但不阻止续期。
-func diagnoseRenewalSchedule(item *certshipv1.CertificateItem) *certshipv1.DiagnosticCheck {
+func diagnoseRenewalSchedule(item *certshipv1.CertificateItem, state *ent.Domain, now time.Time) *certshipv1.DiagnosticCheck {
 	var message string
 	switch renewal.Basis(item.GetRenewBasis()) {
 	case renewal.BasisUnknown:
@@ -533,11 +553,11 @@ func diagnoseRenewalSchedule(item *certshipv1.CertificateItem) *certshipv1.Diagn
 			"云上证书查询失败，无法确定续期时间，本轮不会自动续期",
 			"检查云账号权限或稍后重新诊断")
 	case renewal.BasisMissing:
-		message = "云上没有证书，" + nextScan(item)
+		message = "云上没有证书，" + nextScan(item, state, now)
 	case renewal.BasisExpired:
-		message = "云上证书已过期，" + nextScan(item)
+		message = "云上证书已过期，" + nextScan(item, state, now)
 	case renewal.BasisUndeployed:
-		message = "本地已有更新的证书尚未上线（通常是上次部署失败），" + nextScan(item)
+		message = "本地已有更新的证书尚未上线（通常是上次部署失败），" + nextScan(item, state, now)
 	case renewal.BasisARI:
 		message = fmt.Sprintf("按 CA 的 ARI 建议窗口（%s ~ %s）在 %s 续期", item.GetAriWindowStart(), item.GetAriWindowEnd(), item.GetRenewAt())
 		if item.GetAriExplanationUrl() != "" {
@@ -548,8 +568,10 @@ func diagnoseRenewalSchedule(item *certshipv1.CertificateItem) *certshipv1.Diagn
 	default:
 		message = "续期时间：" + item.GetRenewAt()
 	}
-	if !item.GetManaged() && (renewal.Basis(item.GetRenewBasis()) == renewal.BasisARI || renewal.Basis(item.GetRenewBasis()) == renewal.BasisLifetime) {
-		message += "（暂停托管期间不会自动续期）"
+	if basis := renewal.Basis(item.GetRenewBasis()); basis == renewal.BasisARI || basis == renewal.BasisLifetime {
+		if hold := renewalHold(item, state, now); hold != "" {
+			message += "（" + hold + "，期间不会自动续期）"
+		}
 	}
 	if item.GetAriError() != "" {
 		return newCheck(checkRenewalSchedule, statusWarn, "ari_unavailable",

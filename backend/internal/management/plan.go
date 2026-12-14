@@ -36,13 +36,13 @@ func PlanFor(info discovery.DomainInfo, dom *ent.Domain, now time.Time) Plan {
 	if cert := info.CloudCert(); cert != nil {
 		deployed = &renewal.Validity{NotBefore: cert.ValidStartDate, NotAfter: cert.ValidEndDate}
 	}
-	var pending *renewal.Validity
+	var pending *renewal.Pending
 	if dom != nil {
 		plan.Local, plan.CertID = matchLocal(dom, deployed)
 		plan.ARI = ARIState(dom, plan.CertID)
 		if plan.Local != nil && plan.CertID == "" {
-			v := renewal.ValidityOf(plan.Local)
-			pending = &v
+			p := PendingOf(dom, plan.Local)
+			pending = &p
 		}
 	}
 	plan.Decision = renewal.Decide(renewal.Input{Now: now, Deployed: deployed, CertID: plan.CertID, ARI: plan.ARI, Pending: pending})
@@ -66,13 +66,18 @@ func matchLocal(dom *ent.Domain, deployed *renewal.Validity) (*x509.Certificate,
 }
 
 // LocalDue 报告本地签发材料 leaf 本身是否已到续期时间,用于判断能否直接复用去部署。
+// 与 PlanFor 判定 BasisUndeployed 用同一套规则:计划补部署的证书,执行时一定会被复用。
 func LocalDue(dom *ent.Domain, leaf *x509.Certificate, now time.Time) bool {
-	validity := renewal.ValidityOf(leaf)
+	return PendingOf(dom, leaf).Due(now)
+}
+
+// PendingOf 把本地签发材料 leaf 连同它自己的 ARI 状态包装成 renewal.Pending。
+func PendingOf(dom *ent.Domain, leaf *x509.Certificate) renewal.Pending {
 	id, err := acme.CertID(leaf)
 	if err != nil {
 		id = ""
 	}
-	return renewal.Decide(renewal.Input{Now: now, Deployed: &validity, CertID: id, ARI: ARIState(dom, id), Pending: nil}).Due(now)
+	return renewal.Pending{Validity: renewal.ValidityOf(leaf), CertID: id, ARI: ARIState(dom, id)}
 }
 
 // ARIState 返回 dom 上属于 certID 的 ARI 状态;没有查询成功过或属于别的证书时返回 nil。

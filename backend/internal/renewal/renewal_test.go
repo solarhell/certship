@@ -17,6 +17,11 @@ func validity(start time.Time, lifetime time.Duration) *renewal.Validity {
 	return &renewal.Validity{NotBefore: start, NotAfter: start.Add(lifetime)}
 }
 
+// pending 返回没有 ARI 状态的本地未上线证书。
+func pending(v *renewal.Validity) *renewal.Pending {
+	return &renewal.Pending{Validity: *v, CertID: "", ARI: nil}
+}
+
 func TestLifetimeRenewAt(t *testing.T) {
 	t.Parallel()
 	start := now
@@ -118,18 +123,38 @@ func TestDecide(t *testing.T) {
 		},
 		{
 			name:  "本地有明显更新的证书未上线时立即部署",
-			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "", ARI: nil, Pending: validity(now.Add(-time.Hour), 45*day)},
+			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "", ARI: nil, Pending: pending(validity(now.Add(-time.Hour), 45*day))},
 			basis: renewal.BasisUndeployed, at: now, dueNow: true,
 		},
 		{
 			name:  "本地证书不比线上新时不重复部署",
-			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "", ARI: nil, Pending: &renewal.Validity{NotBefore: now.Add(-50 * day), NotAfter: deployed.NotAfter.Add(30 * time.Minute)}},
+			in:    renewal.Input{Now: now, Deployed: deployed, CertID: "", ARI: nil, Pending: pending(&renewal.Validity{NotBefore: now.Add(-50 * day), NotAfter: deployed.NotAfter.Add(30 * time.Minute)})},
 			basis: renewal.BasisLifetime, at: lifetimeAt, dueNow: false,
 		},
 		{
 			name:  "本地新证书自身也到期时按线上证书判断",
-			in:    renewal.Input{Now: now, Deployed: validity(now.Add(-80*day), 90*day), CertID: "", ARI: nil, Pending: validity(now.Add(-40*day), 45*day)},
+			in:    renewal.Input{Now: now, Deployed: validity(now.Add(-80*day), 90*day), CertID: "", ARI: nil, Pending: pending(validity(now.Add(-40*day), 45*day))},
 			basis: renewal.BasisLifetime, at: now.Add(-20 * day), dueNow: true,
+		},
+		{
+			name: "本地新证书的 CA 建议已到期时不补部署",
+			in: func() renewal.Input {
+				a := window(-2*day, -day)
+				a.CertID = "cert-b"
+				p := &renewal.Pending{Validity: *validity(now.Add(-time.Hour), 45*day), CertID: "cert-b", ARI: a}
+				return renewal.Input{Now: now, Deployed: deployed, CertID: "", ARI: nil, Pending: p}
+			}(),
+			basis: renewal.BasisLifetime, at: lifetimeAt, dueNow: false,
+		},
+		{
+			name: "本地新证书的 CA 建议未到期时补部署",
+			in: func() renewal.Input {
+				a := window(20*day, 22*day)
+				a.CertID = "cert-b"
+				p := &renewal.Pending{Validity: *validity(now.Add(-time.Hour), 45*day), CertID: "cert-b", ARI: a}
+				return renewal.Input{Now: now, Deployed: deployed, CertID: "", ARI: nil, Pending: p}
+			}(),
+			basis: renewal.BasisUndeployed, at: now, dueNow: true,
 		},
 		{
 			name:  "寿命规则到点即续期",

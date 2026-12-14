@@ -57,6 +57,21 @@ type Cloud struct {
 	deployed []string
 	// certs 记录经 SetCdnDomainSSLCertificate 部署的证书有效期,之后的查询以它为准。
 	certs map[string][2]time.Time
+	// dnsDown 为 true 时 AliDNS 接口一律报错,模拟 DNS 账号不可用。
+	dnsDown bool
+}
+
+// SetAliDNSDown 设置 AliDNS 接口是否不可用。
+func (c *Cloud) SetAliDNSDown(down bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.dnsDown = down
+}
+
+func (c *Cloud) aliDNSDown() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.dnsDown
 }
 
 // Endpoints 是启动后的假云服务入口。
@@ -229,7 +244,13 @@ func writeUnsupported(w http.ResponseWriter) {
 func (c *Cloud) serveOpenAPI(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	acc := c.account(AccessKeyID(r))
-	switch r.Header.Get("X-Acs-Action") {
+	action := r.Header.Get("X-Acs-Action")
+	if (action == "DescribeDomains" || action == "DescribeDomainInfo") && c.aliDNSDown() {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"RequestId":"r","Code":"Forbidden.RAM","Message":"alidns unavailable"}`))
+		return
+	}
+	switch action {
 	case "DescribeDomains":
 		items := make([]string, 0, len(acc.Zones))
 		for _, zone := range acc.Zones {

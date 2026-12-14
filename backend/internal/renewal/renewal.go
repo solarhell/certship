@@ -79,8 +79,21 @@ type Input struct {
 	CertID string
 	// ARI 是已保存的 ARI 状态,可为 nil。
 	ARI *ARI
-	// Pending 是尚未上线的本地签发材料有效期,本地材料就是线上证书或不可用时为 nil。
-	Pending *Validity
+	// Pending 是尚未上线的本地签发材料,本地材料就是线上证书或不可用时为 nil。
+	Pending *Pending
+}
+
+// Pending 是尚未上线的本地签发材料:有效期,以及它自己的 ARI 证书 ID 与已保存的 ARI 状态。
+type Pending struct {
+	Validity Validity
+	CertID   string
+	ARI      *ARI
+}
+
+// Due 报告 now 时这张本地证书本身是否已到续期时间(与把它当作线上证书时的判断一致)。
+// 到期的本地证书不再补部署,而是重新签发。
+func (p Pending) Due(now time.Time) bool {
+	return Decide(Input{Now: now, Deployed: &p.Validity, CertID: p.CertID, ARI: p.ARI, Pending: nil}).Due(now)
 }
 
 // Decision 是续期时间与依据。
@@ -100,8 +113,7 @@ func Decide(in Input) Decision {
 	if !in.Deployed.NotAfter.After(in.Now) {
 		return Decision{Basis: BasisExpired, RenewAt: in.Now}
 	}
-	if p := in.Pending; p != nil && p.NotAfter.After(in.Deployed.NotAfter.Add(newerThreshold)) &&
-		LifetimeRenewAt(*p).After(in.Now) {
+	if p := in.Pending; p != nil && p.Validity.NotAfter.After(in.Deployed.NotAfter.Add(newerThreshold)) && !p.Due(in.Now) {
 		return Decision{Basis: BasisUndeployed, RenewAt: in.Now}
 	}
 	if UsableARI(in) {
