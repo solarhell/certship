@@ -201,8 +201,8 @@ importers:
         specifier: ^6.3.4
         version: 6.3.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@buf/certship_api.bufbuild_es':
-        specifier: 2.17.0-00000000000000-20c28014ee77.1
-        version: 2.17.0-00000000000000-20c28014ee77.1(@bufbuild/protobuf@2.17.0)
+        specifier: 2.17.0-20261214111333-856a01dcd6b0.1
+        version: 2.17.0-20261214111333-856a01dcd6b0.1(@bufbuild/protobuf@2.17.0)
       '@bufbuild/protobuf':
         specifier: ^2.16.0
         version: 2.17.0
@@ -305,8 +305,8 @@ packages:
   '@blazediff/core@1.10.0':
     resolution: {integrity: sha512-AOQff0zgR7cGsZL+4E7hVkmujoPUpm0J9xzWGWZj5wCjd3gmxESXAPfKyuzs93VdpQNFhHlBhfOjrcZ+XTERtQ==}
 
-  '@buf/certship_api.bufbuild_es@2.17.0-00000000000000-20c28014ee77.1':
-    resolution: {integrity: sha512-uAqI182qVRY1rjVzmUZl2i7h8w1e/uBoeEwSfNeFrq+nFpQ+sJUCYgonGcBFW16Hd4g0g/MxEqU37O9awWIHBQ==}
+  '@buf/certship_api.bufbuild_es@2.17.0-20261214111333-856a01dcd6b0.1':
+    resolution: {integrity: sha512-zaVPnfyo+C2yNju9nMG9GO4bi00ioxEBgBREzB0MVqSfVggEeIidZPi3CyZT44FvjAP9NXl99U33LYrV3VFWTw==}
     peerDependencies:
       '@bufbuild/protobuf': ^2.17.0
 
@@ -1779,7 +1779,7 @@ snapshots:
 
   '@blazediff/core@1.10.0': {}
 
-  '@buf/certship_api.bufbuild_es@2.17.0-00000000000000-20c28014ee77.1(@bufbuild/protobuf@2.17.0)':
+  '@buf/certship_api.bufbuild_es@2.17.0-20261214111333-856a01dcd6b0.1(@bufbuild/protobuf@2.17.0)':
     dependencies:
       '@bufbuild/protobuf': 2.17.0
 
