@@ -22,6 +22,8 @@ import OwnershipCell from "@/components/OwnershipCell";
 import { fetchAllCertificates } from "@/utils/certificates";
 import { formatError } from "@/utils/error";
 import { hasOwnershipMismatch } from "@/utils/ownership";
+import { renewDueWithin } from "@/utils/renewal";
+import RenewPlanCell from "@/components/RenewPlanCell";
 
 const statusMap = {
   active: { color: "success" as const, text: "正常" },
@@ -58,10 +60,10 @@ export default function Dashboard() {
   const mismatched = live.filter(hasOwnershipMismatch);
   const mismatchCount = mismatched.length;
 
+  // 与后端 GetSystemStatus.renewDueSoonCount 口径一致：托管中、7 天内到续期时间
   const expiringSoon = live
-    .filter((c) => c.managed && c.status === "active" && c.expiresAt)
-    .filter((c) => dayjs(c.expiresAt).diff(dayjs(), "day") <= 30)
-    .sort((a, b) => dayjs(a.expiresAt).unix() - dayjs(b.expiresAt).unix());
+    .filter((c) => c.managed && renewDueWithin(c.renewAt, 7))
+    .sort((a, b) => dayjs(a.renewAt).unix() - dayjs(b.renewAt).unix());
 
   const columns: ColumnsType<CertificateItem> = [
     { title: "域名", dataIndex: "domain" },
@@ -83,6 +85,7 @@ export default function Dashboard() {
       title: "过期时间",
       dataIndex: "expiresAt",
       render: (v: string) => {
+        if (!v) return <Tag color="error">无证书</Tag>;
         const days = dayjs(v).diff(dayjs(), "day");
         return (
           <Tag color={days <= 7 ? "error" : "warning"}>
@@ -90,6 +93,11 @@ export default function Dashboard() {
           </Tag>
         );
       },
+    },
+    {
+      title: "计划续期",
+      key: "renewAt",
+      render: (_: unknown, record: CertificateItem) => <RenewPlanCell record={record} />,
     },
     {
       title: "状态",
@@ -232,11 +240,11 @@ export default function Dashboard() {
       )}
       <Card
         style={{ marginTop: 16 }}
-        title={<Typography.Text strong>即将过期证书（30 天内）</Typography.Text>}
+        title={<Typography.Text strong>即将续期证书（7 天内到续期时间）</Typography.Text>}
         loading={loading}
       >
         {expiringSoon.length === 0 ? (
-          <Typography.Text type="secondary">暂无即将过期的证书</Typography.Text>
+          <Typography.Text type="secondary">7 天内没有需要续期的证书</Typography.Text>
         ) : (
           <Table
             rowKey="id"

@@ -24,8 +24,8 @@ type AppSettings struct {
 	AcmeRegistration string `json:"acme_registration,omitempty"`
 	// 扫描间隔，Go duration 格式
 	ScanInterval string `json:"scan_interval,omitempty"`
-	// 证书到期前多少天续期
-	RenewBeforeDays int `json:"renew_before_days,omitempty"`
+	// 向 CA 申请的证书 profile：classic=默认，tlsserver=仅 TLS 服务端（Let's Encrypt 为 45 天证书）
+	AcmeProfile appsettings.AcmeProfile `json:"acme_profile,omitempty"`
 	// 做 zone 探测与 DNS-01 校验时使用的递归 DNS,逗号分隔的 host:port
 	DNSResolvers string `json:"dns_resolvers,omitempty"`
 	// JWT 签名密钥，首次启动时自动生成
@@ -40,9 +40,7 @@ func (*AppSettings) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case appsettings.FieldRenewBeforeDays:
-			values[i] = new(sql.NullInt64)
-		case appsettings.FieldID, appsettings.FieldAcmeAccountKey, appsettings.FieldAcmeRegistration, appsettings.FieldScanInterval, appsettings.FieldDNSResolvers, appsettings.FieldJwtSecret:
+		case appsettings.FieldID, appsettings.FieldAcmeAccountKey, appsettings.FieldAcmeRegistration, appsettings.FieldScanInterval, appsettings.FieldAcmeProfile, appsettings.FieldDNSResolvers, appsettings.FieldJwtSecret:
 			values[i] = new(sql.NullString)
 		case appsettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -85,11 +83,11 @@ func (_m *AppSettings) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ScanInterval = value.String
 			}
-		case appsettings.FieldRenewBeforeDays:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field renew_before_days", values[i])
+		case appsettings.FieldAcmeProfile:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field acme_profile", values[i])
 			} else if value.Valid {
-				_m.RenewBeforeDays = int(value.Int64)
+				_m.AcmeProfile = appsettings.AcmeProfile(value.String)
 			}
 		case appsettings.FieldDNSResolvers:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -154,8 +152,8 @@ func (_m *AppSettings) String() string {
 	builder.WriteString("scan_interval=")
 	builder.WriteString(_m.ScanInterval)
 	builder.WriteString(", ")
-	builder.WriteString("renew_before_days=")
-	builder.WriteString(fmt.Sprintf("%v", _m.RenewBeforeDays))
+	builder.WriteString("acme_profile=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AcmeProfile))
 	builder.WriteString(", ")
 	builder.WriteString("dns_resolvers=")
 	builder.WriteString(_m.DNSResolvers)

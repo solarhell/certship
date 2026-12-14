@@ -34,7 +34,10 @@ func (AppSettings) Fields() []ent.Field {
 			Default("10m").
 			Validate(validDuration("scan_interval")).
 			Comment("扫描间隔，Go duration 格式"),
-		field.Int("renew_before_days").Min(1).Max(60).Default(30).Comment("证书到期前多少天续期"),
+		field.Enum("acme_profile").
+			Values("classic", "tlsserver").
+			Default("classic").
+			Comment("向 CA 申请的证书 profile：classic=默认，tlsserver=仅 TLS 服务端（Let's Encrypt 为 45 天证书）"),
 
 		field.String("dns_resolvers").
 			NotEmpty().

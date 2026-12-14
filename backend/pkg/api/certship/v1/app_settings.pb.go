@@ -58,11 +58,14 @@ func (*GetAppSettingsRequest) Descriptor() ([]byte, []int) {
 }
 
 type GetAppSettingsResponse struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	ScanInterval    string                 `protobuf:"bytes,3,opt,name=scan_interval,json=scanInterval,proto3" json:"scan_interval,omitempty"`
-	RenewBeforeDays int32                  `protobuf:"varint,4,opt,name=renew_before_days,json=renewBeforeDays,proto3" json:"renew_before_days,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	ScanInterval string                 `protobuf:"bytes,3,opt,name=scan_interval,json=scanInterval,proto3" json:"scan_interval,omitempty"`
 	// 做 zone 探测与 DNS-01 校验的递归 DNS，逗号分隔的 host:port
-	DnsResolvers  string `protobuf:"bytes,10,opt,name=dns_resolvers,json=dnsResolvers,proto3" json:"dns_resolvers,omitempty"`
+	DnsResolvers string `protobuf:"bytes,10,opt,name=dns_resolvers,json=dnsResolvers,proto3" json:"dns_resolvers,omitempty"`
+	// 向 CA 申请的证书 profile：classic / tlsserver
+	AcmeProfile string `protobuf:"bytes,11,opt,name=acme_profile,json=acmeProfile,proto3" json:"acme_profile,omitempty"`
+	// 可选的证书 profile
+	AcmeProfiles  []*AcmeProfile `protobuf:"bytes,12,rep,name=acme_profiles,json=acmeProfiles,proto3" json:"acme_profiles,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -104,13 +107,6 @@ func (x *GetAppSettingsResponse) GetScanInterval() string {
 	return ""
 }
 
-func (x *GetAppSettingsResponse) GetRenewBeforeDays() int32 {
-	if x != nil {
-		return x.RenewBeforeDays
-	}
-	return 0
-}
-
 func (x *GetAppSettingsResponse) GetDnsResolvers() string {
 	if x != nil {
 		return x.DnsResolvers
@@ -118,18 +114,95 @@ func (x *GetAppSettingsResponse) GetDnsResolvers() string {
 	return ""
 }
 
+func (x *GetAppSettingsResponse) GetAcmeProfile() string {
+	if x != nil {
+		return x.AcmeProfile
+	}
+	return ""
+}
+
+func (x *GetAppSettingsResponse) GetAcmeProfiles() []*AcmeProfile {
+	if x != nil {
+		return x.AcmeProfiles
+	}
+	return nil
+}
+
+type AcmeProfile struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// profile 名称，即 acme_profile 的取值
+	Name        string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Description string `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
+	// CA 对该 profile 的说明页
+	Url           string `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AcmeProfile) Reset() {
+	*x = AcmeProfile{}
+	mi := &file_certship_v1_app_settings_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AcmeProfile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AcmeProfile) ProtoMessage() {}
+
+func (x *AcmeProfile) ProtoReflect() protoreflect.Message {
+	mi := &file_certship_v1_app_settings_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AcmeProfile.ProtoReflect.Descriptor instead.
+func (*AcmeProfile) Descriptor() ([]byte, []int) {
+	return file_certship_v1_app_settings_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *AcmeProfile) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AcmeProfile) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *AcmeProfile) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
 type UpdateAppSettingsRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	ScanInterval    string                 `protobuf:"bytes,3,opt,name=scan_interval,json=scanInterval,proto3" json:"scan_interval,omitempty"`
-	RenewBeforeDays int32                  `protobuf:"varint,4,opt,name=renew_before_days,json=renewBeforeDays,proto3" json:"renew_before_days,omitempty"`
-	DnsResolvers    string                 `protobuf:"bytes,10,opt,name=dns_resolvers,json=dnsResolvers,proto3" json:"dns_resolvers,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 以下字段为空表示不修改
+	ScanInterval  string `protobuf:"bytes,3,opt,name=scan_interval,json=scanInterval,proto3" json:"scan_interval,omitempty"`
+	DnsResolvers  string `protobuf:"bytes,10,opt,name=dns_resolvers,json=dnsResolvers,proto3" json:"dns_resolvers,omitempty"`
+	AcmeProfile   string `protobuf:"bytes,11,opt,name=acme_profile,json=acmeProfile,proto3" json:"acme_profile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateAppSettingsRequest) Reset() {
 	*x = UpdateAppSettingsRequest{}
-	mi := &file_certship_v1_app_settings_proto_msgTypes[2]
+	mi := &file_certship_v1_app_settings_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -141,7 +214,7 @@ func (x *UpdateAppSettingsRequest) String() string {
 func (*UpdateAppSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateAppSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_certship_v1_app_settings_proto_msgTypes[2]
+	mi := &file_certship_v1_app_settings_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -154,7 +227,7 @@ func (x *UpdateAppSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAppSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateAppSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_certship_v1_app_settings_proto_rawDescGZIP(), []int{2}
+	return file_certship_v1_app_settings_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *UpdateAppSettingsRequest) GetScanInterval() string {
@@ -164,16 +237,16 @@ func (x *UpdateAppSettingsRequest) GetScanInterval() string {
 	return ""
 }
 
-func (x *UpdateAppSettingsRequest) GetRenewBeforeDays() int32 {
-	if x != nil {
-		return x.RenewBeforeDays
-	}
-	return 0
-}
-
 func (x *UpdateAppSettingsRequest) GetDnsResolvers() string {
 	if x != nil {
 		return x.DnsResolvers
+	}
+	return ""
+}
+
+func (x *UpdateAppSettingsRequest) GetAcmeProfile() string {
+	if x != nil {
+		return x.AcmeProfile
 	}
 	return ""
 }
@@ -186,7 +259,7 @@ type UpdateAppSettingsResponse struct {
 
 func (x *UpdateAppSettingsResponse) Reset() {
 	*x = UpdateAppSettingsResponse{}
-	mi := &file_certship_v1_app_settings_proto_msgTypes[3]
+	mi := &file_certship_v1_app_settings_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -198,7 +271,7 @@ func (x *UpdateAppSettingsResponse) String() string {
 func (*UpdateAppSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateAppSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_certship_v1_app_settings_proto_msgTypes[3]
+	mi := &file_certship_v1_app_settings_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -211,7 +284,7 @@ func (x *UpdateAppSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAppSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateAppSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_certship_v1_app_settings_proto_rawDescGZIP(), []int{3}
+	return file_certship_v1_app_settings_proto_rawDescGZIP(), []int{4}
 }
 
 var File_certship_v1_app_settings_proto protoreflect.FileDescriptor
@@ -219,19 +292,24 @@ var File_certship_v1_app_settings_proto protoreflect.FileDescriptor
 const file_certship_v1_app_settings_proto_rawDesc = "" +
 	"\n" +
 	"\x1ecertship/v1/app_settings.proto\x12\vcertship.v1\"\x17\n" +
-	"\x15GetAppSettingsRequest\"\xde\x01\n" +
+	"\x15GetAppSettingsRequest\"\xad\x02\n" +
 	"\x16GetAppSettingsResponse\x12#\n" +
-	"\rscan_interval\x18\x03 \x01(\tR\fscanInterval\x12*\n" +
-	"\x11renew_before_days\x18\x04 \x01(\x05R\x0frenewBeforeDays\x12#\n" +
+	"\rscan_interval\x18\x03 \x01(\tR\fscanInterval\x12#\n" +
 	"\rdns_resolvers\x18\n" +
-	" \x01(\tR\fdnsResolversJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
-	"R\rmissing_graceR\rarchive_afterR\x12archived_retention\"\xe0\x01\n" +
+	" \x01(\tR\fdnsResolvers\x12!\n" +
+	"\facme_profile\x18\v \x01(\tR\vacmeProfile\x12=\n" +
+	"\racme_profiles\x18\f \x03(\v2\x18.certship.v1.AcmeProfileR\facmeProfilesJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"R\x11renew_before_daysR\rmissing_graceR\rarchive_afterR\x12archived_retention\"U\n" +
+	"\vAcmeProfile\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x10\n" +
+	"\x03url\x18\x03 \x01(\tR\x03url\"\xf0\x01\n" +
 	"\x18UpdateAppSettingsRequest\x12#\n" +
-	"\rscan_interval\x18\x03 \x01(\tR\fscanInterval\x12*\n" +
-	"\x11renew_before_days\x18\x04 \x01(\x05R\x0frenewBeforeDays\x12#\n" +
+	"\rscan_interval\x18\x03 \x01(\tR\fscanInterval\x12#\n" +
 	"\rdns_resolvers\x18\n" +
-	" \x01(\tR\fdnsResolversJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
-	"R\rmissing_graceR\rarchive_afterR\x12archived_retention\"\x1b\n" +
+	" \x01(\tR\fdnsResolvers\x12!\n" +
+	"\facme_profile\x18\v \x01(\tR\vacmeProfileJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"R\x11renew_before_daysR\rmissing_graceR\rarchive_afterR\x12archived_retention\"\x1b\n" +
 	"\x19UpdateAppSettingsResponse2\xd3\x01\n" +
 	"\x12AppSettingsService\x12Y\n" +
 	"\x0eGetAppSettings\x12\".certship.v1.GetAppSettingsRequest\x1a#.certship.v1.GetAppSettingsResponse\x12b\n" +
@@ -249,23 +327,25 @@ func file_certship_v1_app_settings_proto_rawDescGZIP() []byte {
 	return file_certship_v1_app_settings_proto_rawDescData
 }
 
-var file_certship_v1_app_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_certship_v1_app_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_certship_v1_app_settings_proto_goTypes = []any{
 	(*GetAppSettingsRequest)(nil),     // 0: certship.v1.GetAppSettingsRequest
 	(*GetAppSettingsResponse)(nil),    // 1: certship.v1.GetAppSettingsResponse
-	(*UpdateAppSettingsRequest)(nil),  // 2: certship.v1.UpdateAppSettingsRequest
-	(*UpdateAppSettingsResponse)(nil), // 3: certship.v1.UpdateAppSettingsResponse
+	(*AcmeProfile)(nil),               // 2: certship.v1.AcmeProfile
+	(*UpdateAppSettingsRequest)(nil),  // 3: certship.v1.UpdateAppSettingsRequest
+	(*UpdateAppSettingsResponse)(nil), // 4: certship.v1.UpdateAppSettingsResponse
 }
 var file_certship_v1_app_settings_proto_depIdxs = []int32{
-	0, // 0: certship.v1.AppSettingsService.GetAppSettings:input_type -> certship.v1.GetAppSettingsRequest
-	2, // 1: certship.v1.AppSettingsService.UpdateAppSettings:input_type -> certship.v1.UpdateAppSettingsRequest
-	1, // 2: certship.v1.AppSettingsService.GetAppSettings:output_type -> certship.v1.GetAppSettingsResponse
-	3, // 3: certship.v1.AppSettingsService.UpdateAppSettings:output_type -> certship.v1.UpdateAppSettingsResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	2, // 0: certship.v1.GetAppSettingsResponse.acme_profiles:type_name -> certship.v1.AcmeProfile
+	0, // 1: certship.v1.AppSettingsService.GetAppSettings:input_type -> certship.v1.GetAppSettingsRequest
+	3, // 2: certship.v1.AppSettingsService.UpdateAppSettings:input_type -> certship.v1.UpdateAppSettingsRequest
+	1, // 3: certship.v1.AppSettingsService.GetAppSettings:output_type -> certship.v1.GetAppSettingsResponse
+	4, // 4: certship.v1.AppSettingsService.UpdateAppSettings:output_type -> certship.v1.UpdateAppSettingsResponse
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_certship_v1_app_settings_proto_init() }
@@ -279,7 +359,7 @@ func file_certship_v1_app_settings_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_certship_v1_app_settings_proto_rawDesc), len(file_certship_v1_app_settings_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

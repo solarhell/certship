@@ -4,6 +4,8 @@
 package fakealiyun
 
 import (
+	"crypto/x509"
+	"encoding/pem"
 	"fmt"
 	"net"
 	"net/http"
@@ -53,6 +55,23 @@ type Cloud struct {
 
 	mu       sync.Mutex
 	deployed []string
+	// certs 记录经 SetCdnDomainSSLCertificate 部署的证书有效期,之后的查询以它为准。
+	certs map[string][2]time.Time
+	// dnsDown 为 true 时 AliDNS 接口一律报错,模拟 DNS 账号不可用。
+	dnsDown bool
+}
+
+// SetAliDNSDown 设置 AliDNS 接口是否不可用。
+func (c *Cloud) SetAliDNSDown(down bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.dnsDown = down
+}
+
+func (c *Cloud) aliDNSDown() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.dnsDown
 }
 
 // Endpoints 是启动后的假云服务入口。
@@ -98,11 +117,69 @@ func (c *Cloud) Deployed() []string {
 	return slices.Clone(c.deployed)
 }
 
-// ResetDeployed 清空部署记录。
+// ResetDeployed 清空部署记录与已部署的证书,域名回到初始配置的证书状态。
 func (c *Cloud) ResetDeployed() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.deployed = nil
+	c.certs = nil
+}
+
+// account 返回 accessKeyID 对应账号现状的快照。
+func (c *Cloud) account(accessKeyID string) Account {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	acc := c.Accounts[accessKeyID]
+	acc.CDNDomains = slices.Clone(acc.CDNDomains)
+	return acc
+}
+
+// AddCDNDomain 在运行中的假云账号上新增一个 CDN 加速域名。
+func (c *Cloud) AddCDNDomain(accessKeyID string, domain CDNDomain) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	acc := c.Accounts[accessKeyID]
+	acc.CDNDomains = append(slices.Clone(acc.CDNDomains), domain)
+	c.Accounts[accessKeyID] = acc
+}
+
+// SetCDNCert 把 domain 在 CDN 上的证书改成 certPEM,不计入部署记录;用于模拟线上仍是旧证书。
+func (c *Cloud) SetCDNCert(domain, certPEM string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.storeCert(domain, certPEM)
+}
+
+// recordDeploy 记录一次 CDN 证书部署;证书可解析时保存其有效期。
+func (c *Cloud) recordDeploy(domain, certPEM string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.deployed = append(c.deployed, domain)
+	c.storeCert(domain, certPEM)
+}
+
+// storeCert 保存 certPEM 的有效期,调用方持有 c.mu。
+func (c *Cloud) storeCert(domain, certPEM string) {
+	block, _ := pem.Decode([]byte(certPEM))
+	if block == nil {
+		return
+	}
+	cert, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return
+	}
+	if c.certs == nil {
+		c.certs = make(map[string][2]time.Time)
+	}
+	// 与真实 CDN 一样只返回到秒
+	c.certs[domain] = [2]time.Time{cert.NotBefore.Truncate(time.Second), cert.NotAfter.Truncate(time.Second)}
+}
+
+func (c *Cloud) deployedCert(domain string) (time.Time, time.Time, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	v, ok := c.certs[domain]
+	return v[0], v[1], ok
 }
 
 // AccessKeyID 从 OSS V4 / ACS3 签名的 Credential 字段取出 AccessKeyID。
@@ -126,7 +203,7 @@ func opensslTime(t time.Time) string {
 // serveOSS 以 path-style 应答 ListBuckets（GET /）与 ListCname（GET /<bucket>/?cname）。
 func (c *Cloud) serveOSS(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/xml")
-	acc := c.Accounts[AccessKeyID(r)]
+	acc := c.account(AccessKeyID(r))
 	bucketName := strings.Trim(r.URL.Path, "/")
 	var b strings.Builder
 	if bucketName == "" {
@@ -166,8 +243,14 @@ func writeUnsupported(w http.ResponseWriter) {
 // serveOpenAPI 按 X-Acs-Action 应答 CDN 与 AliDNS 的 OpenAPI 请求。
 func (c *Cloud) serveOpenAPI(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	acc := c.Accounts[AccessKeyID(r)]
-	switch r.Header.Get("X-Acs-Action") {
+	acc := c.account(AccessKeyID(r))
+	action := r.Header.Get("X-Acs-Action")
+	if (action == "DescribeDomains" || action == "DescribeDomainInfo") && c.aliDNSDown() {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"RequestId":"r","Code":"Forbidden.RAM","Message":"alidns unavailable"}`))
+		return
+	}
+	switch action {
 	case "DescribeDomains":
 		items := make([]string, 0, len(acc.Zones))
 		for _, zone := range acc.Zones {
@@ -175,6 +258,13 @@ func (c *Cloud) serveOpenAPI(w http.ResponseWriter, r *http.Request) {
 		}
 		_, _ = fmt.Fprintf(w, `{"RequestId":"r","TotalCount":%d,"PageNumber":1,"PageSize":100,"Domains":{"Domain":[%s]}}`,
 			len(items), strings.Join(items, ","))
+	case "DescribeDomainInfo":
+		if !slices.Contains(acc.Zones, r.FormValue("DomainName")) {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"RequestId":"r","Code":"InvalidDomainName.NoExist","Message":"domain not in account"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"RequestId":"r"}`))
 	case "DescribeUserDomains":
 		items := make([]string, 0, len(acc.CDNDomains))
 		for _, d := range acc.CDNDomains {
@@ -184,6 +274,11 @@ func (c *Cloud) serveOpenAPI(w http.ResponseWriter, r *http.Request) {
 		_, _ = fmt.Fprintf(w, `{"RequestId":"r","PageNumber":1,"PageSize":50,"TotalCount":%d,"Domains":{"PageData":[%s]}}`,
 			len(items), strings.Join(items, ","))
 	case "DescribeDomainCertificateInfo":
+		if start, end, ok := c.deployedCert(r.FormValue("DomainName")); ok {
+			_, _ = fmt.Fprintf(w, `{"RequestId":"r","CertInfos":{"CertInfo":[{"ServerCertificateStatus":"on","CertStartTime":%q,"CertExpireTime":%q}]}}`,
+				start.UTC().Format(time.RFC3339), end.UTC().Format(time.RFC3339))
+			return
+		}
 		for _, d := range acc.CDNDomains {
 			if d.Domain == r.FormValue("DomainName") && !d.CertEnd.IsZero() {
 				_, _ = fmt.Fprintf(w, `{"RequestId":"r","CertInfos":{"CertInfo":[{"ServerCertificateStatus":"on","CertStartTime":%q,"CertExpireTime":%q}]}}`,
@@ -195,9 +290,7 @@ func (c *Cloud) serveOpenAPI(w http.ResponseWriter, r *http.Request) {
 	case "DescribeCdnDomainDetail":
 		_, _ = w.Write([]byte(`{"RequestId":"r","GetDomainDetailModel":{"DomainStatus":"online"}}`))
 	case "SetCdnDomainSSLCertificate":
-		c.mu.Lock()
-		c.deployed = append(c.deployed, r.FormValue("DomainName"))
-		c.mu.Unlock()
+		c.recordDeploy(r.FormValue("DomainName"), r.FormValue("SSLPub"))
 		_, _ = w.Write([]byte(`{"RequestId":"r"}`))
 	default:
 		writeUnsupported(w)

@@ -3,6 +3,7 @@
 package appsettings
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -19,8 +20,8 @@ const (
 	FieldAcmeRegistration = "acme_registration"
 	// FieldScanInterval holds the string denoting the scan_interval field in the database.
 	FieldScanInterval = "scan_interval"
-	// FieldRenewBeforeDays holds the string denoting the renew_before_days field in the database.
-	FieldRenewBeforeDays = "renew_before_days"
+	// FieldAcmeProfile holds the string denoting the acme_profile field in the database.
+	FieldAcmeProfile = "acme_profile"
 	// FieldDNSResolvers holds the string denoting the dns_resolvers field in the database.
 	FieldDNSResolvers = "dns_resolvers"
 	// FieldJwtSecret holds the string denoting the jwt_secret field in the database.
@@ -37,7 +38,7 @@ var Columns = []string{
 	FieldAcmeAccountKey,
 	FieldAcmeRegistration,
 	FieldScanInterval,
-	FieldRenewBeforeDays,
+	FieldAcmeProfile,
 	FieldDNSResolvers,
 	FieldJwtSecret,
 	FieldUpdatedAt,
@@ -58,10 +59,6 @@ var (
 	DefaultScanInterval string
 	// ScanIntervalValidator is a validator for the "scan_interval" field. It is called by the builders before save.
 	ScanIntervalValidator func(string) error
-	// DefaultRenewBeforeDays holds the default value on creation for the "renew_before_days" field.
-	DefaultRenewBeforeDays int
-	// RenewBeforeDaysValidator is a validator for the "renew_before_days" field. It is called by the builders before save.
-	RenewBeforeDaysValidator func(int) error
 	// DefaultDNSResolvers holds the default value on creation for the "dns_resolvers" field.
 	DefaultDNSResolvers string
 	// DNSResolversValidator is a validator for the "dns_resolvers" field. It is called by the builders before save.
@@ -73,6 +70,32 @@ var (
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(string) error
 )
+
+// AcmeProfile defines the type for the "acme_profile" enum field.
+type AcmeProfile string
+
+// AcmeProfileClassic is the default value of the AcmeProfile enum.
+const DefaultAcmeProfile = AcmeProfileClassic
+
+// AcmeProfile values.
+const (
+	AcmeProfileClassic   AcmeProfile = "classic"
+	AcmeProfileTlsserver AcmeProfile = "tlsserver"
+)
+
+func (ap AcmeProfile) String() string {
+	return string(ap)
+}
+
+// AcmeProfileValidator is a validator for the "acme_profile" field enum values. It is called by the builders before save.
+func AcmeProfileValidator(ap AcmeProfile) error {
+	switch ap {
+	case AcmeProfileClassic, AcmeProfileTlsserver:
+		return nil
+	default:
+		return fmt.Errorf("appsettings: invalid enum value for acme_profile field: %q", ap)
+	}
+}
 
 // OrderOption defines the ordering options for the AppSettings queries.
 type OrderOption func(*sql.Selector)
@@ -97,9 +120,9 @@ func ByScanInterval(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldScanInterval, opts...).ToFunc()
 }
 
-// ByRenewBeforeDays orders the results by the renew_before_days field.
-func ByRenewBeforeDays(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldRenewBeforeDays, opts...).ToFunc()
+// ByAcmeProfile orders the results by the acme_profile field.
+func ByAcmeProfile(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAcmeProfile, opts...).ToFunc()
 }
 
 // ByDNSResolvers orders the results by the dns_resolvers field.

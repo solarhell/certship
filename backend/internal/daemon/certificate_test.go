@@ -27,6 +27,12 @@ import (
 
 func testMaterial(t *testing.T, domain string, expiry time.Time) (string, string) {
 	t.Helper()
+	return testMaterialValidity(t, domain, time.Now().Add(-time.Hour), expiry)
+}
+
+// testMaterialValidity 生成覆盖 domain、有效期为 [notBefore, notAfter] 的自签证书与私钥 PEM。
+func testMaterialValidity(t *testing.T, domain string, notBefore, notAfter time.Time) (string, string) {
+	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -35,8 +41,8 @@ func testMaterial(t *testing.T, domain string, expiry time.Time) (string, string
 	template.SerialNumber = big.NewInt(1)
 	template.Subject.CommonName = domain
 	template.DNSNames = []string{domain}
-	template.NotBefore = time.Now().Add(-time.Hour)
-	template.NotAfter = expiry
+	template.NotBefore = notBefore
+	template.NotAfter = notAfter
 	template.KeyUsage = x509.KeyUsageDigitalSignature
 	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
 	if err != nil {
@@ -76,11 +82,12 @@ func cdnDomainInfo(domain string) discovery.DomainInfo {
 }
 
 // Run with CERTSHIP_TEST_POSTGRES_DSN pointing to an expendable local server.
-// This creates and removes its own database; Alibaba Cloud is faked and no ACME calls are made.
+// This creates and removes its own database; Alibaba Cloud is faked and ACME runs against in-process Pebble.
 //
 // database 是进程级单例（Setup 只生效一次），各场景共用同一个库与同一组云账号，按顺序执行。
+//
+//nolint:paralleltest // Pebble 场景经 t.Setenv 配置测试 CA
 func TestDaemonWithDatabase(t *testing.T) {
-	t.Parallel()
 	dsn := os.Getenv("CERTSHIP_TEST_POSTGRES_DSN")
 	if dsn == "" {
 		t.Skip("CERTSHIP_TEST_POSTGRES_DSN not set")
@@ -109,6 +116,7 @@ func TestDaemonWithDatabase(t *testing.T) {
 	cloud, opts := seedFakeAliyun(t, db)
 	testReusableCertificate(t, db, cloud, opts)
 	testRedeployInScanCycle(t, db, cloud, opts)
+	testARIRenewalWithPebble(t, db, cloud, opts)
 }
 
 // testManagementAndDeploymentRetry 验证托管意图在刷新后保留，且同一任务并发执行只会领取一次。

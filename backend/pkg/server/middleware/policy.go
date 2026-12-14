@@ -339,7 +339,7 @@ func settingsPolicies() []ProcedurePolicy {
 			Action:             "GetAppSettings",
 			Access:             AccessRead,
 			IsWrite:            false,
-			Summary:            "读取扫描周期、提前续期天数与递归 DNS 配置",
+			Summary:            "读取扫描周期、递归 DNS 与证书 profile 配置",
 			Description:        "只读查看当前全局策略。",
 			ExampleRequestJSON: `{}`,
 		},
@@ -349,9 +349,9 @@ func settingsPolicies() []ProcedurePolicy {
 			Action:             "UpdateAppSettings",
 			Access:             AccessAdmin,
 			IsWrite:            true,
-			Summary:            "更新扫描周期、提前续期天数或递归 DNS",
+			Summary:            "更新扫描周期、递归 DNS 或证书 profile",
 			Description:        descAdminRequired,
-			ExampleRequestJSON: `{"scanInterval":"24h","renewBeforeDays":30,"dnsResolvers":"223.5.5.5:53,119.29.29.29:53"}`,
+			ExampleRequestJSON: `{"scanInterval":"24h","dnsResolvers":"223.5.5.5:53,119.29.29.29:53","acmeProfile":"tlsserver"}`,
 		},
 	}
 }

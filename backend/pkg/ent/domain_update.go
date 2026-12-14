@@ -331,6 +331,166 @@ func (_u *DomainUpdate) SetUpdatedAt(v time.Time) *DomainUpdate {
 	return _u
 }
 
+// SetAriCertID sets the "ari_cert_id" field.
+func (_u *DomainUpdate) SetAriCertID(v string) *DomainUpdate {
+	_u.mutation.SetAriCertID(v)
+	return _u
+}
+
+// SetNillableAriCertID sets the "ari_cert_id" field if the given value is not nil.
+func (_u *DomainUpdate) SetNillableAriCertID(v *string) *DomainUpdate {
+	if v != nil {
+		_u.SetAriCertID(*v)
+	}
+	return _u
+}
+
+// ClearAriCertID clears the value of the "ari_cert_id" field.
+func (_u *DomainUpdate) ClearAriCertID() *DomainUpdate {
+	_u.mutation.ClearAriCertID()
+	return _u
+}
+
+// SetAriWindowStart sets the "ari_window_start" field.
+func (_u *DomainUpdate) SetAriWindowStart(v time.Time) *DomainUpdate {
+	_u.mutation.SetAriWindowStart(v)
+	return _u
+}
+
+// SetNillableAriWindowStart sets the "ari_window_start" field if the given value is not nil.
+func (_u *DomainUpdate) SetNillableAriWindowStart(v *time.Time) *DomainUpdate {
+	if v != nil {
+		_u.SetAriWindowStart(*v)
+	}
+	return _u
+}
+
+// ClearAriWindowStart clears the value of the "ari_window_start" field.
+func (_u *DomainUpdate) ClearAriWindowStart() *DomainUpdate {
+	_u.mutation.ClearAriWindowStart()
+	return _u
+}
+
+// SetAriWindowEnd sets the "ari_window_end" field.
+func (_u *DomainUpdate) SetAriWindowEnd(v time.Time) *DomainUpdate {
+	_u.mutation.SetAriWindowEnd(v)
+	return _u
+}
+
+// SetNillableAriWindowEnd sets the "ari_window_end" field if the given value is not nil.
+func (_u *DomainUpdate) SetNillableAriWindowEnd(v *time.Time) *DomainUpdate {
+	if v != nil {
+		_u.SetAriWindowEnd(*v)
+	}
+	return _u
+}
+
+// ClearAriWindowEnd clears the value of the "ari_window_end" field.
+func (_u *DomainUpdate) ClearAriWindowEnd() *DomainUpdate {
+	_u.mutation.ClearAriWindowEnd()
+	return _u
+}
+
+// SetAriRenewAt sets the "ari_renew_at" field.
+func (_u *DomainUpdate) SetAriRenewAt(v time.Time) *DomainUpdate {
+	_u.mutation.SetAriRenewAt(v)
+	return _u
+}
+
+// SetNillableAriRenewAt sets the "ari_renew_at" field if the given value is not nil.
+func (_u *DomainUpdate) SetNillableAriRenewAt(v *time.Time) *DomainUpdate {
+	if v != nil {
+		_u.SetAriRenewAt(*v)
+	}
+	return _u
+}
+
+// ClearAriRenewAt clears the value of the "ari_renew_at" field.
+func (_u *DomainUpdate) ClearAriRenewAt() *DomainUpdate {
+	_u.mutation.ClearAriRenewAt()
+	return _u
+}
+
+// SetAriExplanationURL sets the "ari_explanation_url" field.
+func (_u *DomainUpdate) SetAriExplanationURL(v string) *DomainUpdate {
+	_u.mutation.SetAriExplanationURL(v)
+	return _u
+}
+
+// SetNillableAriExplanationURL sets the "ari_explanation_url" field if the given value is not nil.
+func (_u *DomainUpdate) SetNillableAriExplanationURL(v *string) *DomainUpdate {
+	if v != nil {
+		_u.SetAriExplanationURL(*v)
+	}
+	return _u
+}
+
+// ClearAriExplanationURL clears the value of the "ari_explanation_url" field.
+func (_u *DomainUpdate) ClearAriExplanationURL() *DomainUpdate {
+	_u.mutation.ClearAriExplanationURL()
+	return _u
+}
+
+// SetAriCheckedAt sets the "ari_checked_at" field.
+func (_u *DomainUpdate) SetAriCheckedAt(v time.Time) *DomainUpdate {
+	_u.mutation.SetAriCheckedAt(v)
+	return _u
+}
+
+// SetNillableAriCheckedAt sets the "ari_checked_at" field if the given value is not nil.
+func (_u *DomainUpdate) SetNillableAriCheckedAt(v *time.Time) *DomainUpdate {
+	if v != nil {
+		_u.SetAriCheckedAt(*v)
+	}
+	return _u
+}
+
+// ClearAriCheckedAt clears the value of the "ari_checked_at" field.
+func (_u *DomainUpdate) ClearAriCheckedAt() *DomainUpdate {
+	_u.mutation.ClearAriCheckedAt()
+	return _u
+}
+
+// SetAriNextCheckAt sets the "ari_next_check_at" field.
+func (_u *DomainUpdate) SetAriNextCheckAt(v time.Time) *DomainUpdate {
+	_u.mutation.SetAriNextCheckAt(v)
+	return _u
+}
+
+// SetNillableAriNextCheckAt sets the "ari_next_check_at" field if the given value is not nil.
+func (_u *DomainUpdate) SetNillableAriNextCheckAt(v *time.Time) *DomainUpdate {
+	if v != nil {
+		_u.SetAriNextCheckAt(*v)
+	}
+	return _u
+}
+
+// ClearAriNextCheckAt clears the value of the "ari_next_check_at" field.
+func (_u *DomainUpdate) ClearAriNextCheckAt() *DomainUpdate {
+	_u.mutation.ClearAriNextCheckAt()
+	return _u
+}
+
+// SetAriError sets the "ari_error" field.
+func (_u *DomainUpdate) SetAriError(v string) *DomainUpdate {
+	_u.mutation.SetAriError(v)
+	return _u
+}
+
+// SetNillableAriError sets the "ari_error" field if the given value is not nil.
+func (_u *DomainUpdate) SetNillableAriError(v *string) *DomainUpdate {
+	if v != nil {
+		_u.SetAriError(*v)
+	}
+	return _u
+}
+
+// ClearAriError clears the value of the "ari_error" field.
+func (_u *DomainUpdate) ClearAriError() *DomainUpdate {
+	_u.mutation.ClearAriError()
+	return _u
+}
+
 // Mutation returns the DomainMutation object of the builder.
 func (_u *DomainUpdate) Mutation() *DomainMutation {
 	return _u.mutation
@@ -495,6 +655,54 @@ func (_u *DomainUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(domain.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.AriCertID(); ok {
+		_spec.SetField(domain.FieldAriCertID, field.TypeString, value)
+	}
+	if _u.mutation.AriCertIDCleared() {
+		_spec.ClearField(domain.FieldAriCertID, field.TypeString)
+	}
+	if value, ok := _u.mutation.AriWindowStart(); ok {
+		_spec.SetField(domain.FieldAriWindowStart, field.TypeTime, value)
+	}
+	if _u.mutation.AriWindowStartCleared() {
+		_spec.ClearField(domain.FieldAriWindowStart, field.TypeTime)
+	}
+	if value, ok := _u.mutation.AriWindowEnd(); ok {
+		_spec.SetField(domain.FieldAriWindowEnd, field.TypeTime, value)
+	}
+	if _u.mutation.AriWindowEndCleared() {
+		_spec.ClearField(domain.FieldAriWindowEnd, field.TypeTime)
+	}
+	if value, ok := _u.mutation.AriRenewAt(); ok {
+		_spec.SetField(domain.FieldAriRenewAt, field.TypeTime, value)
+	}
+	if _u.mutation.AriRenewAtCleared() {
+		_spec.ClearField(domain.FieldAriRenewAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.AriExplanationURL(); ok {
+		_spec.SetField(domain.FieldAriExplanationURL, field.TypeString, value)
+	}
+	if _u.mutation.AriExplanationURLCleared() {
+		_spec.ClearField(domain.FieldAriExplanationURL, field.TypeString)
+	}
+	if value, ok := _u.mutation.AriCheckedAt(); ok {
+		_spec.SetField(domain.FieldAriCheckedAt, field.TypeTime, value)
+	}
+	if _u.mutation.AriCheckedAtCleared() {
+		_spec.ClearField(domain.FieldAriCheckedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.AriNextCheckAt(); ok {
+		_spec.SetField(domain.FieldAriNextCheckAt, field.TypeTime, value)
+	}
+	if _u.mutation.AriNextCheckAtCleared() {
+		_spec.ClearField(domain.FieldAriNextCheckAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.AriError(); ok {
+		_spec.SetField(domain.FieldAriError, field.TypeString, value)
+	}
+	if _u.mutation.AriErrorCleared() {
+		_spec.ClearField(domain.FieldAriError, field.TypeString)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -819,6 +1027,166 @@ func (_u *DomainUpdateOne) SetUpdatedAt(v time.Time) *DomainUpdateOne {
 	return _u
 }
 
+// SetAriCertID sets the "ari_cert_id" field.
+func (_u *DomainUpdateOne) SetAriCertID(v string) *DomainUpdateOne {
+	_u.mutation.SetAriCertID(v)
+	return _u
+}
+
+// SetNillableAriCertID sets the "ari_cert_id" field if the given value is not nil.
+func (_u *DomainUpdateOne) SetNillableAriCertID(v *string) *DomainUpdateOne {
+	if v != nil {
+		_u.SetAriCertID(*v)
+	}
+	return _u
+}
+
+// ClearAriCertID clears the value of the "ari_cert_id" field.
+func (_u *DomainUpdateOne) ClearAriCertID() *DomainUpdateOne {
+	_u.mutation.ClearAriCertID()
+	return _u
+}
+
+// SetAriWindowStart sets the "ari_window_start" field.
+func (_u *DomainUpdateOne) SetAriWindowStart(v time.Time) *DomainUpdateOne {
+	_u.mutation.SetAriWindowStart(v)
+	return _u
+}
+
+// SetNillableAriWindowStart sets the "ari_window_start" field if the given value is not nil.
+func (_u *DomainUpdateOne) SetNillableAriWindowStart(v *time.Time) *DomainUpdateOne {
+	if v != nil {
+		_u.SetAriWindowStart(*v)
+	}
+	return _u
+}
+
+// ClearAriWindowStart clears the value of the "ari_window_start" field.
+func (_u *DomainUpdateOne) ClearAriWindowStart() *DomainUpdateOne {
+	_u.mutation.ClearAriWindowStart()
+	return _u
+}
+
+// SetAriWindowEnd sets the "ari_window_end" field.
+func (_u *DomainUpdateOne) SetAriWindowEnd(v time.Time) *DomainUpdateOne {
+	_u.mutation.SetAriWindowEnd(v)
+	return _u
+}
+
+// SetNillableAriWindowEnd sets the "ari_window_end" field if the given value is not nil.
+func (_u *DomainUpdateOne) SetNillableAriWindowEnd(v *time.Time) *DomainUpdateOne {
+	if v != nil {
+		_u.SetAriWindowEnd(*v)
+	}
+	return _u
+}
+
+// ClearAriWindowEnd clears the value of the "ari_window_end" field.
+func (_u *DomainUpdateOne) ClearAriWindowEnd() *DomainUpdateOne {
+	_u.mutation.ClearAriWindowEnd()
+	return _u
+}
+
+// SetAriRenewAt sets the "ari_renew_at" field.
+func (_u *DomainUpdateOne) SetAriRenewAt(v time.Time) *DomainUpdateOne {
+	_u.mutation.SetAriRenewAt(v)
+	return _u
+}
+
+// SetNillableAriRenewAt sets the "ari_renew_at" field if the given value is not nil.
+func (_u *DomainUpdateOne) SetNillableAriRenewAt(v *time.Time) *DomainUpdateOne {
+	if v != nil {
+		_u.SetAriRenewAt(*v)
+	}
+	return _u
+}
+
+// ClearAriRenewAt clears the value of the "ari_renew_at" field.
+func (_u *DomainUpdateOne) ClearAriRenewAt() *DomainUpdateOne {
+	_u.mutation.ClearAriRenewAt()
+	return _u
+}
+
+// SetAriExplanationURL sets the "ari_explanation_url" field.
+func (_u *DomainUpdateOne) SetAriExplanationURL(v string) *DomainUpdateOne {
+	_u.mutation.SetAriExplanationURL(v)
+	return _u
+}
+
+// SetNillableAriExplanationURL sets the "ari_explanation_url" field if the given value is not nil.
+func (_u *DomainUpdateOne) SetNillableAriExplanationURL(v *string) *DomainUpdateOne {
+	if v != nil {
+		_u.SetAriExplanationURL(*v)
+	}
+	return _u
+}
+
+// ClearAriExplanationURL clears the value of the "ari_explanation_url" field.
+func (_u *DomainUpdateOne) ClearAriExplanationURL() *DomainUpdateOne {
+	_u.mutation.ClearAriExplanationURL()
+	return _u
+}
+
+// SetAriCheckedAt sets the "ari_checked_at" field.
+func (_u *DomainUpdateOne) SetAriCheckedAt(v time.Time) *DomainUpdateOne {
+	_u.mutation.SetAriCheckedAt(v)
+	return _u
+}
+
+// SetNillableAriCheckedAt sets the "ari_checked_at" field if the given value is not nil.
+func (_u *DomainUpdateOne) SetNillableAriCheckedAt(v *time.Time) *DomainUpdateOne {
+	if v != nil {
+		_u.SetAriCheckedAt(*v)
+	}
+	return _u
+}
+
+// ClearAriCheckedAt clears the value of the "ari_checked_at" field.
+func (_u *DomainUpdateOne) ClearAriCheckedAt() *DomainUpdateOne {
+	_u.mutation.ClearAriCheckedAt()
+	return _u
+}
+
+// SetAriNextCheckAt sets the "ari_next_check_at" field.
+func (_u *DomainUpdateOne) SetAriNextCheckAt(v time.Time) *DomainUpdateOne {
+	_u.mutation.SetAriNextCheckAt(v)
+	return _u
+}
+
+// SetNillableAriNextCheckAt sets the "ari_next_check_at" field if the given value is not nil.
+func (_u *DomainUpdateOne) SetNillableAriNextCheckAt(v *time.Time) *DomainUpdateOne {
+	if v != nil {
+		_u.SetAriNextCheckAt(*v)
+	}
+	return _u
+}
+
+// ClearAriNextCheckAt clears the value of the "ari_next_check_at" field.
+func (_u *DomainUpdateOne) ClearAriNextCheckAt() *DomainUpdateOne {
+	_u.mutation.ClearAriNextCheckAt()
+	return _u
+}
+
+// SetAriError sets the "ari_error" field.
+func (_u *DomainUpdateOne) SetAriError(v string) *DomainUpdateOne {
+	_u.mutation.SetAriError(v)
+	return _u
+}
+
+// SetNillableAriError sets the "ari_error" field if the given value is not nil.
+func (_u *DomainUpdateOne) SetNillableAriError(v *string) *DomainUpdateOne {
+	if v != nil {
+		_u.SetAriError(*v)
+	}
+	return _u
+}
+
+// ClearAriError clears the value of the "ari_error" field.
+func (_u *DomainUpdateOne) ClearAriError() *DomainUpdateOne {
+	_u.mutation.ClearAriError()
+	return _u
+}
+
 // Mutation returns the DomainMutation object of the builder.
 func (_u *DomainUpdateOne) Mutation() *DomainMutation {
 	return _u.mutation
@@ -1013,6 +1381,54 @@ func (_u *DomainUpdateOne) sqlSave(ctx context.Context) (_node *Domain, err erro
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(domain.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.AriCertID(); ok {
+		_spec.SetField(domain.FieldAriCertID, field.TypeString, value)
+	}
+	if _u.mutation.AriCertIDCleared() {
+		_spec.ClearField(domain.FieldAriCertID, field.TypeString)
+	}
+	if value, ok := _u.mutation.AriWindowStart(); ok {
+		_spec.SetField(domain.FieldAriWindowStart, field.TypeTime, value)
+	}
+	if _u.mutation.AriWindowStartCleared() {
+		_spec.ClearField(domain.FieldAriWindowStart, field.TypeTime)
+	}
+	if value, ok := _u.mutation.AriWindowEnd(); ok {
+		_spec.SetField(domain.FieldAriWindowEnd, field.TypeTime, value)
+	}
+	if _u.mutation.AriWindowEndCleared() {
+		_spec.ClearField(domain.FieldAriWindowEnd, field.TypeTime)
+	}
+	if value, ok := _u.mutation.AriRenewAt(); ok {
+		_spec.SetField(domain.FieldAriRenewAt, field.TypeTime, value)
+	}
+	if _u.mutation.AriRenewAtCleared() {
+		_spec.ClearField(domain.FieldAriRenewAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.AriExplanationURL(); ok {
+		_spec.SetField(domain.FieldAriExplanationURL, field.TypeString, value)
+	}
+	if _u.mutation.AriExplanationURLCleared() {
+		_spec.ClearField(domain.FieldAriExplanationURL, field.TypeString)
+	}
+	if value, ok := _u.mutation.AriCheckedAt(); ok {
+		_spec.SetField(domain.FieldAriCheckedAt, field.TypeTime, value)
+	}
+	if _u.mutation.AriCheckedAtCleared() {
+		_spec.ClearField(domain.FieldAriCheckedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.AriNextCheckAt(); ok {
+		_spec.SetField(domain.FieldAriNextCheckAt, field.TypeTime, value)
+	}
+	if _u.mutation.AriNextCheckAtCleared() {
+		_spec.ClearField(domain.FieldAriNextCheckAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.AriError(); ok {
+		_spec.SetField(domain.FieldAriError, field.TypeString, value)
+	}
+	if _u.mutation.AriErrorCleared() {
+		_spec.ClearField(domain.FieldAriError, field.TypeString)
 	}
 	_node = &Domain{config: _u.config}
 	_spec.Assign = _node.assignValues

@@ -264,6 +264,118 @@ func (_c *DomainCreate) SetNillableUpdatedAt(v *time.Time) *DomainCreate {
 	return _c
 }
 
+// SetAriCertID sets the "ari_cert_id" field.
+func (_c *DomainCreate) SetAriCertID(v string) *DomainCreate {
+	_c.mutation.SetAriCertID(v)
+	return _c
+}
+
+// SetNillableAriCertID sets the "ari_cert_id" field if the given value is not nil.
+func (_c *DomainCreate) SetNillableAriCertID(v *string) *DomainCreate {
+	if v != nil {
+		_c.SetAriCertID(*v)
+	}
+	return _c
+}
+
+// SetAriWindowStart sets the "ari_window_start" field.
+func (_c *DomainCreate) SetAriWindowStart(v time.Time) *DomainCreate {
+	_c.mutation.SetAriWindowStart(v)
+	return _c
+}
+
+// SetNillableAriWindowStart sets the "ari_window_start" field if the given value is not nil.
+func (_c *DomainCreate) SetNillableAriWindowStart(v *time.Time) *DomainCreate {
+	if v != nil {
+		_c.SetAriWindowStart(*v)
+	}
+	return _c
+}
+
+// SetAriWindowEnd sets the "ari_window_end" field.
+func (_c *DomainCreate) SetAriWindowEnd(v time.Time) *DomainCreate {
+	_c.mutation.SetAriWindowEnd(v)
+	return _c
+}
+
+// SetNillableAriWindowEnd sets the "ari_window_end" field if the given value is not nil.
+func (_c *DomainCreate) SetNillableAriWindowEnd(v *time.Time) *DomainCreate {
+	if v != nil {
+		_c.SetAriWindowEnd(*v)
+	}
+	return _c
+}
+
+// SetAriRenewAt sets the "ari_renew_at" field.
+func (_c *DomainCreate) SetAriRenewAt(v time.Time) *DomainCreate {
+	_c.mutation.SetAriRenewAt(v)
+	return _c
+}
+
+// SetNillableAriRenewAt sets the "ari_renew_at" field if the given value is not nil.
+func (_c *DomainCreate) SetNillableAriRenewAt(v *time.Time) *DomainCreate {
+	if v != nil {
+		_c.SetAriRenewAt(*v)
+	}
+	return _c
+}
+
+// SetAriExplanationURL sets the "ari_explanation_url" field.
+func (_c *DomainCreate) SetAriExplanationURL(v string) *DomainCreate {
+	_c.mutation.SetAriExplanationURL(v)
+	return _c
+}
+
+// SetNillableAriExplanationURL sets the "ari_explanation_url" field if the given value is not nil.
+func (_c *DomainCreate) SetNillableAriExplanationURL(v *string) *DomainCreate {
+	if v != nil {
+		_c.SetAriExplanationURL(*v)
+	}
+	return _c
+}
+
+// SetAriCheckedAt sets the "ari_checked_at" field.
+func (_c *DomainCreate) SetAriCheckedAt(v time.Time) *DomainCreate {
+	_c.mutation.SetAriCheckedAt(v)
+	return _c
+}
+
+// SetNillableAriCheckedAt sets the "ari_checked_at" field if the given value is not nil.
+func (_c *DomainCreate) SetNillableAriCheckedAt(v *time.Time) *DomainCreate {
+	if v != nil {
+		_c.SetAriCheckedAt(*v)
+	}
+	return _c
+}
+
+// SetAriNextCheckAt sets the "ari_next_check_at" field.
+func (_c *DomainCreate) SetAriNextCheckAt(v time.Time) *DomainCreate {
+	_c.mutation.SetAriNextCheckAt(v)
+	return _c
+}
+
+// SetNillableAriNextCheckAt sets the "ari_next_check_at" field if the given value is not nil.
+func (_c *DomainCreate) SetNillableAriNextCheckAt(v *time.Time) *DomainCreate {
+	if v != nil {
+		_c.SetAriNextCheckAt(*v)
+	}
+	return _c
+}
+
+// SetAriError sets the "ari_error" field.
+func (_c *DomainCreate) SetAriError(v string) *DomainCreate {
+	_c.mutation.SetAriError(v)
+	return _c
+}
+
+// SetNillableAriError sets the "ari_error" field if the given value is not nil.
+func (_c *DomainCreate) SetNillableAriError(v *string) *DomainCreate {
+	if v != nil {
+		_c.SetAriError(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *DomainCreate) SetID(v string) *DomainCreate {
 	_c.mutation.SetID(v)
@@ -348,6 +460,18 @@ func (_c *DomainCreate) defaults() {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		v := domain.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
+	}
+	if _, ok := _c.mutation.AriCertID(); !ok {
+		v := domain.DefaultAriCertID
+		_c.mutation.SetAriCertID(v)
+	}
+	if _, ok := _c.mutation.AriExplanationURL(); !ok {
+		v := domain.DefaultAriExplanationURL
+		_c.mutation.SetAriExplanationURL(v)
+	}
+	if _, ok := _c.mutation.AriError(); !ok {
+		v := domain.DefaultAriError
+		_c.mutation.SetAriError(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := domain.DefaultID()
@@ -509,6 +633,38 @@ func (_c *DomainCreate) createSpec() (*Domain, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(domain.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.AriCertID(); ok {
+		_spec.SetField(domain.FieldAriCertID, field.TypeString, value)
+		_node.AriCertID = value
+	}
+	if value, ok := _c.mutation.AriWindowStart(); ok {
+		_spec.SetField(domain.FieldAriWindowStart, field.TypeTime, value)
+		_node.AriWindowStart = &value
+	}
+	if value, ok := _c.mutation.AriWindowEnd(); ok {
+		_spec.SetField(domain.FieldAriWindowEnd, field.TypeTime, value)
+		_node.AriWindowEnd = &value
+	}
+	if value, ok := _c.mutation.AriRenewAt(); ok {
+		_spec.SetField(domain.FieldAriRenewAt, field.TypeTime, value)
+		_node.AriRenewAt = &value
+	}
+	if value, ok := _c.mutation.AriExplanationURL(); ok {
+		_spec.SetField(domain.FieldAriExplanationURL, field.TypeString, value)
+		_node.AriExplanationURL = value
+	}
+	if value, ok := _c.mutation.AriCheckedAt(); ok {
+		_spec.SetField(domain.FieldAriCheckedAt, field.TypeTime, value)
+		_node.AriCheckedAt = &value
+	}
+	if value, ok := _c.mutation.AriNextCheckAt(); ok {
+		_spec.SetField(domain.FieldAriNextCheckAt, field.TypeTime, value)
+		_node.AriNextCheckAt = &value
+	}
+	if value, ok := _c.mutation.AriError(); ok {
+		_spec.SetField(domain.FieldAriError, field.TypeString, value)
+		_node.AriError = value
 	}
 	return _node, _spec
 }

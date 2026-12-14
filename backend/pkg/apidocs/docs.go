@@ -266,6 +266,11 @@ func writeConventions(b *strings.Builder) {
 	b.WriteString("  - `dns_account_missing`: Authoritative NS points to Aliyun DNS, but no configured account owns the zone.\n")
 	b.WriteString("  - `dns_ambiguous`: Multiple configured accounts claim the same DNS zone.\n")
 	b.WriteString("  - `oss_account_missing`: CDN origin OSS bucket is not under any configured account.\n")
+	b.WriteString("- Renewal schedule (`renewAt` / `renewBasis` on each certificate):\n")
+	b.WriteString("  - `missing` / `expired`: no or expired certificate online — renewed on the next scan.\n")
+	b.WriteString("  - `ari`: the online certificate is the one certship issued and the CA's ARI (RFC 9773) window is fresh; renewal happens at a time chosen inside `ariWindowStart`..`ariWindowEnd`. `ariExplanationUrl` is set when the CA moved the window (e.g. revocation).\n")
+	b.WriteString("  - `lifetime`: fallback — renew at `notAfter - min(lifetime/3, 30d)`. Used for foreign certificates or when ARI is unavailable (`ariError`).\n")
+	b.WriteString("  - Renewal orders declare `replaces` for the previous certificate; tasks record `renewBasis`, `profile` and `replacesCertId`.\n")
 	b.WriteString("- `CreateRenewTask` is idempotent: if a `pending`/`running` task already exists for the domain, it returns `{id, reused: true}`.\n\n")
 }
 

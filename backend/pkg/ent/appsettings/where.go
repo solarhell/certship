@@ -79,11 +79,6 @@ func ScanInterval(v string) predicate.AppSettings {
 	return predicate.AppSettings(sql.FieldEQ(FieldScanInterval, v))
 }
 
-// RenewBeforeDays applies equality check predicate on the "renew_before_days" field. It's identical to RenewBeforeDaysEQ.
-func RenewBeforeDays(v int) predicate.AppSettings {
-	return predicate.AppSettings(sql.FieldEQ(FieldRenewBeforeDays, v))
-}
-
 // DNSResolvers applies equality check predicate on the "dns_resolvers" field. It's identical to DNSResolversEQ.
 func DNSResolvers(v string) predicate.AppSettings {
 	return predicate.AppSettings(sql.FieldEQ(FieldDNSResolvers, v))
@@ -314,44 +309,24 @@ func ScanIntervalContainsFold(v string) predicate.AppSettings {
 	return predicate.AppSettings(sql.FieldContainsFold(FieldScanInterval, v))
 }
 
-// RenewBeforeDaysEQ applies the EQ predicate on the "renew_before_days" field.
-func RenewBeforeDaysEQ(v int) predicate.AppSettings {
-	return predicate.AppSettings(sql.FieldEQ(FieldRenewBeforeDays, v))
+// AcmeProfileEQ applies the EQ predicate on the "acme_profile" field.
+func AcmeProfileEQ(v AcmeProfile) predicate.AppSettings {
+	return predicate.AppSettings(sql.FieldEQ(FieldAcmeProfile, v))
 }
 
-// RenewBeforeDaysNEQ applies the NEQ predicate on the "renew_before_days" field.
-func RenewBeforeDaysNEQ(v int) predicate.AppSettings {
-	return predicate.AppSettings(sql.FieldNEQ(FieldRenewBeforeDays, v))
+// AcmeProfileNEQ applies the NEQ predicate on the "acme_profile" field.
+func AcmeProfileNEQ(v AcmeProfile) predicate.AppSettings {
+	return predicate.AppSettings(sql.FieldNEQ(FieldAcmeProfile, v))
 }
 
-// RenewBeforeDaysIn applies the In predicate on the "renew_before_days" field.
-func RenewBeforeDaysIn(vs ...int) predicate.AppSettings {
-	return predicate.AppSettings(sql.FieldIn(FieldRenewBeforeDays, vs...))
+// AcmeProfileIn applies the In predicate on the "acme_profile" field.
+func AcmeProfileIn(vs ...AcmeProfile) predicate.AppSettings {
+	return predicate.AppSettings(sql.FieldIn(FieldAcmeProfile, vs...))
 }
 
-// RenewBeforeDaysNotIn applies the NotIn predicate on the "renew_before_days" field.
-func RenewBeforeDaysNotIn(vs ...int) predicate.AppSettings {
-	return predicate.AppSettings(sql.FieldNotIn(FieldRenewBeforeDays, vs...))
-}
-
-// RenewBeforeDaysGT applies the GT predicate on the "renew_before_days" field.
-func RenewBeforeDaysGT(v int) predicate.AppSettings {
-	return predicate.AppSettings(sql.FieldGT(FieldRenewBeforeDays, v))
-}
-
-// RenewBeforeDaysGTE applies the GTE predicate on the "renew_before_days" field.
-func RenewBeforeDaysGTE(v int) predicate.AppSettings {
-	return predicate.AppSettings(sql.FieldGTE(FieldRenewBeforeDays, v))
-}
-
-// RenewBeforeDaysLT applies the LT predicate on the "renew_before_days" field.
-func RenewBeforeDaysLT(v int) predicate.AppSettings {
-	return predicate.AppSettings(sql.FieldLT(FieldRenewBeforeDays, v))
-}
-
-// RenewBeforeDaysLTE applies the LTE predicate on the "renew_before_days" field.
-func RenewBeforeDaysLTE(v int) predicate.AppSettings {
-	return predicate.AppSettings(sql.FieldLTE(FieldRenewBeforeDays, v))
+// AcmeProfileNotIn applies the NotIn predicate on the "acme_profile" field.
+func AcmeProfileNotIn(vs ...AcmeProfile) predicate.AppSettings {
+	return predicate.AppSettings(sql.FieldNotIn(FieldAcmeProfile, vs...))
 }
 
 // DNSResolversEQ applies the EQ predicate on the "dns_resolvers" field.

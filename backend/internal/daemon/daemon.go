@@ -17,6 +17,7 @@ import (
 	"github.com/solarhell/certship/internal/discovery"
 	"github.com/solarhell/certship/internal/management"
 	"github.com/solarhell/certship/internal/oss"
+	"github.com/solarhell/certship/internal/renewal"
 	"github.com/solarhell/certship/internal/renewerr"
 	"github.com/solarhell/certship/pkg/database"
 	"github.com/solarhell/certship/pkg/ent"
@@ -39,6 +40,16 @@ func WithDiscoveryOptions(opts ...discovery.Option) Option {
 	return func(d *Daemon) { d.discovery = append(d.discovery, opts...) }
 }
 
+// WithAliDNSOptions 设置定位 DNS 账号时创建 AliDNS 客户端的选项。
+func WithAliDNSOptions(opts ...alidnsutil.Option) Option {
+	return func(d *Daemon) { d.alidnsOptions = append(d.alidnsOptions, opts...) }
+}
+
+// WithACMEOptions 设置创建 ACME 客户端的选项,用于测试接入本地 CA。
+func WithACMEOptions(opts ...acme.Option) Option {
+	return func(d *Daemon) { d.acmeOptions = append(d.acmeOptions, opts...) }
+}
+
 // WithTargetOptions 设置部署与预检时创建 OSS 与 CDN 客户端的选项。
 func WithTargetOptions(ossOpts []oss.ScannerOption, cdnOpts []cdnpkg.Option) Option {
 	return func(d *Daemon) {
@@ -53,6 +64,8 @@ type Daemon struct {
 	discovery       []discovery.Option
 	ossOptions      []oss.ScannerOption
 	cdnOptions      []cdnpkg.Option
+	acmeOptions     []acme.Option
+	alidnsOptions   []alidnsutil.Option
 	settingsChanged chan struct{}
 }
 
@@ -63,6 +76,8 @@ func New(logger *zap.Logger, opts ...Option) *Daemon {
 		discovery:       nil,
 		ossOptions:      nil,
 		cdnOptions:      nil,
+		acmeOptions:     nil,
+		alidnsOptions:   nil,
 		settingsChanged: make(chan struct{}, 1),
 	}
 	for _, opt := range opts {
@@ -95,7 +110,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 
 	d.logger.Info("certship 启动",
 		zap.Duration("scan_interval", interval),
-		zap.Int("renew_before_days", settings.RenewBeforeDays),
+		zap.String("acme_profile", string(settings.AcmeProfile)),
 	)
 
 	d.cycle(ctx)
@@ -152,13 +167,17 @@ func (d *Daemon) ExecuteTaskByID(ctx context.Context, taskID string) error {
 	if err != nil {
 		return fmt.Errorf("读取配置失败: %w", err)
 	}
-	acmeMgr := acme.NewManager(d.logger)
+	acmeMgr := d.newACMEManager()
 	account, err := d.ensureACMEAccount(ctx, acmeMgr, settings)
 	if err != nil {
 		return err
 	}
 	d.executeTask(ctx, task, acmeMgr, account, settings)
 	return nil
+}
+
+func (d *Daemon) newACMEManager() *acme.Manager {
+	return acme.NewManager(d.logger, d.acmeOptions...)
 }
 
 // ensureACMEAccount 取出(或首次注册)ACME 账号并持久化。
@@ -284,19 +303,29 @@ func (d *Daemon) checkAndRedeploy(ctx context.Context, snapshot discovery.Result
 	}
 }
 
-// renewCerts 为需要续期的域名创建任务，然后执行所有 pending 任务
+// renewCerts 刷新 ARI 建议,为到续期时间的域名创建任务,然后执行所有 pending 任务。
+//
+// ACME 账号不可用时跳过 ARI 与执行,但照常按寿命规则建任务,账号恢复后的下一轮即可执行。
 func (d *Daemon) renewCerts(ctx context.Context, settings *ent.AppSettings, snapshot discovery.Result) {
-	d.createRenewTasks(ctx, settings.RenewBeforeDays, snapshot)
-	d.executePendingTasks(ctx, settings)
+	acmeMgr := d.newACMEManager()
+	account, err := d.ensureACMEAccount(ctx, acmeMgr, settings)
+	if err != nil {
+		d.logger.Error("准备 ACME 账号失败,本轮跳过 ARI 查询与续期执行", zap.Error(err))
+	} else {
+		d.refreshRenewalInfo(ctx, acmeMgr, account, snapshot)
+	}
+	d.createRenewTasks(ctx, snapshot)
+	if account != nil {
+		d.executePendingTasks(ctx, acmeMgr, account, settings)
+	}
 }
 
-// createRenewTasks 查询需要续期的域名，为每个创建 pending 任务。
+// createRenewTasks 查询到续期时间的域名(规则见 renewal 包)，为每个创建 pending 任务。
 //
 // 过滤掉四类域名：云上已消失的、被人工暂停托管的、已阻塞待人工处理的、还在退避窗口里的。
-func (d *Daemon) createRenewTasks(ctx context.Context, renewBeforeDays int, snapshot discovery.Result) {
+func (d *Daemon) createRenewTasks(ctx context.Context, snapshot discovery.Result) {
 	db := database.GetClient()
 	now := time.Now()
-	threshold := now.Add(time.Duration(renewBeforeDays) * 24 * time.Hour)
 
 	domains, err := db.Domain.Query().
 		Where(
@@ -352,29 +381,42 @@ func (d *Daemon) createRenewTasks(ctx context.Context, renewBeforeDays int, snap
 		if !seen || !snapshot.Deployable(info) || !info.CertKnown {
 			continue
 		}
-		if cert := info.CloudCert(); cert != nil && cert.ValidEndDate.After(threshold) {
+		plan := management.PlanFor(info, dom, now)
+		if !plan.Due(now) {
 			continue
 		}
 		if busyDomains[dom.Domain] {
 			continue
 		}
 
-		// 提前探测 DNS 账号,zone 不可解析就走退避,避免每轮都白跑一次完整签发
-		if _, _, findErr := alidnsutil.FindAccountForDomain(ctx, d.logger, dom.Domain, allAccounts, resolvers); findErr != nil {
-			d.recordFailure(ctx, dom, "", "", fmt.Errorf("定位 DNS 账号失败: %w", findErr))
+		if !d.dnsReady(ctx, dom, plan.Basis, allAccounts, resolvers) {
 			continue
 		}
 
 		createErr := db.RenewTask.Create().
 			SetDomain(dom.Domain).
 			SetTrigger(renewtask.TriggerAuto).
+			SetRenewBasis(renewtask.RenewBasis(plan.Basis)).
 			Exec(ctx)
 		if createErr != nil {
 			d.logger.Warn("创建续期任务失败", zap.String("domain", dom.Domain), zap.Error(createErr))
 		} else {
-			d.logger.Info("已创建续期任务", zap.String("domain", dom.Domain))
+			d.logger.Info("已创建续期任务", zap.String("domain", dom.Domain), zap.String("renew_basis", string(plan.Basis)))
 		}
 	}
+}
+
+// dnsReady 提前探测 DNS 账号,zone 不可解析就记失败走退避,避免每轮都白跑一次完整签发。
+// 补部署(undeployed)直接复用本地证书、不做 DNS-01,不探测,DNS 账号不可用也不能挡住它。
+func (d *Daemon) dnsReady(ctx context.Context, dom *ent.Domain, basis renewal.Basis, accounts []*ent.CloudAccount, resolvers []string) bool {
+	if basis == renewal.BasisUndeployed {
+		return true
+	}
+	if _, _, err := alidnsutil.FindAccountForDomain(ctx, d.logger, dom.Domain, accounts, resolvers, d.alidnsOptions...); err != nil {
+		d.recordFailure(ctx, dom, "", "", fmt.Errorf("定位 DNS 账号失败: %w", err))
+		return false
+	}
+	return true
 }
 
 // executePendingTasks 查询所有 pending 任务并发执行。
@@ -382,7 +424,7 @@ func (d *Daemon) createRenewTasks(ctx context.Context, renewBeforeDays int, snap
 // 一次 DNS-01 挑战要等 TXT 记录传播,通常几十秒到几分钟,串行跑几十个域名
 // 会拖成几个小时。不同域名的挑战记录名互不相同,可以安全并发;
 // 并发度压得比较低是为了不打爆阿里云 DNS 的写接口,也避免一次性向 CA 发起过多订单。
-func (d *Daemon) executePendingTasks(ctx context.Context, settings *ent.AppSettings) {
+func (d *Daemon) executePendingTasks(ctx context.Context, acmeMgr *acme.Manager, account *acme.Account, settings *ent.AppSettings) {
 	db := database.GetClient()
 	tasks, err := db.RenewTask.Query().
 		Where(renewtask.StatusEQ(renewtask.StatusPending)).
@@ -393,14 +435,6 @@ func (d *Daemon) executePendingTasks(ctx context.Context, settings *ent.AppSetti
 	}
 
 	if len(tasks) == 0 {
-		return
-	}
-
-	acmeMgr := acme.NewManager(d.logger)
-	// 先把账号准备好,后面的并发就只剩签发,不会重复注册
-	account, err := d.ensureACMEAccount(ctx, acmeMgr, settings)
-	if err != nil {
-		d.logger.Error("准备 ACME 账号失败,本轮跳过续期", zap.Error(err))
 		return
 	}
 
@@ -502,6 +536,7 @@ func (d *Daemon) executeTask(ctx context.Context, task *ent.RenewTask, acmeMgr *
 
 	// 第二步:拿到一张可用证书(够新就复用,不够才去签)
 	material, err := d.ensureCert(ctx, dom, acmeMgr, acmeAccount, settings, tl)
+	recordOrderParams(ctx, task, material, log)
 	if err != nil {
 		failedAcct := targetAccount
 		if material.dnsAccountName != "" {
@@ -533,6 +568,16 @@ func (d *Daemon) executeTask(ctx context.Context, task *ent.RenewTask, acmeMgr *
 	}
 
 	d.completeTask(ctx, task, dom, material, log, tl)
+}
+
+// recordOrderParams 把签发订单的 profile 与 replaces 写到任务上;复用旧证书时没有订单,不写。
+func recordOrderParams(ctx context.Context, task *ent.RenewTask, material certMaterial, log *zap.Logger) {
+	if material.profile == "" && material.replacesCertID == "" {
+		return
+	}
+	if err := task.Update().SetProfile(material.profile).SetReplacesCertID(material.replacesCertID).Exec(ctx); err != nil {
+		log.Warn("记录签发参数失败", zap.Error(err))
+	}
 }
 
 // loadManagedDomain 读取域名记录并确认仍在托管中。
@@ -679,12 +724,15 @@ func (d *Daemon) preflight(ctx context.Context, info discovery.DomainInfo, tl *t
 // certMaterial 是一张可用于部署的证书。
 // issued 表示是否是本次新签发的——复用旧证书时不该刷新 issued_at。
 // dnsAccountName 是做 DNS-01 挑战的账号,签发失败时也可能有值,用于记录失败账号。
+// profile / replacesCertID 是签发订单的参数,复用旧证书时为空。
 type certMaterial struct {
 	certPEM        string
 	keyPEM         string
 	expiry         time.Time
 	issued         bool
 	dnsAccountName string
+	profile        string
+	replacesCertID string
 }
 
 // ensureCert 返回一张可用于部署的证书。
@@ -696,10 +744,13 @@ func (d *Daemon) ensureCert(
 	settings *ent.AppSettings,
 	tl *taskLog,
 ) (certMaterial, error) {
-	threshold := time.Now().Add(time.Duration(settings.RenewBeforeDays) * 24 * time.Hour)
-	if cert, reuseErr := reusableCertificate(dom.Domain, dom.CertPem, dom.KeyPem, threshold); reuseErr == nil {
+	now := time.Now()
+	if cert, reuseErr := usableCertificate(dom.Domain, dom.CertPem, dom.KeyPem, now); reuseErr == nil && !management.LocalDue(dom, cert, now) {
 		tl.appendf("复用已有证书(到期 %s),跳过签发", cert.NotAfter.Format("2006-01-02"))
-		return certMaterial{certPEM: dom.CertPem, keyPEM: dom.KeyPem, expiry: cert.NotAfter, issued: false, dnsAccountName: ""}, nil
+		return certMaterial{
+			certPEM: dom.CertPem, keyPEM: dom.KeyPem, expiry: cert.NotAfter, issued: false,
+			dnsAccountName: "", profile: "", replacesCertID: "",
+		}, nil
 	}
 
 	db := database.GetClient()
@@ -710,22 +761,39 @@ func (d *Daemon) ensureCert(
 
 	// DNS-01 挑战所用账号可能与部署账号不同,探测 zone 实际所在账号
 	resolvers := alidnsutil.ParseResolvers(settings.DNSResolvers)
-	dnsAccount, zone, err := alidnsutil.FindAccountForDomain(ctx, d.logger, dom.Domain, allAccounts, resolvers)
+	dnsAccount, zone, err := alidnsutil.FindAccountForDomain(ctx, d.logger, dom.Domain, allAccounts, resolvers, d.alidnsOptions...)
 	if err != nil {
 		return certMaterial{}, fmt.Errorf("定位 DNS 账号失败: %w", err)
 	}
-	failed := certMaterial{certPEM: "", keyPEM: "", expiry: time.Time{}, issued: false, dnsAccountName: dnsAccount.Name}
+	profile := string(settings.AcmeProfile)
+	replaces := replacedCertID(dom, now)
+	failed := certMaterial{
+		certPEM: "", keyPEM: "", expiry: time.Time{}, issued: false,
+		dnsAccountName: dnsAccount.Name, profile: profile, replacesCertID: replaces,
+	}
 	tl.appendf("DNS zone %s，使用账号 %s 做 DNS-01 挑战", zone, dnsAccount.Name)
 
-	tl.appendf("正在申请证书 (DNS-01)...")
+	tl.appendf("正在申请证书 (DNS-01, profile %s)...", profile)
+	if replaces != "" {
+		tl.appendf("声明替换旧证书 %s", replaces)
+	}
 	result, err := acmeMgr.ObtainCert(ctx, acmeAccount, acme.ObtainOptions{
 		Domains:         []string{dom.Domain},
 		AccessKeyID:     dnsAccount.AccessKeyID,
 		AccessKeySecret: dnsAccount.AccessKeySecret,
 		Resolvers:       resolvers,
+		Profile:         profile,
+		ReplacesCertID:  replaces,
 	})
 	if err != nil {
+		if rejected, ok := errors.AsType[*acme.ReplacesRejectedError](err); ok {
+			tl.appendf("⚠ CA 拒绝替换关系，已改为普通订单: %s", rejected.Reason)
+			failed.replacesCertID = ""
+		}
 		return failed, fmt.Errorf("申请证书失败: %w", err)
+	}
+	if result.ReplacesRejected != "" {
+		tl.appendf("⚠ CA 拒绝替换关系，已改为普通订单签发: %s", result.ReplacesRejected)
 	}
 
 	expiry, err := acme.ParseCertExpiry(result.CertPEM)
@@ -733,7 +801,23 @@ func (d *Daemon) ensureCert(
 		return failed, fmt.Errorf("解析证书到期时间失败: %w", err)
 	}
 	tl.appendf("证书申请成功,到期时间: %s", expiry.Format("2006-01-02"))
-	return certMaterial{certPEM: result.CertPEM, keyPEM: result.KeyPEM, expiry: expiry, issued: true, dnsAccountName: dnsAccount.Name}, nil
+	return certMaterial{
+		certPEM: result.CertPEM, keyPEM: result.KeyPEM, expiry: expiry, issued: true,
+		dnsAccountName: dnsAccount.Name, profile: profile, replacesCertID: result.ReplacesCertID,
+	}, nil
+}
+
+// replacedCertID 返回本次签发要声明替换的旧证书 ARI ID:本地仍未过期的签发材料,没有则为空。
+func replacedCertID(dom *ent.Domain, now time.Time) string {
+	local, err := usableCertificate(dom.Domain, dom.CertPem, dom.KeyPem, now)
+	if err != nil {
+		return ""
+	}
+	id, err := acme.CertID(local)
+	if err != nil {
+		return ""
+	}
+	return id
 }
 
 // deploy 把证书部署到域名的目标侧

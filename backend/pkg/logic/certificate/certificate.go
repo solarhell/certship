@@ -22,6 +22,7 @@ import (
 	"github.com/solarhell/certship/internal/discovery"
 	"github.com/solarhell/certship/internal/management"
 	osspkg "github.com/solarhell/certship/internal/oss"
+	"github.com/solarhell/certship/internal/renewal"
 	"github.com/solarhell/certship/internal/renewerr"
 	certshipv1 "github.com/solarhell/certship/pkg/api/certship/v1"
 	"github.com/solarhell/certship/pkg/api/certship/v1/certshipv1connect"
@@ -160,6 +161,7 @@ func (s *Server) GetCertificate(ctx context.Context, req *certshipv1.GetCertific
 			ErrorMessage: t.ErrorMessage,
 			CreatedAt:    t.CreatedAt.UTC().Format(time.RFC3339),
 			FinishedAt:   formatTime(t.FinishedAt),
+			RenewBasis:   string(t.RenewBasis),
 		})
 	}
 
@@ -222,6 +224,8 @@ func (s *Server) DiagnoseDomain(ctx context.Context, req *certshipv1.DiagnoseDom
 		readyToRenew = false
 	}
 
+	checks = append(checks, diagnoseRenewalSchedule(item, state, time.Now()))
+
 	liveTLS := probeLiveTLS(ctx, info.Domain, info.CloudCert())
 	checks = append(checks, tlsCheckSummary(liveTLS))
 
@@ -241,6 +245,7 @@ const (
 	checkDNSOwnership     = "dns_ownership"
 	checkAccountAlignment = "account_alignment"
 	checkManagementState  = "management_state"
+	checkRenewalSchedule  = "renewal_schedule"
 	checkLiveTLS          = "live_tls"
 
 	statusOK    = "ok"
@@ -511,6 +516,71 @@ func diagnoseManagementState(state *ent.Domain) *certshipv1.DiagnosticCheck {
 	)
 }
 
+// renewalHold 说明自动续期当前为何不会执行:暂停托管、已阻塞或处于退避窗口;都不是时返回空串。
+func renewalHold(item *certshipv1.CertificateItem, state *ent.Domain, now time.Time) string {
+	switch {
+	case !item.GetManaged():
+		return "暂停托管"
+	case state != nil && state.BlockedReason != "":
+		return "自动续期已阻塞"
+	case state != nil && state.NextRetryAt != nil && state.NextRetryAt.After(now):
+		return "退避至 " + state.NextRetryAt.UTC().Format(time.RFC3339)
+	default:
+		return ""
+	}
+}
+
+// nextScan 说明立即续期类计划何时执行。
+func nextScan(item *certshipv1.CertificateItem, state *ent.Domain, now time.Time) string {
+	switch {
+	case !item.GetManaged():
+		return "恢复托管后下一轮扫描即续期"
+	case state != nil && state.BlockedReason != "":
+		return "但自动续期已阻塞，需手动触发 CreateRenewTask"
+	case state != nil && state.NextRetryAt != nil && state.NextRetryAt.After(now):
+		return "退避结束（" + state.NextRetryAt.UTC().Format(time.RFC3339) + "）后的下一轮扫描续期"
+	default:
+		return "下一轮扫描即续期"
+	}
+}
+
+// diagnoseRenewalSchedule 说明下次续期的时间与依据;ARI 查询出错时给出警告,但不阻止续期。
+func diagnoseRenewalSchedule(item *certshipv1.CertificateItem, state *ent.Domain, now time.Time) *certshipv1.DiagnosticCheck {
+	var message string
+	switch renewal.Basis(item.GetRenewBasis()) {
+	case renewal.BasisUnknown:
+		return newCheck(checkRenewalSchedule, statusWarn, "cloud_cert_unknown",
+			"云上证书查询失败，无法确定续期时间，本轮不会自动续期",
+			"检查云账号权限或稍后重新诊断")
+	case renewal.BasisMissing:
+		message = "云上没有证书，" + nextScan(item, state, now)
+	case renewal.BasisExpired:
+		message = "云上证书已过期，" + nextScan(item, state, now)
+	case renewal.BasisUndeployed:
+		message = "本地已有更新的证书尚未上线（通常是上次部署失败），" + nextScan(item, state, now)
+	case renewal.BasisARI:
+		message = fmt.Sprintf("按 CA 的 ARI 建议窗口（%s ~ %s）在 %s 续期", item.GetAriWindowStart(), item.GetAriWindowEnd(), item.GetRenewAt())
+		if item.GetAriExplanationUrl() != "" {
+			message += "；CA 说明：" + item.GetAriExplanationUrl()
+		}
+	case renewal.BasisLifetime:
+		message = fmt.Sprintf("按证书寿命（到期前 min(寿命/3, 30 天)）在 %s 续期", item.GetRenewAt())
+	default:
+		message = "续期时间：" + item.GetRenewAt()
+	}
+	if basis := renewal.Basis(item.GetRenewBasis()); basis == renewal.BasisARI || basis == renewal.BasisLifetime {
+		if hold := renewalHold(item, state, now); hold != "" {
+			message += "（" + hold + "，期间不会自动续期）"
+		}
+	}
+	if item.GetAriError() != "" {
+		return newCheck(checkRenewalSchedule, statusWarn, "ari_unavailable",
+			message+"；最近一次查询 ARI 失败："+item.GetAriError(),
+			"无需处理：ARI 不可用时按证书寿命续期，CA 恢复后自动改回 ARI")
+	}
+	return newCheck(checkRenewalSchedule, statusOK, codeOK, message, "")
+}
+
 func probeLiveTLS(ctx context.Context, domainName string, cloudCert *discovery.CertInfo) *certshipv1.LiveTlsInfo {
 	dialCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -535,9 +605,11 @@ func probeLiveTLS(ctx context.Context, domainName string, cloudCert *discovery.C
 		return unreachableTLS("unexpected connection type")
 	}
 	certs := tlsConn.ConnectionState().PeerCertificates
+
 	if len(certs) == 0 {
 		return unreachableTLS("对端未返回任何证书")
 	}
+	state := tlsConn.ConnectionState()
 	leaf := certs[0]
 	sum := sha256.Sum256(leaf.Raw)
 	matchesCloud := false
@@ -557,6 +629,27 @@ func probeLiveTLS(ctx context.Context, domainName string, cloudCert *discovery.C
 		Sha256Fingerprint: hex.EncodeToString(sum[:]),
 		MatchesCloudCert:  matchesCloud,
 		Error:             "",
+		TlsVersion:        tls.VersionName(state.Version),
+		KeyExchange:       keyExchangeName(state.CurveID),
+		PostQuantum:       isPostQuantum(state.CurveID),
+	}
+}
+
+// keyExchangeName 返回密钥交换组名称;TLS 1.2 RSA 密钥交换等没有组时为空。
+func keyExchangeName(id tls.CurveID) string {
+	if id == 0 {
+		return ""
+	}
+	return id.String()
+}
+
+// isPostQuantum 报告密钥交换组是否为后量子混合算法。
+func isPostQuantum(id tls.CurveID) bool {
+	switch id { //nolint:exhaustive // 只列出后量子混合组
+	case tls.X25519MLKEM768, tls.SecP256r1MLKEM768, tls.SecP384r1MLKEM1024:
+		return true
+	default:
+		return false
 	}
 }
 
@@ -572,6 +665,9 @@ func unreachableTLS(reason string) *certshipv1.LiveTlsInfo {
 		Sha256Fingerprint: "",
 		MatchesCloudCert:  false,
 		Error:             reason,
+		TlsVersion:        "",
+		KeyExchange:       "",
+		PostQuantum:       false,
 	}
 }
 
@@ -774,31 +870,51 @@ func currentCertificates(snapshot discovery.Result, states map[string]*ent.Domai
 func mapCertificateItem(info discovery.DomainInfo, state *ent.Domain) *certshipv1.CertificateItem {
 	// 本地状态字段在 state 非空时填充，证书时间与状态在有云端证书时填充
 	item := &certshipv1.CertificateItem{
-		Id:              "",
-		Domain:          info.Domain,
-		Bucket:          info.Bucket,
-		Region:          info.Region,
-		AccountName:     accountName(info.Account),
-		Status:          certStatusPending,
-		IssuedAt:        "",
-		ExpiresAt:       "",
-		ErrorMessage:    "",
-		DeployTarget:    string(info.DeployTarget()),
-		BlockedReason:   "",
-		Origin:          string(info.Origin),
-		Managed:         false,
-		RetryCount:      0,
-		NextRetryAt:     "",
-		ErrorKind:       "",
-		OssAccountName:  accountName(info.OSSAccount),
-		CdnAccountName:  accountName(info.CDNAccount),
-		DnsAccountName:  accountName(info.DNSAccount),
-		DnsZone:         info.DNSZone,
-		DnsStatus:       string(info.DNSStatus),
-		DnsNameservers:  append([]string(nil), info.DNSNameservers...),
-		OwnershipIssues: issueStrings(info.OwnershipIssues),
-		ErrorCode:       "",
-		FailedAccount:   "",
+		Id:                "",
+		Domain:            info.Domain,
+		Bucket:            info.Bucket,
+		Region:            info.Region,
+		AccountName:       accountName(info.Account),
+		Status:            certStatusPending,
+		IssuedAt:          "",
+		ExpiresAt:         "",
+		ErrorMessage:      "",
+		DeployTarget:      string(info.DeployTarget()),
+		BlockedReason:     "",
+		Origin:            string(info.Origin),
+		Managed:           false,
+		RetryCount:        0,
+		NextRetryAt:       "",
+		ErrorKind:         "",
+		OssAccountName:    accountName(info.OSSAccount),
+		CdnAccountName:    accountName(info.CDNAccount),
+		DnsAccountName:    accountName(info.DNSAccount),
+		DnsZone:           info.DNSZone,
+		DnsStatus:         string(info.DNSStatus),
+		DnsNameservers:    append([]string(nil), info.DNSNameservers...),
+		OwnershipIssues:   issueStrings(info.OwnershipIssues),
+		ErrorCode:         "",
+		FailedAccount:     "",
+		RenewAt:           "",
+		RenewBasis:        "",
+		AriWindowStart:    "",
+		AriWindowEnd:      "",
+		AriExplanationUrl: "",
+		AriCheckedAt:      "",
+		AriError:          "",
+	}
+	now := time.Now()
+	plan := management.PlanFor(info, state, now)
+	if !plan.RenewAt.IsZero() {
+		item.RenewAt = plan.RenewAt.UTC().Format(time.RFC3339)
+	}
+	item.RenewBasis = string(plan.Basis)
+	if state != nil && plan.CertID != "" && state.AriCertID == plan.CertID {
+		item.AriWindowStart = formatTime(state.AriWindowStart)
+		item.AriWindowEnd = formatTime(state.AriWindowEnd)
+		item.AriExplanationUrl = state.AriExplanationURL
+		item.AriCheckedAt = formatTime(state.AriCheckedAt)
+		item.AriError = state.AriError
 	}
 	if state != nil {
 		item.Id = state.ID
@@ -815,7 +931,7 @@ func mapCertificateItem(info discovery.DomainInfo, state *ent.Domain) *certshipv
 		item.IssuedAt = cert.ValidStartDate.UTC().Format(time.RFC3339)
 		item.ExpiresAt = cert.ValidEndDate.UTC().Format(time.RFC3339)
 		item.Status = certStatusActive
-		if !cert.ValidEndDate.After(time.Now()) {
+		if !cert.ValidEndDate.After(now) {
 			item.Status = certStatusError
 		}
 	}

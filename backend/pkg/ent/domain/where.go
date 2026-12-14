@@ -144,6 +144,46 @@ func UpdatedAt(v time.Time) predicate.Domain {
 	return predicate.Domain(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// AriCertID applies equality check predicate on the "ari_cert_id" field. It's identical to AriCertIDEQ.
+func AriCertID(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriCertID, v))
+}
+
+// AriWindowStart applies equality check predicate on the "ari_window_start" field. It's identical to AriWindowStartEQ.
+func AriWindowStart(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriWindowStart, v))
+}
+
+// AriWindowEnd applies equality check predicate on the "ari_window_end" field. It's identical to AriWindowEndEQ.
+func AriWindowEnd(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriWindowEnd, v))
+}
+
+// AriRenewAt applies equality check predicate on the "ari_renew_at" field. It's identical to AriRenewAtEQ.
+func AriRenewAt(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriRenewAt, v))
+}
+
+// AriExplanationURL applies equality check predicate on the "ari_explanation_url" field. It's identical to AriExplanationURLEQ.
+func AriExplanationURL(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriExplanationURL, v))
+}
+
+// AriCheckedAt applies equality check predicate on the "ari_checked_at" field. It's identical to AriCheckedAtEQ.
+func AriCheckedAt(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriCheckedAt, v))
+}
+
+// AriNextCheckAt applies equality check predicate on the "ari_next_check_at" field. It's identical to AriNextCheckAtEQ.
+func AriNextCheckAt(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriNextCheckAt, v))
+}
+
+// AriError applies equality check predicate on the "ari_error" field. It's identical to AriErrorEQ.
+func AriError(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriError, v))
+}
+
 // DomainEQ applies the EQ predicate on the "domain" field.
 func DomainEQ(v string) predicate.Domain {
 	return predicate.Domain(sql.FieldEQ(FieldDomain, v))
@@ -1102,6 +1142,481 @@ func UpdatedAtLT(v time.Time) predicate.Domain {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Domain {
 	return predicate.Domain(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// AriCertIDEQ applies the EQ predicate on the "ari_cert_id" field.
+func AriCertIDEQ(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriCertID, v))
+}
+
+// AriCertIDNEQ applies the NEQ predicate on the "ari_cert_id" field.
+func AriCertIDNEQ(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldNEQ(FieldAriCertID, v))
+}
+
+// AriCertIDIn applies the In predicate on the "ari_cert_id" field.
+func AriCertIDIn(vs ...string) predicate.Domain {
+	return predicate.Domain(sql.FieldIn(FieldAriCertID, vs...))
+}
+
+// AriCertIDNotIn applies the NotIn predicate on the "ari_cert_id" field.
+func AriCertIDNotIn(vs ...string) predicate.Domain {
+	return predicate.Domain(sql.FieldNotIn(FieldAriCertID, vs...))
+}
+
+// AriCertIDGT applies the GT predicate on the "ari_cert_id" field.
+func AriCertIDGT(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldGT(FieldAriCertID, v))
+}
+
+// AriCertIDGTE applies the GTE predicate on the "ari_cert_id" field.
+func AriCertIDGTE(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldGTE(FieldAriCertID, v))
+}
+
+// AriCertIDLT applies the LT predicate on the "ari_cert_id" field.
+func AriCertIDLT(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldLT(FieldAriCertID, v))
+}
+
+// AriCertIDLTE applies the LTE predicate on the "ari_cert_id" field.
+func AriCertIDLTE(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldLTE(FieldAriCertID, v))
+}
+
+// AriCertIDContains applies the Contains predicate on the "ari_cert_id" field.
+func AriCertIDContains(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldContains(FieldAriCertID, v))
+}
+
+// AriCertIDHasPrefix applies the HasPrefix predicate on the "ari_cert_id" field.
+func AriCertIDHasPrefix(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldHasPrefix(FieldAriCertID, v))
+}
+
+// AriCertIDHasSuffix applies the HasSuffix predicate on the "ari_cert_id" field.
+func AriCertIDHasSuffix(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldHasSuffix(FieldAriCertID, v))
+}
+
+// AriCertIDIsNil applies the IsNil predicate on the "ari_cert_id" field.
+func AriCertIDIsNil() predicate.Domain {
+	return predicate.Domain(sql.FieldIsNull(FieldAriCertID))
+}
+
+// AriCertIDNotNil applies the NotNil predicate on the "ari_cert_id" field.
+func AriCertIDNotNil() predicate.Domain {
+	return predicate.Domain(sql.FieldNotNull(FieldAriCertID))
+}
+
+// AriCertIDEqualFold applies the EqualFold predicate on the "ari_cert_id" field.
+func AriCertIDEqualFold(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEqualFold(FieldAriCertID, v))
+}
+
+// AriCertIDContainsFold applies the ContainsFold predicate on the "ari_cert_id" field.
+func AriCertIDContainsFold(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldContainsFold(FieldAriCertID, v))
+}
+
+// AriWindowStartEQ applies the EQ predicate on the "ari_window_start" field.
+func AriWindowStartEQ(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriWindowStart, v))
+}
+
+// AriWindowStartNEQ applies the NEQ predicate on the "ari_window_start" field.
+func AriWindowStartNEQ(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldNEQ(FieldAriWindowStart, v))
+}
+
+// AriWindowStartIn applies the In predicate on the "ari_window_start" field.
+func AriWindowStartIn(vs ...time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldIn(FieldAriWindowStart, vs...))
+}
+
+// AriWindowStartNotIn applies the NotIn predicate on the "ari_window_start" field.
+func AriWindowStartNotIn(vs ...time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldNotIn(FieldAriWindowStart, vs...))
+}
+
+// AriWindowStartGT applies the GT predicate on the "ari_window_start" field.
+func AriWindowStartGT(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldGT(FieldAriWindowStart, v))
+}
+
+// AriWindowStartGTE applies the GTE predicate on the "ari_window_start" field.
+func AriWindowStartGTE(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldGTE(FieldAriWindowStart, v))
+}
+
+// AriWindowStartLT applies the LT predicate on the "ari_window_start" field.
+func AriWindowStartLT(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldLT(FieldAriWindowStart, v))
+}
+
+// AriWindowStartLTE applies the LTE predicate on the "ari_window_start" field.
+func AriWindowStartLTE(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldLTE(FieldAriWindowStart, v))
+}
+
+// AriWindowStartIsNil applies the IsNil predicate on the "ari_window_start" field.
+func AriWindowStartIsNil() predicate.Domain {
+	return predicate.Domain(sql.FieldIsNull(FieldAriWindowStart))
+}
+
+// AriWindowStartNotNil applies the NotNil predicate on the "ari_window_start" field.
+func AriWindowStartNotNil() predicate.Domain {
+	return predicate.Domain(sql.FieldNotNull(FieldAriWindowStart))
+}
+
+// AriWindowEndEQ applies the EQ predicate on the "ari_window_end" field.
+func AriWindowEndEQ(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriWindowEnd, v))
+}
+
+// AriWindowEndNEQ applies the NEQ predicate on the "ari_window_end" field.
+func AriWindowEndNEQ(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldNEQ(FieldAriWindowEnd, v))
+}
+
+// AriWindowEndIn applies the In predicate on the "ari_window_end" field.
+func AriWindowEndIn(vs ...time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldIn(FieldAriWindowEnd, vs...))
+}
+
+// AriWindowEndNotIn applies the NotIn predicate on the "ari_window_end" field.
+func AriWindowEndNotIn(vs ...time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldNotIn(FieldAriWindowEnd, vs...))
+}
+
+// AriWindowEndGT applies the GT predicate on the "ari_window_end" field.
+func AriWindowEndGT(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldGT(FieldAriWindowEnd, v))
+}
+
+// AriWindowEndGTE applies the GTE predicate on the "ari_window_end" field.
+func AriWindowEndGTE(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldGTE(FieldAriWindowEnd, v))
+}
+
+// AriWindowEndLT applies the LT predicate on the "ari_window_end" field.
+func AriWindowEndLT(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldLT(FieldAriWindowEnd, v))
+}
+
+// AriWindowEndLTE applies the LTE predicate on the "ari_window_end" field.
+func AriWindowEndLTE(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldLTE(FieldAriWindowEnd, v))
+}
+
+// AriWindowEndIsNil applies the IsNil predicate on the "ari_window_end" field.
+func AriWindowEndIsNil() predicate.Domain {
+	return predicate.Domain(sql.FieldIsNull(FieldAriWindowEnd))
+}
+
+// AriWindowEndNotNil applies the NotNil predicate on the "ari_window_end" field.
+func AriWindowEndNotNil() predicate.Domain {
+	return predicate.Domain(sql.FieldNotNull(FieldAriWindowEnd))
+}
+
+// AriRenewAtEQ applies the EQ predicate on the "ari_renew_at" field.
+func AriRenewAtEQ(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriRenewAt, v))
+}
+
+// AriRenewAtNEQ applies the NEQ predicate on the "ari_renew_at" field.
+func AriRenewAtNEQ(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldNEQ(FieldAriRenewAt, v))
+}
+
+// AriRenewAtIn applies the In predicate on the "ari_renew_at" field.
+func AriRenewAtIn(vs ...time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldIn(FieldAriRenewAt, vs...))
+}
+
+// AriRenewAtNotIn applies the NotIn predicate on the "ari_renew_at" field.
+func AriRenewAtNotIn(vs ...time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldNotIn(FieldAriRenewAt, vs...))
+}
+
+// AriRenewAtGT applies the GT predicate on the "ari_renew_at" field.
+func AriRenewAtGT(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldGT(FieldAriRenewAt, v))
+}
+
+// AriRenewAtGTE applies the GTE predicate on the "ari_renew_at" field.
+func AriRenewAtGTE(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldGTE(FieldAriRenewAt, v))
+}
+
+// AriRenewAtLT applies the LT predicate on the "ari_renew_at" field.
+func AriRenewAtLT(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldLT(FieldAriRenewAt, v))
+}
+
+// AriRenewAtLTE applies the LTE predicate on the "ari_renew_at" field.
+func AriRenewAtLTE(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldLTE(FieldAriRenewAt, v))
+}
+
+// AriRenewAtIsNil applies the IsNil predicate on the "ari_renew_at" field.
+func AriRenewAtIsNil() predicate.Domain {
+	return predicate.Domain(sql.FieldIsNull(FieldAriRenewAt))
+}
+
+// AriRenewAtNotNil applies the NotNil predicate on the "ari_renew_at" field.
+func AriRenewAtNotNil() predicate.Domain {
+	return predicate.Domain(sql.FieldNotNull(FieldAriRenewAt))
+}
+
+// AriExplanationURLEQ applies the EQ predicate on the "ari_explanation_url" field.
+func AriExplanationURLEQ(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriExplanationURL, v))
+}
+
+// AriExplanationURLNEQ applies the NEQ predicate on the "ari_explanation_url" field.
+func AriExplanationURLNEQ(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldNEQ(FieldAriExplanationURL, v))
+}
+
+// AriExplanationURLIn applies the In predicate on the "ari_explanation_url" field.
+func AriExplanationURLIn(vs ...string) predicate.Domain {
+	return predicate.Domain(sql.FieldIn(FieldAriExplanationURL, vs...))
+}
+
+// AriExplanationURLNotIn applies the NotIn predicate on the "ari_explanation_url" field.
+func AriExplanationURLNotIn(vs ...string) predicate.Domain {
+	return predicate.Domain(sql.FieldNotIn(FieldAriExplanationURL, vs...))
+}
+
+// AriExplanationURLGT applies the GT predicate on the "ari_explanation_url" field.
+func AriExplanationURLGT(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldGT(FieldAriExplanationURL, v))
+}
+
+// AriExplanationURLGTE applies the GTE predicate on the "ari_explanation_url" field.
+func AriExplanationURLGTE(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldGTE(FieldAriExplanationURL, v))
+}
+
+// AriExplanationURLLT applies the LT predicate on the "ari_explanation_url" field.
+func AriExplanationURLLT(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldLT(FieldAriExplanationURL, v))
+}
+
+// AriExplanationURLLTE applies the LTE predicate on the "ari_explanation_url" field.
+func AriExplanationURLLTE(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldLTE(FieldAriExplanationURL, v))
+}
+
+// AriExplanationURLContains applies the Contains predicate on the "ari_explanation_url" field.
+func AriExplanationURLContains(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldContains(FieldAriExplanationURL, v))
+}
+
+// AriExplanationURLHasPrefix applies the HasPrefix predicate on the "ari_explanation_url" field.
+func AriExplanationURLHasPrefix(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldHasPrefix(FieldAriExplanationURL, v))
+}
+
+// AriExplanationURLHasSuffix applies the HasSuffix predicate on the "ari_explanation_url" field.
+func AriExplanationURLHasSuffix(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldHasSuffix(FieldAriExplanationURL, v))
+}
+
+// AriExplanationURLIsNil applies the IsNil predicate on the "ari_explanation_url" field.
+func AriExplanationURLIsNil() predicate.Domain {
+	return predicate.Domain(sql.FieldIsNull(FieldAriExplanationURL))
+}
+
+// AriExplanationURLNotNil applies the NotNil predicate on the "ari_explanation_url" field.
+func AriExplanationURLNotNil() predicate.Domain {
+	return predicate.Domain(sql.FieldNotNull(FieldAriExplanationURL))
+}
+
+// AriExplanationURLEqualFold applies the EqualFold predicate on the "ari_explanation_url" field.
+func AriExplanationURLEqualFold(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEqualFold(FieldAriExplanationURL, v))
+}
+
+// AriExplanationURLContainsFold applies the ContainsFold predicate on the "ari_explanation_url" field.
+func AriExplanationURLContainsFold(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldContainsFold(FieldAriExplanationURL, v))
+}
+
+// AriCheckedAtEQ applies the EQ predicate on the "ari_checked_at" field.
+func AriCheckedAtEQ(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriCheckedAt, v))
+}
+
+// AriCheckedAtNEQ applies the NEQ predicate on the "ari_checked_at" field.
+func AriCheckedAtNEQ(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldNEQ(FieldAriCheckedAt, v))
+}
+
+// AriCheckedAtIn applies the In predicate on the "ari_checked_at" field.
+func AriCheckedAtIn(vs ...time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldIn(FieldAriCheckedAt, vs...))
+}
+
+// AriCheckedAtNotIn applies the NotIn predicate on the "ari_checked_at" field.
+func AriCheckedAtNotIn(vs ...time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldNotIn(FieldAriCheckedAt, vs...))
+}
+
+// AriCheckedAtGT applies the GT predicate on the "ari_checked_at" field.
+func AriCheckedAtGT(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldGT(FieldAriCheckedAt, v))
+}
+
+// AriCheckedAtGTE applies the GTE predicate on the "ari_checked_at" field.
+func AriCheckedAtGTE(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldGTE(FieldAriCheckedAt, v))
+}
+
+// AriCheckedAtLT applies the LT predicate on the "ari_checked_at" field.
+func AriCheckedAtLT(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldLT(FieldAriCheckedAt, v))
+}
+
+// AriCheckedAtLTE applies the LTE predicate on the "ari_checked_at" field.
+func AriCheckedAtLTE(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldLTE(FieldAriCheckedAt, v))
+}
+
+// AriCheckedAtIsNil applies the IsNil predicate on the "ari_checked_at" field.
+func AriCheckedAtIsNil() predicate.Domain {
+	return predicate.Domain(sql.FieldIsNull(FieldAriCheckedAt))
+}
+
+// AriCheckedAtNotNil applies the NotNil predicate on the "ari_checked_at" field.
+func AriCheckedAtNotNil() predicate.Domain {
+	return predicate.Domain(sql.FieldNotNull(FieldAriCheckedAt))
+}
+
+// AriNextCheckAtEQ applies the EQ predicate on the "ari_next_check_at" field.
+func AriNextCheckAtEQ(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriNextCheckAt, v))
+}
+
+// AriNextCheckAtNEQ applies the NEQ predicate on the "ari_next_check_at" field.
+func AriNextCheckAtNEQ(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldNEQ(FieldAriNextCheckAt, v))
+}
+
+// AriNextCheckAtIn applies the In predicate on the "ari_next_check_at" field.
+func AriNextCheckAtIn(vs ...time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldIn(FieldAriNextCheckAt, vs...))
+}
+
+// AriNextCheckAtNotIn applies the NotIn predicate on the "ari_next_check_at" field.
+func AriNextCheckAtNotIn(vs ...time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldNotIn(FieldAriNextCheckAt, vs...))
+}
+
+// AriNextCheckAtGT applies the GT predicate on the "ari_next_check_at" field.
+func AriNextCheckAtGT(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldGT(FieldAriNextCheckAt, v))
+}
+
+// AriNextCheckAtGTE applies the GTE predicate on the "ari_next_check_at" field.
+func AriNextCheckAtGTE(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldGTE(FieldAriNextCheckAt, v))
+}
+
+// AriNextCheckAtLT applies the LT predicate on the "ari_next_check_at" field.
+func AriNextCheckAtLT(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldLT(FieldAriNextCheckAt, v))
+}
+
+// AriNextCheckAtLTE applies the LTE predicate on the "ari_next_check_at" field.
+func AriNextCheckAtLTE(v time.Time) predicate.Domain {
+	return predicate.Domain(sql.FieldLTE(FieldAriNextCheckAt, v))
+}
+
+// AriNextCheckAtIsNil applies the IsNil predicate on the "ari_next_check_at" field.
+func AriNextCheckAtIsNil() predicate.Domain {
+	return predicate.Domain(sql.FieldIsNull(FieldAriNextCheckAt))
+}
+
+// AriNextCheckAtNotNil applies the NotNil predicate on the "ari_next_check_at" field.
+func AriNextCheckAtNotNil() predicate.Domain {
+	return predicate.Domain(sql.FieldNotNull(FieldAriNextCheckAt))
+}
+
+// AriErrorEQ applies the EQ predicate on the "ari_error" field.
+func AriErrorEQ(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEQ(FieldAriError, v))
+}
+
+// AriErrorNEQ applies the NEQ predicate on the "ari_error" field.
+func AriErrorNEQ(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldNEQ(FieldAriError, v))
+}
+
+// AriErrorIn applies the In predicate on the "ari_error" field.
+func AriErrorIn(vs ...string) predicate.Domain {
+	return predicate.Domain(sql.FieldIn(FieldAriError, vs...))
+}
+
+// AriErrorNotIn applies the NotIn predicate on the "ari_error" field.
+func AriErrorNotIn(vs ...string) predicate.Domain {
+	return predicate.Domain(sql.FieldNotIn(FieldAriError, vs...))
+}
+
+// AriErrorGT applies the GT predicate on the "ari_error" field.
+func AriErrorGT(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldGT(FieldAriError, v))
+}
+
+// AriErrorGTE applies the GTE predicate on the "ari_error" field.
+func AriErrorGTE(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldGTE(FieldAriError, v))
+}
+
+// AriErrorLT applies the LT predicate on the "ari_error" field.
+func AriErrorLT(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldLT(FieldAriError, v))
+}
+
+// AriErrorLTE applies the LTE predicate on the "ari_error" field.
+func AriErrorLTE(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldLTE(FieldAriError, v))
+}
+
+// AriErrorContains applies the Contains predicate on the "ari_error" field.
+func AriErrorContains(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldContains(FieldAriError, v))
+}
+
+// AriErrorHasPrefix applies the HasPrefix predicate on the "ari_error" field.
+func AriErrorHasPrefix(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldHasPrefix(FieldAriError, v))
+}
+
+// AriErrorHasSuffix applies the HasSuffix predicate on the "ari_error" field.
+func AriErrorHasSuffix(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldHasSuffix(FieldAriError, v))
+}
+
+// AriErrorIsNil applies the IsNil predicate on the "ari_error" field.
+func AriErrorIsNil() predicate.Domain {
+	return predicate.Domain(sql.FieldIsNull(FieldAriError))
+}
+
+// AriErrorNotNil applies the NotNil predicate on the "ari_error" field.
+func AriErrorNotNil() predicate.Domain {
+	return predicate.Domain(sql.FieldNotNull(FieldAriError))
+}
+
+// AriErrorEqualFold applies the EqualFold predicate on the "ari_error" field.
+func AriErrorEqualFold(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldEqualFold(FieldAriError, v))
+}
+
+// AriErrorContainsFold applies the ContainsFold predicate on the "ari_error" field.
+func AriErrorContainsFold(v string) predicate.Domain {
+	return predicate.Domain(sql.FieldContainsFold(FieldAriError, v))
 }
 
 // And groups predicates with the AND operator between them.

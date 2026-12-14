@@ -65,6 +65,7 @@ func FindAccountForDomain(
 	domain string,
 	accounts []*ent.CloudAccount,
 	resolvers []string,
+	opts ...Option,
 ) (*ent.CloudAccount, string, error) {
 	zone, aliyunNS, err := InspectZone(ctx, domain, resolvers)
 	if err != nil {
@@ -81,7 +82,7 @@ func FindAccountForDomain(
 		if !acc.Enabled {
 			continue
 		}
-		client, clientErr := newClient(acc.AccessKeyID, acc.AccessKeySecret)
+		client, clientErr := newClient(acc.AccessKeyID, acc.AccessKeySecret, opts...)
 		if clientErr != nil {
 			logger.Warn("创建 AliDNS client 失败", zap.String("account", acc.Name), zap.Error(clientErr))
 			continue

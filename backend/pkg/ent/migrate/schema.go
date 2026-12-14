@@ -115,7 +115,7 @@ var (
 		{Name: "acme_account_key", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "ACME 账号私钥 PEM，首次注册后写入"},
 		{Name: "acme_registration", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "ACME 注册信息 JSON，首次注册后写入"},
 		{Name: "scan_interval", Type: field.TypeString, Comment: "扫描间隔，Go duration 格式", Default: "10m"},
-		{Name: "renew_before_days", Type: field.TypeInt, Comment: "证书到期前多少天续期", Default: 30},
+		{Name: "acme_profile", Type: field.TypeEnum, Comment: "向 CA 申请的证书 profile：classic=默认，tlsserver=仅 TLS 服务端（Let's Encrypt 为 45 天证书）", Enums: []string{"classic", "tlsserver"}, Default: "classic"},
 		{Name: "dns_resolvers", Type: field.TypeString, Comment: "做 zone 探测与 DNS-01 校验时使用的递归 DNS,逗号分隔的 host:port", Default: "223.5.5.5:53,119.29.29.29:53"},
 		{Name: "jwt_secret", Type: field.TypeString, Nullable: true, Comment: "JWT 签名密钥，首次启动时自动生成"},
 		{Name: "updated_at", Type: field.TypeTime, Comment: "更新时间", Default: "CURRENT_TIMESTAMP"},
@@ -205,6 +205,14 @@ var (
 		{Name: "blocked_reason", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "无法自动续期的阻塞原因(如 DNS 不在阿里云/未添加对应账号),非空表示跳过续期", Default: ""},
 		{Name: "created_at", Type: field.TypeTime, Comment: "创建时间", Default: "CURRENT_TIMESTAMP"},
 		{Name: "updated_at", Type: field.TypeTime, Comment: "更新时间", Default: "CURRENT_TIMESTAMP"},
+		{Name: "ari_cert_id", Type: field.TypeString, Nullable: true, Comment: "ARI 状态所属证书的 ARI 证书 ID,本地证书更换后清空", Default: ""},
+		{Name: "ari_window_start", Type: field.TypeTime, Nullable: true, Comment: "CA 建议续期窗口起点"},
+		{Name: "ari_window_end", Type: field.TypeTime, Nullable: true, Comment: "CA 建议续期窗口终点"},
+		{Name: "ari_renew_at", Type: field.TypeTime, Nullable: true, Comment: "在建议窗口内选定的续期时刻,窗口不变时沿用"},
+		{Name: "ari_explanation_url", Type: field.TypeString, Nullable: true, Comment: "CA 对续期建议的说明链接,通常在吊销或事故时出现", Default: ""},
+		{Name: "ari_checked_at", Type: field.TypeTime, Nullable: true, Comment: "最近一次成功获取 ARI 建议的时间"},
+		{Name: "ari_next_check_at", Type: field.TypeTime, Nullable: true, Comment: "下次允许查询 ARI 的时间,遵循 CA 的 Retry-After"},
+		{Name: "ari_error", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "最近一次查询 ARI 的错误,成功后清空", Default: ""},
 	}
 	// TDomainTable holds the schema information for the "t_domain" table.
 	TDomainTable = &schema.Table{
@@ -263,6 +271,9 @@ var (
 		{Name: "domain", Type: field.TypeString, Comment: "关联的域名"},
 		{Name: "status", Type: field.TypeEnum, Comment: "任务状态：pending=待执行，running=执行中，success=成功，failed=失败", Enums: []string{"pending", "running", "success", "failed"}, Default: "pending"},
 		{Name: "trigger", Type: field.TypeEnum, Comment: "触发方式：auto=自动，manual=手动", Enums: []string{"auto", "manual"}, Default: "auto"},
+		{Name: "renew_basis", Type: field.TypeEnum, Nullable: true, Comment: "续期依据：missing=云上无证书，expired=已过期，ari=CA 建议窗口，lifetime=寿命比例，undeployed=本地更新证书待部署，manual=手动；引入该字段前的历史任务为空", Enums: []string{"missing", "expired", "ari", "lifetime", "undeployed", "manual"}},
+		{Name: "profile", Type: field.TypeString, Nullable: true, Comment: "签发时向 CA 申请的证书 profile,复用已有证书时为空", Default: ""},
+		{Name: "replaces_cert_id", Type: field.TypeString, Nullable: true, Comment: "订单声明替换的旧证书 ARI 证书 ID,未声明或被 CA 拒绝时为空", Default: ""},
 		{Name: "log", Type: field.TypeJSON, Nullable: true, Comment: "执行日志"},
 		{Name: "error_message", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "失败原因"},
 		{Name: "error_code", Type: field.TypeString, Nullable: true, Comment: "结构化失败错误码", Default: ""},
@@ -285,17 +296,17 @@ var (
 			{
 				Name:    "renewtask_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{TRenewTaskColumns[10]},
+				Columns: []*schema.Column{TRenewTaskColumns[13]},
 			},
 			{
 				Name:    "renewtask_domain_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{TRenewTaskColumns[1], TRenewTaskColumns[10]},
+				Columns: []*schema.Column{TRenewTaskColumns[1], TRenewTaskColumns[13]},
 			},
 			{
 				Name:    "renewtask_status_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{TRenewTaskColumns[2], TRenewTaskColumns[10]},
+				Columns: []*schema.Column{TRenewTaskColumns[2], TRenewTaskColumns[13]},
 			},
 		},
 	}

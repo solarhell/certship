@@ -26,6 +26,12 @@ type RenewTask struct {
 	Status renewtask.Status `json:"status,omitempty"`
 	// 触发方式：auto=自动，manual=手动
 	Trigger renewtask.Trigger `json:"trigger,omitempty"`
+	// 续期依据：missing=云上无证书，expired=已过期，ari=CA 建议窗口，lifetime=寿命比例，undeployed=本地更新证书待部署，manual=手动；引入该字段前的历史任务为空
+	RenewBasis renewtask.RenewBasis `json:"renew_basis,omitempty"`
+	// 签发时向 CA 申请的证书 profile,复用已有证书时为空
+	Profile string `json:"profile,omitempty"`
+	// 订单声明替换的旧证书 ARI 证书 ID,未声明或被 CA 拒绝时为空
+	ReplacesCertID string `json:"replaces_cert_id,omitempty"`
 	// 执行日志
 	Log []model.TaskLogEntry `json:"log,omitempty"`
 	// 失败原因
@@ -50,7 +56,7 @@ func (*RenewTask) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case renewtask.FieldLog:
 			values[i] = new([]byte)
-		case renewtask.FieldID, renewtask.FieldDomain, renewtask.FieldStatus, renewtask.FieldTrigger, renewtask.FieldErrorMessage, renewtask.FieldErrorCode, renewtask.FieldFailedAccount:
+		case renewtask.FieldID, renewtask.FieldDomain, renewtask.FieldStatus, renewtask.FieldTrigger, renewtask.FieldRenewBasis, renewtask.FieldProfile, renewtask.FieldReplacesCertID, renewtask.FieldErrorMessage, renewtask.FieldErrorCode, renewtask.FieldFailedAccount:
 			values[i] = new(sql.NullString)
 		case renewtask.FieldStartedAt, renewtask.FieldFinishedAt, renewtask.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -92,6 +98,24 @@ func (_m *RenewTask) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field trigger", values[i])
 			} else if value.Valid {
 				_m.Trigger = renewtask.Trigger(value.String)
+			}
+		case renewtask.FieldRenewBasis:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field renew_basis", values[i])
+			} else if value.Valid {
+				_m.RenewBasis = renewtask.RenewBasis(value.String)
+			}
+		case renewtask.FieldProfile:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field profile", values[i])
+			} else if value.Valid {
+				_m.Profile = value.String
+			}
+		case renewtask.FieldReplacesCertID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field replaces_cert_id", values[i])
+			} else if value.Valid {
+				_m.ReplacesCertID = value.String
 			}
 		case renewtask.FieldLog:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -183,6 +207,15 @@ func (_m *RenewTask) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("trigger=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Trigger))
+	builder.WriteString(", ")
+	builder.WriteString("renew_basis=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RenewBasis))
+	builder.WriteString(", ")
+	builder.WriteString("profile=")
+	builder.WriteString(_m.Profile)
+	builder.WriteString(", ")
+	builder.WriteString("replaces_cert_id=")
+	builder.WriteString(_m.ReplacesCertID)
 	builder.WriteString(", ")
 	builder.WriteString("log=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Log))

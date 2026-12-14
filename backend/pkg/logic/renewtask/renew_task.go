@@ -175,6 +175,7 @@ func (s *Server) CreateRenewTask(ctx context.Context, req *certshipv1.CreateRene
 	task, err := db.RenewTask.Create().
 		SetDomain(domain).
 		SetTrigger(renewtask.TriggerManual).
+		SetRenewBasis(renewtask.RenewBasisManual).
 		Save(ctx)
 	if err != nil {
 		s.logger.Error("创建续期任务失败", zap.Error(err))
@@ -218,18 +219,21 @@ func buildTaskFilterQuery(db *ent.Client, req *certshipv1.ListRenewTasksRequest)
 
 func toProto(t *ent.RenewTask, includeLogs bool) *certshipv1.RenewTaskItem {
 	item := &certshipv1.RenewTaskItem{
-		Id:            t.ID,
-		Domain:        t.Domain,
-		Status:        string(t.Status),
-		Trigger:       string(t.Trigger),
-		ErrorMessage:  t.ErrorMessage,
-		ErrorCode:     t.ErrorCode,
-		FailedAccount: t.FailedAccount,
-		LogCount:      model.ClampUint32(len(t.Log)),
-		CreatedAt:     t.CreatedAt.UTC().Format(time.RFC3339),
-		StartedAt:     "",
-		FinishedAt:    "",
-		Log:           nil,
+		Id:             t.ID,
+		Domain:         t.Domain,
+		Status:         string(t.Status),
+		Trigger:        string(t.Trigger),
+		ErrorMessage:   t.ErrorMessage,
+		ErrorCode:      t.ErrorCode,
+		FailedAccount:  t.FailedAccount,
+		LogCount:       model.ClampUint32(len(t.Log)),
+		CreatedAt:      t.CreatedAt.UTC().Format(time.RFC3339),
+		StartedAt:      "",
+		FinishedAt:     "",
+		Log:            nil,
+		RenewBasis:     string(t.RenewBasis),
+		Profile:        t.Profile,
+		ReplacesCertId: t.ReplacesCertID,
 	}
 	if includeLogs {
 		for _, entry := range t.Log {

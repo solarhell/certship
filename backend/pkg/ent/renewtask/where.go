@@ -69,6 +69,16 @@ func Domain(v string) predicate.RenewTask {
 	return predicate.RenewTask(sql.FieldEQ(FieldDomain, v))
 }
 
+// Profile applies equality check predicate on the "profile" field. It's identical to ProfileEQ.
+func Profile(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldEQ(FieldProfile, v))
+}
+
+// ReplacesCertID applies equality check predicate on the "replaces_cert_id" field. It's identical to ReplacesCertIDEQ.
+func ReplacesCertID(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldEQ(FieldReplacesCertID, v))
+}
+
 // ErrorMessage applies equality check predicate on the "error_message" field. It's identical to ErrorMessageEQ.
 func ErrorMessage(v string) predicate.RenewTask {
 	return predicate.RenewTask(sql.FieldEQ(FieldErrorMessage, v))
@@ -202,6 +212,186 @@ func TriggerIn(vs ...Trigger) predicate.RenewTask {
 // TriggerNotIn applies the NotIn predicate on the "trigger" field.
 func TriggerNotIn(vs ...Trigger) predicate.RenewTask {
 	return predicate.RenewTask(sql.FieldNotIn(FieldTrigger, vs...))
+}
+
+// RenewBasisEQ applies the EQ predicate on the "renew_basis" field.
+func RenewBasisEQ(v RenewBasis) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldEQ(FieldRenewBasis, v))
+}
+
+// RenewBasisNEQ applies the NEQ predicate on the "renew_basis" field.
+func RenewBasisNEQ(v RenewBasis) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldNEQ(FieldRenewBasis, v))
+}
+
+// RenewBasisIn applies the In predicate on the "renew_basis" field.
+func RenewBasisIn(vs ...RenewBasis) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldIn(FieldRenewBasis, vs...))
+}
+
+// RenewBasisNotIn applies the NotIn predicate on the "renew_basis" field.
+func RenewBasisNotIn(vs ...RenewBasis) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldNotIn(FieldRenewBasis, vs...))
+}
+
+// RenewBasisIsNil applies the IsNil predicate on the "renew_basis" field.
+func RenewBasisIsNil() predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldIsNull(FieldRenewBasis))
+}
+
+// RenewBasisNotNil applies the NotNil predicate on the "renew_basis" field.
+func RenewBasisNotNil() predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldNotNull(FieldRenewBasis))
+}
+
+// ProfileEQ applies the EQ predicate on the "profile" field.
+func ProfileEQ(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldEQ(FieldProfile, v))
+}
+
+// ProfileNEQ applies the NEQ predicate on the "profile" field.
+func ProfileNEQ(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldNEQ(FieldProfile, v))
+}
+
+// ProfileIn applies the In predicate on the "profile" field.
+func ProfileIn(vs ...string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldIn(FieldProfile, vs...))
+}
+
+// ProfileNotIn applies the NotIn predicate on the "profile" field.
+func ProfileNotIn(vs ...string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldNotIn(FieldProfile, vs...))
+}
+
+// ProfileGT applies the GT predicate on the "profile" field.
+func ProfileGT(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldGT(FieldProfile, v))
+}
+
+// ProfileGTE applies the GTE predicate on the "profile" field.
+func ProfileGTE(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldGTE(FieldProfile, v))
+}
+
+// ProfileLT applies the LT predicate on the "profile" field.
+func ProfileLT(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldLT(FieldProfile, v))
+}
+
+// ProfileLTE applies the LTE predicate on the "profile" field.
+func ProfileLTE(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldLTE(FieldProfile, v))
+}
+
+// ProfileContains applies the Contains predicate on the "profile" field.
+func ProfileContains(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldContains(FieldProfile, v))
+}
+
+// ProfileHasPrefix applies the HasPrefix predicate on the "profile" field.
+func ProfileHasPrefix(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldHasPrefix(FieldProfile, v))
+}
+
+// ProfileHasSuffix applies the HasSuffix predicate on the "profile" field.
+func ProfileHasSuffix(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldHasSuffix(FieldProfile, v))
+}
+
+// ProfileIsNil applies the IsNil predicate on the "profile" field.
+func ProfileIsNil() predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldIsNull(FieldProfile))
+}
+
+// ProfileNotNil applies the NotNil predicate on the "profile" field.
+func ProfileNotNil() predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldNotNull(FieldProfile))
+}
+
+// ProfileEqualFold applies the EqualFold predicate on the "profile" field.
+func ProfileEqualFold(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldEqualFold(FieldProfile, v))
+}
+
+// ProfileContainsFold applies the ContainsFold predicate on the "profile" field.
+func ProfileContainsFold(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldContainsFold(FieldProfile, v))
+}
+
+// ReplacesCertIDEQ applies the EQ predicate on the "replaces_cert_id" field.
+func ReplacesCertIDEQ(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldEQ(FieldReplacesCertID, v))
+}
+
+// ReplacesCertIDNEQ applies the NEQ predicate on the "replaces_cert_id" field.
+func ReplacesCertIDNEQ(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldNEQ(FieldReplacesCertID, v))
+}
+
+// ReplacesCertIDIn applies the In predicate on the "replaces_cert_id" field.
+func ReplacesCertIDIn(vs ...string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldIn(FieldReplacesCertID, vs...))
+}
+
+// ReplacesCertIDNotIn applies the NotIn predicate on the "replaces_cert_id" field.
+func ReplacesCertIDNotIn(vs ...string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldNotIn(FieldReplacesCertID, vs...))
+}
+
+// ReplacesCertIDGT applies the GT predicate on the "replaces_cert_id" field.
+func ReplacesCertIDGT(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldGT(FieldReplacesCertID, v))
+}
+
+// ReplacesCertIDGTE applies the GTE predicate on the "replaces_cert_id" field.
+func ReplacesCertIDGTE(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldGTE(FieldReplacesCertID, v))
+}
+
+// ReplacesCertIDLT applies the LT predicate on the "replaces_cert_id" field.
+func ReplacesCertIDLT(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldLT(FieldReplacesCertID, v))
+}
+
+// ReplacesCertIDLTE applies the LTE predicate on the "replaces_cert_id" field.
+func ReplacesCertIDLTE(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldLTE(FieldReplacesCertID, v))
+}
+
+// ReplacesCertIDContains applies the Contains predicate on the "replaces_cert_id" field.
+func ReplacesCertIDContains(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldContains(FieldReplacesCertID, v))
+}
+
+// ReplacesCertIDHasPrefix applies the HasPrefix predicate on the "replaces_cert_id" field.
+func ReplacesCertIDHasPrefix(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldHasPrefix(FieldReplacesCertID, v))
+}
+
+// ReplacesCertIDHasSuffix applies the HasSuffix predicate on the "replaces_cert_id" field.
+func ReplacesCertIDHasSuffix(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldHasSuffix(FieldReplacesCertID, v))
+}
+
+// ReplacesCertIDIsNil applies the IsNil predicate on the "replaces_cert_id" field.
+func ReplacesCertIDIsNil() predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldIsNull(FieldReplacesCertID))
+}
+
+// ReplacesCertIDNotNil applies the NotNil predicate on the "replaces_cert_id" field.
+func ReplacesCertIDNotNil() predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldNotNull(FieldReplacesCertID))
+}
+
+// ReplacesCertIDEqualFold applies the EqualFold predicate on the "replaces_cert_id" field.
+func ReplacesCertIDEqualFold(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldEqualFold(FieldReplacesCertID, v))
+}
+
+// ReplacesCertIDContainsFold applies the ContainsFold predicate on the "replaces_cert_id" field.
+func ReplacesCertIDContainsFold(v string) predicate.RenewTask {
+	return predicate.RenewTask(sql.FieldContainsFold(FieldReplacesCertID, v))
 }
 
 // LogIsNil applies the IsNil predicate on the "log" field.

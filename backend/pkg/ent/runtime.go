@@ -161,26 +161,6 @@ func init() {
 			return nil
 		}
 	}()
-	// appsettingsDescRenewBeforeDays is the schema descriptor for renew_before_days field.
-	appsettingsDescRenewBeforeDays := appsettingsFields[4].Descriptor()
-	// appsettings.DefaultRenewBeforeDays holds the default value on creation for the renew_before_days field.
-	appsettings.DefaultRenewBeforeDays = appsettingsDescRenewBeforeDays.Default.(int)
-	// appsettings.RenewBeforeDaysValidator is a validator for the "renew_before_days" field. It is called by the builders before save.
-	appsettings.RenewBeforeDaysValidator = func() func(int) error {
-		validators := appsettingsDescRenewBeforeDays.Validators
-		fns := [...]func(int) error{
-			validators[0].(func(int) error),
-			validators[1].(func(int) error),
-		}
-		return func(renew_before_days int) error {
-			for _, fn := range fns {
-				if err := fn(renew_before_days); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
-	}()
 	// appsettingsDescDNSResolvers is the schema descriptor for dns_resolvers field.
 	appsettingsDescDNSResolvers := appsettingsFields[5].Descriptor()
 	// appsettings.DefaultDNSResolvers holds the default value on creation for the dns_resolvers field.
@@ -301,6 +281,18 @@ func init() {
 	domain.DefaultUpdatedAt = domainDescUpdatedAt.Default.(func() time.Time)
 	// domain.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	domain.UpdateDefaultUpdatedAt = domainDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// domainDescAriCertID is the schema descriptor for ari_cert_id field.
+	domainDescAriCertID := domainFields[19].Descriptor()
+	// domain.DefaultAriCertID holds the default value on creation for the ari_cert_id field.
+	domain.DefaultAriCertID = domainDescAriCertID.Default.(string)
+	// domainDescAriExplanationURL is the schema descriptor for ari_explanation_url field.
+	domainDescAriExplanationURL := domainFields[23].Descriptor()
+	// domain.DefaultAriExplanationURL holds the default value on creation for the ari_explanation_url field.
+	domain.DefaultAriExplanationURL = domainDescAriExplanationURL.Default.(string)
+	// domainDescAriError is the schema descriptor for ari_error field.
+	domainDescAriError := domainFields[26].Descriptor()
+	// domain.DefaultAriError holds the default value on creation for the ari_error field.
+	domain.DefaultAriError = domainDescAriError.Default.(string)
 	// domainDescID is the schema descriptor for id field.
 	domainDescID := domainFields[0].Descriptor()
 	// domain.DefaultID holds the default value on creation for the id field.
@@ -343,16 +335,24 @@ func init() {
 	renewtaskDescDomain := renewtaskFields[1].Descriptor()
 	// renewtask.DomainValidator is a validator for the "domain" field. It is called by the builders before save.
 	renewtask.DomainValidator = renewtaskDescDomain.Validators[0].(func(string) error)
+	// renewtaskDescProfile is the schema descriptor for profile field.
+	renewtaskDescProfile := renewtaskFields[5].Descriptor()
+	// renewtask.DefaultProfile holds the default value on creation for the profile field.
+	renewtask.DefaultProfile = renewtaskDescProfile.Default.(string)
+	// renewtaskDescReplacesCertID is the schema descriptor for replaces_cert_id field.
+	renewtaskDescReplacesCertID := renewtaskFields[6].Descriptor()
+	// renewtask.DefaultReplacesCertID holds the default value on creation for the replaces_cert_id field.
+	renewtask.DefaultReplacesCertID = renewtaskDescReplacesCertID.Default.(string)
 	// renewtaskDescErrorCode is the schema descriptor for error_code field.
-	renewtaskDescErrorCode := renewtaskFields[6].Descriptor()
+	renewtaskDescErrorCode := renewtaskFields[9].Descriptor()
 	// renewtask.DefaultErrorCode holds the default value on creation for the error_code field.
 	renewtask.DefaultErrorCode = renewtaskDescErrorCode.Default.(string)
 	// renewtaskDescFailedAccount is the schema descriptor for failed_account field.
-	renewtaskDescFailedAccount := renewtaskFields[7].Descriptor()
+	renewtaskDescFailedAccount := renewtaskFields[10].Descriptor()
 	// renewtask.DefaultFailedAccount holds the default value on creation for the failed_account field.
 	renewtask.DefaultFailedAccount = renewtaskDescFailedAccount.Default.(string)
 	// renewtaskDescCreatedAt is the schema descriptor for created_at field.
-	renewtaskDescCreatedAt := renewtaskFields[10].Descriptor()
+	renewtaskDescCreatedAt := renewtaskFields[13].Descriptor()
 	// renewtask.DefaultCreatedAt holds the default value on creation for the created_at field.
 	renewtask.DefaultCreatedAt = renewtaskDescCreatedAt.Default.(func() time.Time)
 	// renewtaskDescID is the schema descriptor for id field.

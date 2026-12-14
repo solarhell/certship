@@ -2599,21 +2599,20 @@ func (m *APIKeyMutation) ResetEdge(name string) error {
 // AppSettingsMutation represents an operation that mutates the AppSettings nodes in the graph.
 type AppSettingsMutation struct {
 	config
-	op                   Op
-	typ                  string
-	id                   *string
-	acme_account_key     *string
-	acme_registration    *string
-	scan_interval        *string
-	renew_before_days    *int
-	addrenew_before_days *int
-	dns_resolvers        *string
-	jwt_secret           *string
-	updated_at           *time.Time
-	clearedFields        map[string]struct{}
-	done                 bool
-	oldValue             func(context.Context) (*AppSettings, error)
-	predicates           []predicate.AppSettings
+	op                Op
+	typ               string
+	id                *string
+	acme_account_key  *string
+	acme_registration *string
+	scan_interval     *string
+	acme_profile      *appsettings.AcmeProfile
+	dns_resolvers     *string
+	jwt_secret        *string
+	updated_at        *time.Time
+	clearedFields     map[string]struct{}
+	done              bool
+	oldValue          func(context.Context) (*AppSettings, error)
+	predicates        []predicate.AppSettings
 }
 
 var _ ent.Mutation = (*AppSettingsMutation)(nil)
@@ -2854,60 +2853,40 @@ func (m *AppSettingsMutation) ResetScanInterval() {
 	m.scan_interval = nil
 }
 
-// SetRenewBeforeDays sets the "renew_before_days" field.
-func (m *AppSettingsMutation) SetRenewBeforeDays(i int) {
-	m.renew_before_days = &i
-	m.addrenew_before_days = nil
+// SetAcmeProfile sets the "acme_profile" field.
+func (m *AppSettingsMutation) SetAcmeProfile(ap appsettings.AcmeProfile) {
+	m.acme_profile = &ap
 }
 
-// RenewBeforeDays returns the value of the "renew_before_days" field in the mutation.
-func (m *AppSettingsMutation) RenewBeforeDays() (r int, exists bool) {
-	v := m.renew_before_days
+// AcmeProfile returns the value of the "acme_profile" field in the mutation.
+func (m *AppSettingsMutation) AcmeProfile() (r appsettings.AcmeProfile, exists bool) {
+	v := m.acme_profile
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldRenewBeforeDays returns the old "renew_before_days" field's value of the AppSettings entity.
+// OldAcmeProfile returns the old "acme_profile" field's value of the AppSettings entity.
 // If the AppSettings object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AppSettingsMutation) OldRenewBeforeDays(ctx context.Context) (v int, err error) {
+func (m *AppSettingsMutation) OldAcmeProfile(ctx context.Context) (v appsettings.AcmeProfile, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldRenewBeforeDays is only allowed on UpdateOne operations")
+		return v, errors.New("OldAcmeProfile is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldRenewBeforeDays requires an ID field in the mutation")
+		return v, errors.New("OldAcmeProfile requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldRenewBeforeDays: %w", err)
+		return v, fmt.Errorf("querying old value for OldAcmeProfile: %w", err)
 	}
-	return oldValue.RenewBeforeDays, nil
+	return oldValue.AcmeProfile, nil
 }
 
-// AddRenewBeforeDays adds i to the "renew_before_days" field.
-func (m *AppSettingsMutation) AddRenewBeforeDays(i int) {
-	if m.addrenew_before_days != nil {
-		*m.addrenew_before_days += i
-	} else {
-		m.addrenew_before_days = &i
-	}
-}
-
-// AddedRenewBeforeDays returns the value that was added to the "renew_before_days" field in this mutation.
-func (m *AppSettingsMutation) AddedRenewBeforeDays() (r int, exists bool) {
-	v := m.addrenew_before_days
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ResetRenewBeforeDays resets all changes to the "renew_before_days" field.
-func (m *AppSettingsMutation) ResetRenewBeforeDays() {
-	m.renew_before_days = nil
-	m.addrenew_before_days = nil
+// ResetAcmeProfile resets all changes to the "acme_profile" field.
+func (m *AppSettingsMutation) ResetAcmeProfile() {
+	m.acme_profile = nil
 }
 
 // SetDNSResolvers sets the "dns_resolvers" field.
@@ -3075,8 +3054,8 @@ func (m *AppSettingsMutation) Fields() []string {
 	if m.scan_interval != nil {
 		fields = append(fields, appsettings.FieldScanInterval)
 	}
-	if m.renew_before_days != nil {
-		fields = append(fields, appsettings.FieldRenewBeforeDays)
+	if m.acme_profile != nil {
+		fields = append(fields, appsettings.FieldAcmeProfile)
 	}
 	if m.dns_resolvers != nil {
 		fields = append(fields, appsettings.FieldDNSResolvers)
@@ -3101,8 +3080,8 @@ func (m *AppSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.AcmeRegistration()
 	case appsettings.FieldScanInterval:
 		return m.ScanInterval()
-	case appsettings.FieldRenewBeforeDays:
-		return m.RenewBeforeDays()
+	case appsettings.FieldAcmeProfile:
+		return m.AcmeProfile()
 	case appsettings.FieldDNSResolvers:
 		return m.DNSResolvers()
 	case appsettings.FieldJwtSecret:
@@ -3124,8 +3103,8 @@ func (m *AppSettingsMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldAcmeRegistration(ctx)
 	case appsettings.FieldScanInterval:
 		return m.OldScanInterval(ctx)
-	case appsettings.FieldRenewBeforeDays:
-		return m.OldRenewBeforeDays(ctx)
+	case appsettings.FieldAcmeProfile:
+		return m.OldAcmeProfile(ctx)
 	case appsettings.FieldDNSResolvers:
 		return m.OldDNSResolvers(ctx)
 	case appsettings.FieldJwtSecret:
@@ -3162,12 +3141,12 @@ func (m *AppSettingsMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetScanInterval(v)
 		return nil
-	case appsettings.FieldRenewBeforeDays:
-		v, ok := value.(int)
+	case appsettings.FieldAcmeProfile:
+		v, ok := value.(appsettings.AcmeProfile)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetRenewBeforeDays(v)
+		m.SetAcmeProfile(v)
 		return nil
 	case appsettings.FieldDNSResolvers:
 		v, ok := value.(string)
@@ -3197,21 +3176,13 @@ func (m *AppSettingsMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *AppSettingsMutation) AddedFields() []string {
-	var fields []string
-	if m.addrenew_before_days != nil {
-		fields = append(fields, appsettings.FieldRenewBeforeDays)
-	}
-	return fields
+	return nil
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *AppSettingsMutation) AddedField(name string) (ent.Value, bool) {
-	switch name {
-	case appsettings.FieldRenewBeforeDays:
-		return m.AddedRenewBeforeDays()
-	}
 	return nil, false
 }
 
@@ -3220,13 +3191,6 @@ func (m *AppSettingsMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *AppSettingsMutation) AddField(name string, value ent.Value) error {
 	switch name {
-	case appsettings.FieldRenewBeforeDays:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddRenewBeforeDays(v)
-		return nil
 	}
 	return fmt.Errorf("unknown AppSettings numeric field %s", name)
 }
@@ -3284,8 +3248,8 @@ func (m *AppSettingsMutation) ResetField(name string) error {
 	case appsettings.FieldScanInterval:
 		m.ResetScanInterval()
 		return nil
-	case appsettings.FieldRenewBeforeDays:
-		m.ResetRenewBeforeDays()
+	case appsettings.FieldAcmeProfile:
+		m.ResetAcmeProfile()
 		return nil
 	case appsettings.FieldDNSResolvers:
 		m.ResetDNSResolvers()
@@ -4663,32 +4627,40 @@ func (m *CloudAccountMutation) ResetEdge(name string) error {
 // DomainMutation represents an operation that mutates the Domain nodes in the graph.
 type DomainMutation struct {
 	config
-	op               Op
-	typ              string
-	id               *string
-	domain           *string
-	issued_at        *time.Time
-	expires_at       *time.Time
-	cert_pem         *string
-	key_pem          *string
-	status           *domain.Status
-	managed          *bool
-	retry_count      *int
-	addretry_count   *int
-	next_retry_at    *time.Time
-	error_kind       *domain.ErrorKind
-	notified_state   *string
-	last_notified_at *time.Time
-	error_message    *string
-	error_code       *string
-	failed_account   *string
-	blocked_reason   *string
-	created_at       *time.Time
-	updated_at       *time.Time
-	clearedFields    map[string]struct{}
-	done             bool
-	oldValue         func(context.Context) (*Domain, error)
-	predicates       []predicate.Domain
+	op                  Op
+	typ                 string
+	id                  *string
+	domain              *string
+	issued_at           *time.Time
+	expires_at          *time.Time
+	cert_pem            *string
+	key_pem             *string
+	status              *domain.Status
+	managed             *bool
+	retry_count         *int
+	addretry_count      *int
+	next_retry_at       *time.Time
+	error_kind          *domain.ErrorKind
+	notified_state      *string
+	last_notified_at    *time.Time
+	error_message       *string
+	error_code          *string
+	failed_account      *string
+	blocked_reason      *string
+	created_at          *time.Time
+	updated_at          *time.Time
+	ari_cert_id         *string
+	ari_window_start    *time.Time
+	ari_window_end      *time.Time
+	ari_renew_at        *time.Time
+	ari_explanation_url *string
+	ari_checked_at      *time.Time
+	ari_next_check_at   *time.Time
+	ari_error           *string
+	clearedFields       map[string]struct{}
+	done                bool
+	oldValue            func(context.Context) (*Domain, error)
+	predicates          []predicate.Domain
 }
 
 var _ ent.Mutation = (*DomainMutation)(nil)
@@ -5606,6 +5578,398 @@ func (m *DomainMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
+// SetAriCertID sets the "ari_cert_id" field.
+func (m *DomainMutation) SetAriCertID(s string) {
+	m.ari_cert_id = &s
+}
+
+// AriCertID returns the value of the "ari_cert_id" field in the mutation.
+func (m *DomainMutation) AriCertID() (r string, exists bool) {
+	v := m.ari_cert_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAriCertID returns the old "ari_cert_id" field's value of the Domain entity.
+// If the Domain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DomainMutation) OldAriCertID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAriCertID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAriCertID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAriCertID: %w", err)
+	}
+	return oldValue.AriCertID, nil
+}
+
+// ClearAriCertID clears the value of the "ari_cert_id" field.
+func (m *DomainMutation) ClearAriCertID() {
+	m.ari_cert_id = nil
+	m.clearedFields[domain.FieldAriCertID] = struct{}{}
+}
+
+// AriCertIDCleared returns if the "ari_cert_id" field was cleared in this mutation.
+func (m *DomainMutation) AriCertIDCleared() bool {
+	_, ok := m.clearedFields[domain.FieldAriCertID]
+	return ok
+}
+
+// ResetAriCertID resets all changes to the "ari_cert_id" field.
+func (m *DomainMutation) ResetAriCertID() {
+	m.ari_cert_id = nil
+	delete(m.clearedFields, domain.FieldAriCertID)
+}
+
+// SetAriWindowStart sets the "ari_window_start" field.
+func (m *DomainMutation) SetAriWindowStart(t time.Time) {
+	m.ari_window_start = &t
+}
+
+// AriWindowStart returns the value of the "ari_window_start" field in the mutation.
+func (m *DomainMutation) AriWindowStart() (r time.Time, exists bool) {
+	v := m.ari_window_start
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAriWindowStart returns the old "ari_window_start" field's value of the Domain entity.
+// If the Domain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DomainMutation) OldAriWindowStart(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAriWindowStart is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAriWindowStart requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAriWindowStart: %w", err)
+	}
+	return oldValue.AriWindowStart, nil
+}
+
+// ClearAriWindowStart clears the value of the "ari_window_start" field.
+func (m *DomainMutation) ClearAriWindowStart() {
+	m.ari_window_start = nil
+	m.clearedFields[domain.FieldAriWindowStart] = struct{}{}
+}
+
+// AriWindowStartCleared returns if the "ari_window_start" field was cleared in this mutation.
+func (m *DomainMutation) AriWindowStartCleared() bool {
+	_, ok := m.clearedFields[domain.FieldAriWindowStart]
+	return ok
+}
+
+// ResetAriWindowStart resets all changes to the "ari_window_start" field.
+func (m *DomainMutation) ResetAriWindowStart() {
+	m.ari_window_start = nil
+	delete(m.clearedFields, domain.FieldAriWindowStart)
+}
+
+// SetAriWindowEnd sets the "ari_window_end" field.
+func (m *DomainMutation) SetAriWindowEnd(t time.Time) {
+	m.ari_window_end = &t
+}
+
+// AriWindowEnd returns the value of the "ari_window_end" field in the mutation.
+func (m *DomainMutation) AriWindowEnd() (r time.Time, exists bool) {
+	v := m.ari_window_end
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAriWindowEnd returns the old "ari_window_end" field's value of the Domain entity.
+// If the Domain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DomainMutation) OldAriWindowEnd(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAriWindowEnd is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAriWindowEnd requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAriWindowEnd: %w", err)
+	}
+	return oldValue.AriWindowEnd, nil
+}
+
+// ClearAriWindowEnd clears the value of the "ari_window_end" field.
+func (m *DomainMutation) ClearAriWindowEnd() {
+	m.ari_window_end = nil
+	m.clearedFields[domain.FieldAriWindowEnd] = struct{}{}
+}
+
+// AriWindowEndCleared returns if the "ari_window_end" field was cleared in this mutation.
+func (m *DomainMutation) AriWindowEndCleared() bool {
+	_, ok := m.clearedFields[domain.FieldAriWindowEnd]
+	return ok
+}
+
+// ResetAriWindowEnd resets all changes to the "ari_window_end" field.
+func (m *DomainMutation) ResetAriWindowEnd() {
+	m.ari_window_end = nil
+	delete(m.clearedFields, domain.FieldAriWindowEnd)
+}
+
+// SetAriRenewAt sets the "ari_renew_at" field.
+func (m *DomainMutation) SetAriRenewAt(t time.Time) {
+	m.ari_renew_at = &t
+}
+
+// AriRenewAt returns the value of the "ari_renew_at" field in the mutation.
+func (m *DomainMutation) AriRenewAt() (r time.Time, exists bool) {
+	v := m.ari_renew_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAriRenewAt returns the old "ari_renew_at" field's value of the Domain entity.
+// If the Domain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DomainMutation) OldAriRenewAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAriRenewAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAriRenewAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAriRenewAt: %w", err)
+	}
+	return oldValue.AriRenewAt, nil
+}
+
+// ClearAriRenewAt clears the value of the "ari_renew_at" field.
+func (m *DomainMutation) ClearAriRenewAt() {
+	m.ari_renew_at = nil
+	m.clearedFields[domain.FieldAriRenewAt] = struct{}{}
+}
+
+// AriRenewAtCleared returns if the "ari_renew_at" field was cleared in this mutation.
+func (m *DomainMutation) AriRenewAtCleared() bool {
+	_, ok := m.clearedFields[domain.FieldAriRenewAt]
+	return ok
+}
+
+// ResetAriRenewAt resets all changes to the "ari_renew_at" field.
+func (m *DomainMutation) ResetAriRenewAt() {
+	m.ari_renew_at = nil
+	delete(m.clearedFields, domain.FieldAriRenewAt)
+}
+
+// SetAriExplanationURL sets the "ari_explanation_url" field.
+func (m *DomainMutation) SetAriExplanationURL(s string) {
+	m.ari_explanation_url = &s
+}
+
+// AriExplanationURL returns the value of the "ari_explanation_url" field in the mutation.
+func (m *DomainMutation) AriExplanationURL() (r string, exists bool) {
+	v := m.ari_explanation_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAriExplanationURL returns the old "ari_explanation_url" field's value of the Domain entity.
+// If the Domain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DomainMutation) OldAriExplanationURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAriExplanationURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAriExplanationURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAriExplanationURL: %w", err)
+	}
+	return oldValue.AriExplanationURL, nil
+}
+
+// ClearAriExplanationURL clears the value of the "ari_explanation_url" field.
+func (m *DomainMutation) ClearAriExplanationURL() {
+	m.ari_explanation_url = nil
+	m.clearedFields[domain.FieldAriExplanationURL] = struct{}{}
+}
+
+// AriExplanationURLCleared returns if the "ari_explanation_url" field was cleared in this mutation.
+func (m *DomainMutation) AriExplanationURLCleared() bool {
+	_, ok := m.clearedFields[domain.FieldAriExplanationURL]
+	return ok
+}
+
+// ResetAriExplanationURL resets all changes to the "ari_explanation_url" field.
+func (m *DomainMutation) ResetAriExplanationURL() {
+	m.ari_explanation_url = nil
+	delete(m.clearedFields, domain.FieldAriExplanationURL)
+}
+
+// SetAriCheckedAt sets the "ari_checked_at" field.
+func (m *DomainMutation) SetAriCheckedAt(t time.Time) {
+	m.ari_checked_at = &t
+}
+
+// AriCheckedAt returns the value of the "ari_checked_at" field in the mutation.
+func (m *DomainMutation) AriCheckedAt() (r time.Time, exists bool) {
+	v := m.ari_checked_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAriCheckedAt returns the old "ari_checked_at" field's value of the Domain entity.
+// If the Domain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DomainMutation) OldAriCheckedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAriCheckedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAriCheckedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAriCheckedAt: %w", err)
+	}
+	return oldValue.AriCheckedAt, nil
+}
+
+// ClearAriCheckedAt clears the value of the "ari_checked_at" field.
+func (m *DomainMutation) ClearAriCheckedAt() {
+	m.ari_checked_at = nil
+	m.clearedFields[domain.FieldAriCheckedAt] = struct{}{}
+}
+
+// AriCheckedAtCleared returns if the "ari_checked_at" field was cleared in this mutation.
+func (m *DomainMutation) AriCheckedAtCleared() bool {
+	_, ok := m.clearedFields[domain.FieldAriCheckedAt]
+	return ok
+}
+
+// ResetAriCheckedAt resets all changes to the "ari_checked_at" field.
+func (m *DomainMutation) ResetAriCheckedAt() {
+	m.ari_checked_at = nil
+	delete(m.clearedFields, domain.FieldAriCheckedAt)
+}
+
+// SetAriNextCheckAt sets the "ari_next_check_at" field.
+func (m *DomainMutation) SetAriNextCheckAt(t time.Time) {
+	m.ari_next_check_at = &t
+}
+
+// AriNextCheckAt returns the value of the "ari_next_check_at" field in the mutation.
+func (m *DomainMutation) AriNextCheckAt() (r time.Time, exists bool) {
+	v := m.ari_next_check_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAriNextCheckAt returns the old "ari_next_check_at" field's value of the Domain entity.
+// If the Domain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DomainMutation) OldAriNextCheckAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAriNextCheckAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAriNextCheckAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAriNextCheckAt: %w", err)
+	}
+	return oldValue.AriNextCheckAt, nil
+}
+
+// ClearAriNextCheckAt clears the value of the "ari_next_check_at" field.
+func (m *DomainMutation) ClearAriNextCheckAt() {
+	m.ari_next_check_at = nil
+	m.clearedFields[domain.FieldAriNextCheckAt] = struct{}{}
+}
+
+// AriNextCheckAtCleared returns if the "ari_next_check_at" field was cleared in this mutation.
+func (m *DomainMutation) AriNextCheckAtCleared() bool {
+	_, ok := m.clearedFields[domain.FieldAriNextCheckAt]
+	return ok
+}
+
+// ResetAriNextCheckAt resets all changes to the "ari_next_check_at" field.
+func (m *DomainMutation) ResetAriNextCheckAt() {
+	m.ari_next_check_at = nil
+	delete(m.clearedFields, domain.FieldAriNextCheckAt)
+}
+
+// SetAriError sets the "ari_error" field.
+func (m *DomainMutation) SetAriError(s string) {
+	m.ari_error = &s
+}
+
+// AriError returns the value of the "ari_error" field in the mutation.
+func (m *DomainMutation) AriError() (r string, exists bool) {
+	v := m.ari_error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAriError returns the old "ari_error" field's value of the Domain entity.
+// If the Domain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DomainMutation) OldAriError(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAriError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAriError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAriError: %w", err)
+	}
+	return oldValue.AriError, nil
+}
+
+// ClearAriError clears the value of the "ari_error" field.
+func (m *DomainMutation) ClearAriError() {
+	m.ari_error = nil
+	m.clearedFields[domain.FieldAriError] = struct{}{}
+}
+
+// AriErrorCleared returns if the "ari_error" field was cleared in this mutation.
+func (m *DomainMutation) AriErrorCleared() bool {
+	_, ok := m.clearedFields[domain.FieldAriError]
+	return ok
+}
+
+// ResetAriError resets all changes to the "ari_error" field.
+func (m *DomainMutation) ResetAriError() {
+	m.ari_error = nil
+	delete(m.clearedFields, domain.FieldAriError)
+}
+
 // Where appends a list predicates to the DomainMutation builder.
 func (m *DomainMutation) Where(ps ...predicate.Domain) {
 	m.predicates = append(m.predicates, ps...)
@@ -5640,7 +6004,7 @@ func (m *DomainMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DomainMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 26)
 	if m.domain != nil {
 		fields = append(fields, domain.FieldDomain)
 	}
@@ -5695,6 +6059,30 @@ func (m *DomainMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, domain.FieldUpdatedAt)
 	}
+	if m.ari_cert_id != nil {
+		fields = append(fields, domain.FieldAriCertID)
+	}
+	if m.ari_window_start != nil {
+		fields = append(fields, domain.FieldAriWindowStart)
+	}
+	if m.ari_window_end != nil {
+		fields = append(fields, domain.FieldAriWindowEnd)
+	}
+	if m.ari_renew_at != nil {
+		fields = append(fields, domain.FieldAriRenewAt)
+	}
+	if m.ari_explanation_url != nil {
+		fields = append(fields, domain.FieldAriExplanationURL)
+	}
+	if m.ari_checked_at != nil {
+		fields = append(fields, domain.FieldAriCheckedAt)
+	}
+	if m.ari_next_check_at != nil {
+		fields = append(fields, domain.FieldAriNextCheckAt)
+	}
+	if m.ari_error != nil {
+		fields = append(fields, domain.FieldAriError)
+	}
 	return fields
 }
 
@@ -5739,6 +6127,22 @@ func (m *DomainMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case domain.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case domain.FieldAriCertID:
+		return m.AriCertID()
+	case domain.FieldAriWindowStart:
+		return m.AriWindowStart()
+	case domain.FieldAriWindowEnd:
+		return m.AriWindowEnd()
+	case domain.FieldAriRenewAt:
+		return m.AriRenewAt()
+	case domain.FieldAriExplanationURL:
+		return m.AriExplanationURL()
+	case domain.FieldAriCheckedAt:
+		return m.AriCheckedAt()
+	case domain.FieldAriNextCheckAt:
+		return m.AriNextCheckAt()
+	case domain.FieldAriError:
+		return m.AriError()
 	}
 	return nil, false
 }
@@ -5784,6 +6188,22 @@ func (m *DomainMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldCreatedAt(ctx)
 	case domain.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case domain.FieldAriCertID:
+		return m.OldAriCertID(ctx)
+	case domain.FieldAriWindowStart:
+		return m.OldAriWindowStart(ctx)
+	case domain.FieldAriWindowEnd:
+		return m.OldAriWindowEnd(ctx)
+	case domain.FieldAriRenewAt:
+		return m.OldAriRenewAt(ctx)
+	case domain.FieldAriExplanationURL:
+		return m.OldAriExplanationURL(ctx)
+	case domain.FieldAriCheckedAt:
+		return m.OldAriCheckedAt(ctx)
+	case domain.FieldAriNextCheckAt:
+		return m.OldAriNextCheckAt(ctx)
+	case domain.FieldAriError:
+		return m.OldAriError(ctx)
 	}
 	return nil, fmt.Errorf("unknown Domain field %s", name)
 }
@@ -5919,6 +6339,62 @@ func (m *DomainMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetUpdatedAt(v)
 		return nil
+	case domain.FieldAriCertID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAriCertID(v)
+		return nil
+	case domain.FieldAriWindowStart:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAriWindowStart(v)
+		return nil
+	case domain.FieldAriWindowEnd:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAriWindowEnd(v)
+		return nil
+	case domain.FieldAriRenewAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAriRenewAt(v)
+		return nil
+	case domain.FieldAriExplanationURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAriExplanationURL(v)
+		return nil
+	case domain.FieldAriCheckedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAriCheckedAt(v)
+		return nil
+	case domain.FieldAriNextCheckAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAriNextCheckAt(v)
+		return nil
+	case domain.FieldAriError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAriError(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Domain field %s", name)
 }
@@ -5997,6 +6473,30 @@ func (m *DomainMutation) ClearedFields() []string {
 	if m.FieldCleared(domain.FieldBlockedReason) {
 		fields = append(fields, domain.FieldBlockedReason)
 	}
+	if m.FieldCleared(domain.FieldAriCertID) {
+		fields = append(fields, domain.FieldAriCertID)
+	}
+	if m.FieldCleared(domain.FieldAriWindowStart) {
+		fields = append(fields, domain.FieldAriWindowStart)
+	}
+	if m.FieldCleared(domain.FieldAriWindowEnd) {
+		fields = append(fields, domain.FieldAriWindowEnd)
+	}
+	if m.FieldCleared(domain.FieldAriRenewAt) {
+		fields = append(fields, domain.FieldAriRenewAt)
+	}
+	if m.FieldCleared(domain.FieldAriExplanationURL) {
+		fields = append(fields, domain.FieldAriExplanationURL)
+	}
+	if m.FieldCleared(domain.FieldAriCheckedAt) {
+		fields = append(fields, domain.FieldAriCheckedAt)
+	}
+	if m.FieldCleared(domain.FieldAriNextCheckAt) {
+		fields = append(fields, domain.FieldAriNextCheckAt)
+	}
+	if m.FieldCleared(domain.FieldAriError) {
+		fields = append(fields, domain.FieldAriError)
+	}
 	return fields
 }
 
@@ -6043,6 +6543,30 @@ func (m *DomainMutation) ClearField(name string) error {
 		return nil
 	case domain.FieldBlockedReason:
 		m.ClearBlockedReason()
+		return nil
+	case domain.FieldAriCertID:
+		m.ClearAriCertID()
+		return nil
+	case domain.FieldAriWindowStart:
+		m.ClearAriWindowStart()
+		return nil
+	case domain.FieldAriWindowEnd:
+		m.ClearAriWindowEnd()
+		return nil
+	case domain.FieldAriRenewAt:
+		m.ClearAriRenewAt()
+		return nil
+	case domain.FieldAriExplanationURL:
+		m.ClearAriExplanationURL()
+		return nil
+	case domain.FieldAriCheckedAt:
+		m.ClearAriCheckedAt()
+		return nil
+	case domain.FieldAriNextCheckAt:
+		m.ClearAriNextCheckAt()
+		return nil
+	case domain.FieldAriError:
+		m.ClearAriError()
 		return nil
 	}
 	return fmt.Errorf("unknown Domain nullable field %s", name)
@@ -6105,6 +6629,30 @@ func (m *DomainMutation) ResetField(name string) error {
 		return nil
 	case domain.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case domain.FieldAriCertID:
+		m.ResetAriCertID()
+		return nil
+	case domain.FieldAriWindowStart:
+		m.ResetAriWindowStart()
+		return nil
+	case domain.FieldAriWindowEnd:
+		m.ResetAriWindowEnd()
+		return nil
+	case domain.FieldAriRenewAt:
+		m.ResetAriRenewAt()
+		return nil
+	case domain.FieldAriExplanationURL:
+		m.ResetAriExplanationURL()
+		return nil
+	case domain.FieldAriCheckedAt:
+		m.ResetAriCheckedAt()
+		return nil
+	case domain.FieldAriNextCheckAt:
+		m.ResetAriNextCheckAt()
+		return nil
+	case domain.FieldAriError:
+		m.ResetAriError()
 		return nil
 	}
 	return fmt.Errorf("unknown Domain field %s", name)
@@ -6763,24 +7311,27 @@ func (m *NotificationChannelMutation) ResetEdge(name string) error {
 // RenewTaskMutation represents an operation that mutates the RenewTask nodes in the graph.
 type RenewTaskMutation struct {
 	config
-	op             Op
-	typ            string
-	id             *string
-	domain         *string
-	status         *renewtask.Status
-	trigger        *renewtask.Trigger
-	log            *[]model.TaskLogEntry
-	appendlog      []model.TaskLogEntry
-	error_message  *string
-	error_code     *string
-	failed_account *string
-	started_at     *time.Time
-	finished_at    *time.Time
-	created_at     *time.Time
-	clearedFields  map[string]struct{}
-	done           bool
-	oldValue       func(context.Context) (*RenewTask, error)
-	predicates     []predicate.RenewTask
+	op               Op
+	typ              string
+	id               *string
+	domain           *string
+	status           *renewtask.Status
+	trigger          *renewtask.Trigger
+	renew_basis      *renewtask.RenewBasis
+	profile          *string
+	replaces_cert_id *string
+	log              *[]model.TaskLogEntry
+	appendlog        []model.TaskLogEntry
+	error_message    *string
+	error_code       *string
+	failed_account   *string
+	started_at       *time.Time
+	finished_at      *time.Time
+	created_at       *time.Time
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*RenewTask, error)
+	predicates       []predicate.RenewTask
 }
 
 var _ ent.Mutation = (*RenewTaskMutation)(nil)
@@ -6993,6 +7544,153 @@ func (m *RenewTaskMutation) OldTrigger(ctx context.Context) (v renewtask.Trigger
 // ResetTrigger resets all changes to the "trigger" field.
 func (m *RenewTaskMutation) ResetTrigger() {
 	m.trigger = nil
+}
+
+// SetRenewBasis sets the "renew_basis" field.
+func (m *RenewTaskMutation) SetRenewBasis(rb renewtask.RenewBasis) {
+	m.renew_basis = &rb
+}
+
+// RenewBasis returns the value of the "renew_basis" field in the mutation.
+func (m *RenewTaskMutation) RenewBasis() (r renewtask.RenewBasis, exists bool) {
+	v := m.renew_basis
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRenewBasis returns the old "renew_basis" field's value of the RenewTask entity.
+// If the RenewTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RenewTaskMutation) OldRenewBasis(ctx context.Context) (v renewtask.RenewBasis, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRenewBasis is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRenewBasis requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRenewBasis: %w", err)
+	}
+	return oldValue.RenewBasis, nil
+}
+
+// ClearRenewBasis clears the value of the "renew_basis" field.
+func (m *RenewTaskMutation) ClearRenewBasis() {
+	m.renew_basis = nil
+	m.clearedFields[renewtask.FieldRenewBasis] = struct{}{}
+}
+
+// RenewBasisCleared returns if the "renew_basis" field was cleared in this mutation.
+func (m *RenewTaskMutation) RenewBasisCleared() bool {
+	_, ok := m.clearedFields[renewtask.FieldRenewBasis]
+	return ok
+}
+
+// ResetRenewBasis resets all changes to the "renew_basis" field.
+func (m *RenewTaskMutation) ResetRenewBasis() {
+	m.renew_basis = nil
+	delete(m.clearedFields, renewtask.FieldRenewBasis)
+}
+
+// SetProfile sets the "profile" field.
+func (m *RenewTaskMutation) SetProfile(s string) {
+	m.profile = &s
+}
+
+// Profile returns the value of the "profile" field in the mutation.
+func (m *RenewTaskMutation) Profile() (r string, exists bool) {
+	v := m.profile
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProfile returns the old "profile" field's value of the RenewTask entity.
+// If the RenewTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RenewTaskMutation) OldProfile(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProfile is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProfile requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProfile: %w", err)
+	}
+	return oldValue.Profile, nil
+}
+
+// ClearProfile clears the value of the "profile" field.
+func (m *RenewTaskMutation) ClearProfile() {
+	m.profile = nil
+	m.clearedFields[renewtask.FieldProfile] = struct{}{}
+}
+
+// ProfileCleared returns if the "profile" field was cleared in this mutation.
+func (m *RenewTaskMutation) ProfileCleared() bool {
+	_, ok := m.clearedFields[renewtask.FieldProfile]
+	return ok
+}
+
+// ResetProfile resets all changes to the "profile" field.
+func (m *RenewTaskMutation) ResetProfile() {
+	m.profile = nil
+	delete(m.clearedFields, renewtask.FieldProfile)
+}
+
+// SetReplacesCertID sets the "replaces_cert_id" field.
+func (m *RenewTaskMutation) SetReplacesCertID(s string) {
+	m.replaces_cert_id = &s
+}
+
+// ReplacesCertID returns the value of the "replaces_cert_id" field in the mutation.
+func (m *RenewTaskMutation) ReplacesCertID() (r string, exists bool) {
+	v := m.replaces_cert_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReplacesCertID returns the old "replaces_cert_id" field's value of the RenewTask entity.
+// If the RenewTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RenewTaskMutation) OldReplacesCertID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReplacesCertID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReplacesCertID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReplacesCertID: %w", err)
+	}
+	return oldValue.ReplacesCertID, nil
+}
+
+// ClearReplacesCertID clears the value of the "replaces_cert_id" field.
+func (m *RenewTaskMutation) ClearReplacesCertID() {
+	m.replaces_cert_id = nil
+	m.clearedFields[renewtask.FieldReplacesCertID] = struct{}{}
+}
+
+// ReplacesCertIDCleared returns if the "replaces_cert_id" field was cleared in this mutation.
+func (m *RenewTaskMutation) ReplacesCertIDCleared() bool {
+	_, ok := m.clearedFields[renewtask.FieldReplacesCertID]
+	return ok
+}
+
+// ResetReplacesCertID resets all changes to the "replaces_cert_id" field.
+func (m *RenewTaskMutation) ResetReplacesCertID() {
+	m.replaces_cert_id = nil
+	delete(m.clearedFields, renewtask.FieldReplacesCertID)
 }
 
 // SetLog sets the "log" field.
@@ -7375,7 +8073,7 @@ func (m *RenewTaskMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RenewTaskMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 13)
 	if m.domain != nil {
 		fields = append(fields, renewtask.FieldDomain)
 	}
@@ -7384,6 +8082,15 @@ func (m *RenewTaskMutation) Fields() []string {
 	}
 	if m.trigger != nil {
 		fields = append(fields, renewtask.FieldTrigger)
+	}
+	if m.renew_basis != nil {
+		fields = append(fields, renewtask.FieldRenewBasis)
+	}
+	if m.profile != nil {
+		fields = append(fields, renewtask.FieldProfile)
+	}
+	if m.replaces_cert_id != nil {
+		fields = append(fields, renewtask.FieldReplacesCertID)
 	}
 	if m.log != nil {
 		fields = append(fields, renewtask.FieldLog)
@@ -7420,6 +8127,12 @@ func (m *RenewTaskMutation) Field(name string) (ent.Value, bool) {
 		return m.Status()
 	case renewtask.FieldTrigger:
 		return m.Trigger()
+	case renewtask.FieldRenewBasis:
+		return m.RenewBasis()
+	case renewtask.FieldProfile:
+		return m.Profile()
+	case renewtask.FieldReplacesCertID:
+		return m.ReplacesCertID()
 	case renewtask.FieldLog:
 		return m.Log()
 	case renewtask.FieldErrorMessage:
@@ -7449,6 +8162,12 @@ func (m *RenewTaskMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldStatus(ctx)
 	case renewtask.FieldTrigger:
 		return m.OldTrigger(ctx)
+	case renewtask.FieldRenewBasis:
+		return m.OldRenewBasis(ctx)
+	case renewtask.FieldProfile:
+		return m.OldProfile(ctx)
+	case renewtask.FieldReplacesCertID:
+		return m.OldReplacesCertID(ctx)
 	case renewtask.FieldLog:
 		return m.OldLog(ctx)
 	case renewtask.FieldErrorMessage:
@@ -7492,6 +8211,27 @@ func (m *RenewTaskMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTrigger(v)
+		return nil
+	case renewtask.FieldRenewBasis:
+		v, ok := value.(renewtask.RenewBasis)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRenewBasis(v)
+		return nil
+	case renewtask.FieldProfile:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProfile(v)
+		return nil
+	case renewtask.FieldReplacesCertID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReplacesCertID(v)
 		return nil
 	case renewtask.FieldLog:
 		v, ok := value.([]model.TaskLogEntry)
@@ -7572,6 +8312,15 @@ func (m *RenewTaskMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *RenewTaskMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(renewtask.FieldRenewBasis) {
+		fields = append(fields, renewtask.FieldRenewBasis)
+	}
+	if m.FieldCleared(renewtask.FieldProfile) {
+		fields = append(fields, renewtask.FieldProfile)
+	}
+	if m.FieldCleared(renewtask.FieldReplacesCertID) {
+		fields = append(fields, renewtask.FieldReplacesCertID)
+	}
 	if m.FieldCleared(renewtask.FieldLog) {
 		fields = append(fields, renewtask.FieldLog)
 	}
@@ -7604,6 +8353,15 @@ func (m *RenewTaskMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *RenewTaskMutation) ClearField(name string) error {
 	switch name {
+	case renewtask.FieldRenewBasis:
+		m.ClearRenewBasis()
+		return nil
+	case renewtask.FieldProfile:
+		m.ClearProfile()
+		return nil
+	case renewtask.FieldReplacesCertID:
+		m.ClearReplacesCertID()
+		return nil
 	case renewtask.FieldLog:
 		m.ClearLog()
 		return nil
@@ -7638,6 +8396,15 @@ func (m *RenewTaskMutation) ResetField(name string) error {
 		return nil
 	case renewtask.FieldTrigger:
 		m.ResetTrigger()
+		return nil
+	case renewtask.FieldRenewBasis:
+		m.ResetRenewBasis()
+		return nil
+	case renewtask.FieldProfile:
+		m.ResetProfile()
+		return nil
+	case renewtask.FieldReplacesCertID:
+		m.ResetReplacesCertID()
 		return nil
 	case renewtask.FieldLog:
 		m.ResetLog()

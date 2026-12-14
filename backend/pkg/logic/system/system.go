@@ -35,11 +35,6 @@ func (s *Server) GetSystemStatus(ctx context.Context, _ *certshipv1.GetSystemSta
 	}
 
 	db := database.GetClient()
-	settings, err := database.GetAppSettings(ctx)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
-	}
-
 	states, err := management.Load(ctx, obs.Result)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
@@ -58,8 +53,7 @@ func (s *Server) GetSystemStatus(ctx context.Context, _ *certshipv1.GetSystemSta
 	now := time.Now().UTC()
 	activeKeyCount := countActiveKeys(keys, now)
 
-	threshold := now.Add(time.Duration(settings.RenewBeforeDays) * 24 * time.Hour)
-	stats := countDomainStats(obs.Result.Domains, states, threshold)
+	stats := countDomainStats(obs.Result.Domains, states, now)
 
 	accountStatuses := make([]*certshipv1.AccountScanStatus, 0, len(accounts))
 	for _, acc := range accounts {
@@ -90,7 +84,7 @@ func (s *Server) GetSystemStatus(ctx context.Context, _ *certshipv1.GetSystemSta
 		FromCache:           obs.FromCache,
 		CoverageComplete:    obs.Result.Complete(),
 		TotalDomains:        model.ClampUint32(len(obs.Result.Domains)),
-		ExpiringSoonCount:   stats.expiringSoon,
+		RenewDueSoonCount:   stats.renewDueSoon,
 		BlockedCount:        stats.blocked,
 		OwnershipIssueCount: stats.ownershipIssues,
 		ActiveApiKeyCount:   activeKeyCount,
@@ -111,23 +105,28 @@ func countActiveKeys(keys []*ent.APIKey, now time.Time) uint32 {
 
 // domainStats 是系统概览里的域名计数。
 type domainStats struct {
-	expiringSoon    uint32
+	renewDueSoon    uint32
 	blocked         uint32
 	ownershipIssues uint32
 }
 
-// countDomainStats 统计即将过期、被阻塞与存在归属错配的域名数。
-func countDomainStats(domains []discovery.DomainInfo, states map[string]*ent.Domain, threshold time.Time) domainStats {
+// renewDueSoonWindow 是仪表盘"即将续期"的统计窗口。
+const renewDueSoonWindow = 7 * 24 * time.Hour
+
+// countDomainStats 统计即将续期、被阻塞与存在归属错配的域名数。
+// 即将续期只统计托管中的域名:按续期规则已到或 7 天内将到续期时间;云上证书查询失败的不计入。
+func countDomainStats(domains []discovery.DomainInfo, states map[string]*ent.Domain, now time.Time) domainStats {
 	var stats domainStats
 	for _, info := range domains {
-		if st := states[info.Domain]; st != nil && st.BlockedReason != "" {
+		st := states[info.Domain]
+		if st != nil && st.BlockedReason != "" {
 			stats.blocked++
 		}
 		if len(info.OwnershipIssues) > 0 {
 			stats.ownershipIssues++
 		}
-		if cert := info.CloudCert(); cert != nil && !cert.ValidEndDate.After(threshold) {
-			stats.expiringSoon++
+		if st != nil && st.Managed && management.PlanFor(info, st, now).Due(now.Add(renewDueSoonWindow)) {
+			stats.renewDueSoon++
 		}
 	}
 	return stats

@@ -207,8 +207,14 @@ type RenewTaskItem struct {
 	ErrorCode     string                 `protobuf:"bytes,10,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
 	FailedAccount string                 `protobuf:"bytes,11,opt,name=failed_account,json=failedAccount,proto3" json:"failed_account,omitempty"`
 	LogCount      uint32                 `protobuf:"varint,12,opt,name=log_count,json=logCount,proto3" json:"log_count,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// 续期依据：missing / expired / ari / lifetime / undeployed / manual；引入该字段前的历史任务为空
+	RenewBasis string `protobuf:"bytes,13,opt,name=renew_basis,json=renewBasis,proto3" json:"renew_basis,omitempty"`
+	// 签发时申请的证书 profile，复用已有证书时为空
+	Profile string `protobuf:"bytes,14,opt,name=profile,proto3" json:"profile,omitempty"`
+	// 订单声明替换的旧证书 ARI 证书 ID，未声明或被 CA 拒绝时为空
+	ReplacesCertId string `protobuf:"bytes,15,opt,name=replaces_cert_id,json=replacesCertId,proto3" json:"replaces_cert_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *RenewTaskItem) Reset() {
@@ -323,6 +329,27 @@ func (x *RenewTaskItem) GetLogCount() uint32 {
 		return x.LogCount
 	}
 	return 0
+}
+
+func (x *RenewTaskItem) GetRenewBasis() string {
+	if x != nil {
+		return x.RenewBasis
+	}
+	return ""
+}
+
+func (x *RenewTaskItem) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *RenewTaskItem) GetReplacesCertId() string {
+	if x != nil {
+		return x.ReplacesCertId
+	}
+	return ""
 }
 
 type TaskLogEntry struct {
@@ -569,7 +596,7 @@ const file_certship_v1_renew_task_proto_rawDesc = "" +
 	"\x13GetRenewTaskRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"F\n" +
 	"\x14GetRenewTaskResponse\x12.\n" +
-	"\x04task\x18\x01 \x01(\v2\x1a.certship.v1.RenewTaskItemR\x04task\"\xfd\x02\n" +
+	"\x04task\x18\x01 \x01(\v2\x1a.certship.v1.RenewTaskItemR\x04task\"\xe2\x03\n" +
 	"\rRenewTaskItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06domain\x18\x02 \x01(\tR\x06domain\x12\x16\n" +
@@ -587,7 +614,11 @@ const file_certship_v1_renew_task_proto_rawDesc = "" +
 	"error_code\x18\n" +
 	" \x01(\tR\terrorCode\x12%\n" +
 	"\x0efailed_account\x18\v \x01(\tR\rfailedAccount\x12\x1b\n" +
-	"\tlog_count\x18\f \x01(\rR\blogCount\"<\n" +
+	"\tlog_count\x18\f \x01(\rR\blogCount\x12\x1f\n" +
+	"\vrenew_basis\x18\r \x01(\tR\n" +
+	"renewBasis\x12\x18\n" +
+	"\aprofile\x18\x0e \x01(\tR\aprofile\x12(\n" +
+	"\x10replaces_cert_id\x18\x0f \x01(\tR\x0ereplacesCertId\"<\n" +
 	"\fTaskLogEntry\x12\x12\n" +
 	"\x04time\x18\x01 \x01(\tR\x04time\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\"\xbc\x01\n" +

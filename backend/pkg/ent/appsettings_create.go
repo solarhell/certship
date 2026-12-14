@@ -62,16 +62,16 @@ func (_c *AppSettingsCreate) SetNillableScanInterval(v *string) *AppSettingsCrea
 	return _c
 }
 
-// SetRenewBeforeDays sets the "renew_before_days" field.
-func (_c *AppSettingsCreate) SetRenewBeforeDays(v int) *AppSettingsCreate {
-	_c.mutation.SetRenewBeforeDays(v)
+// SetAcmeProfile sets the "acme_profile" field.
+func (_c *AppSettingsCreate) SetAcmeProfile(v appsettings.AcmeProfile) *AppSettingsCreate {
+	_c.mutation.SetAcmeProfile(v)
 	return _c
 }
 
-// SetNillableRenewBeforeDays sets the "renew_before_days" field if the given value is not nil.
-func (_c *AppSettingsCreate) SetNillableRenewBeforeDays(v *int) *AppSettingsCreate {
+// SetNillableAcmeProfile sets the "acme_profile" field if the given value is not nil.
+func (_c *AppSettingsCreate) SetNillableAcmeProfile(v *appsettings.AcmeProfile) *AppSettingsCreate {
 	if v != nil {
-		_c.SetRenewBeforeDays(*v)
+		_c.SetAcmeProfile(*v)
 	}
 	return _c
 }
@@ -163,9 +163,9 @@ func (_c *AppSettingsCreate) defaults() {
 		v := appsettings.DefaultScanInterval
 		_c.mutation.SetScanInterval(v)
 	}
-	if _, ok := _c.mutation.RenewBeforeDays(); !ok {
-		v := appsettings.DefaultRenewBeforeDays
-		_c.mutation.SetRenewBeforeDays(v)
+	if _, ok := _c.mutation.AcmeProfile(); !ok {
+		v := appsettings.DefaultAcmeProfile
+		_c.mutation.SetAcmeProfile(v)
 	}
 	if _, ok := _c.mutation.DNSResolvers(); !ok {
 		v := appsettings.DefaultDNSResolvers
@@ -187,12 +187,12 @@ func (_c *AppSettingsCreate) check() error {
 			return &ValidationError{Name: "scan_interval", err: fmt.Errorf(`ent: validator failed for field "AppSettings.scan_interval": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.RenewBeforeDays(); !ok {
-		return &ValidationError{Name: "renew_before_days", err: errors.New(`ent: missing required field "AppSettings.renew_before_days"`)}
+	if _, ok := _c.mutation.AcmeProfile(); !ok {
+		return &ValidationError{Name: "acme_profile", err: errors.New(`ent: missing required field "AppSettings.acme_profile"`)}
 	}
-	if v, ok := _c.mutation.RenewBeforeDays(); ok {
-		if err := appsettings.RenewBeforeDaysValidator(v); err != nil {
-			return &ValidationError{Name: "renew_before_days", err: fmt.Errorf(`ent: validator failed for field "AppSettings.renew_before_days": %w`, err)}
+	if v, ok := _c.mutation.AcmeProfile(); ok {
+		if err := appsettings.AcmeProfileValidator(v); err != nil {
+			return &ValidationError{Name: "acme_profile", err: fmt.Errorf(`ent: validator failed for field "AppSettings.acme_profile": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.DNSResolvers(); !ok {
@@ -258,9 +258,9 @@ func (_c *AppSettingsCreate) createSpec() (*AppSettings, *sqlgraph.CreateSpec) {
 		_spec.SetField(appsettings.FieldScanInterval, field.TypeString, value)
 		_node.ScanInterval = value
 	}
-	if value, ok := _c.mutation.RenewBeforeDays(); ok {
-		_spec.SetField(appsettings.FieldRenewBeforeDays, field.TypeInt, value)
-		_node.RenewBeforeDays = value
+	if value, ok := _c.mutation.AcmeProfile(); ok {
+		_spec.SetField(appsettings.FieldAcmeProfile, field.TypeEnum, value)
+		_node.AcmeProfile = value
 	}
 	if value, ok := _c.mutation.DNSResolvers(); ok {
 		_spec.SetField(appsettings.FieldDNSResolvers, field.TypeString, value)
