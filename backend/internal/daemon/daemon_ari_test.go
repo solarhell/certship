@@ -89,6 +89,14 @@ func ariObserve(t *testing.T, db *ent.Client, opts []daemon.Option, firstID stri
 	if dom.AriRenewAt.Before(*dom.AriWindowStart) || dom.AriRenewAt.After(*dom.AriWindowEnd) || !dom.AriWindowStart.After(time.Now()) {
 		t.Fatalf("renew_at %s outside window %s ~ %s", dom.AriRenewAt, dom.AriWindowStart, dom.AriWindowEnd)
 	}
+
+	// 未到 Retry-After 给出的下次查询时间：再跑一轮不重新查询 ARI，也不建任务。
+	checkedAt := *dom.AriCheckedAt
+	runOneCycle(t, db, opts)
+	onlyTask(t, db, 1)
+	if again := ariState(t, db); again.AriCheckedAt == nil || !again.AriCheckedAt.Equal(checkedAt) {
+		t.Fatalf("ARI re-queried before next_check_at: %v -> %v", checkedAt, again.AriCheckedAt)
+	}
 }
 
 // ariIncidentRenewal 第三轮：CA 把窗口提前到过去（模拟吊销预警），按 ARI 立即续期并声明替换旧证书。
