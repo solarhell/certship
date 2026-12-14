@@ -13,12 +13,25 @@ import (
 	"github.com/solarhell/certship/pkg/model"
 )
 
-func NewServer() certshipv1connect.AppSettingsServiceHandler {
-	return &Server{logger: zap.L().Named("app_settings")}
+// Option 调整 AppSettingsService 行为。
+type Option func(*Server)
+
+// WithOnUpdate 在配置更新成功后调用 fn（例如通知 daemon 立即重置扫描定时器）。
+func WithOnUpdate(fn func()) Option {
+	return func(s *Server) { s.onUpdate = fn }
+}
+
+func NewServer(opts ...Option) certshipv1connect.AppSettingsServiceHandler {
+	s := &Server{logger: zap.L().Named("app_settings"), onUpdate: nil}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 type Server struct {
-	logger *zap.Logger
+	logger   *zap.Logger
+	onUpdate func()
 }
 
 func (s *Server) GetAppSettings(ctx context.Context, _ *certshipv1.GetAppSettingsRequest) (*certshipv1.GetAppSettingsResponse, error) {
@@ -64,6 +77,10 @@ func (s *Server) UpdateAppSettings(ctx context.Context, req *certshipv1.UpdateAp
 	if err = updater.Exec(ctx); err != nil {
 		s.logger.Error("更新配置失败", zap.Error(err))
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+	}
+
+	if s.onUpdate != nil {
+		s.onUpdate()
 	}
 
 	return &certshipv1.UpdateAppSettingsResponse{}, nil

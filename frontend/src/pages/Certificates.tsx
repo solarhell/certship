@@ -114,7 +114,7 @@ export default function Certificates() {
   }, []);
 
   const triggerAutoRefresh = useCallback(() => {
-    triggerRefresh(true);
+    triggerRefresh(false);
   }, [triggerRefresh]);
 
   const { interval: refreshInterval, setInterval: setRefreshInterval } =

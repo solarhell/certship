@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	alioss "github.com/aliyun/alibabacloud-oss-go-sdk-v2/oss"
@@ -77,14 +78,28 @@ func NewScanner(logger *zap.Logger, opts ...ScannerOption) *Scanner {
 	return s
 }
 
+// bucketCnameConcurrency 单账号内并发查询 bucket CNAME 的上限，
+// 既能大幅缩短多 bucket 扫描耗时，也避免瞬时打满 OSS 管控接口或连接数。
+const bucketCnameConcurrency = 8
+
+type bucketEntry struct {
+	name   string
+	region string
+}
+
+type bucketCnameOutcome struct {
+	domains []DomainInfo
+	err     error
+}
+
 // ScanAccount 扫描单个账号下所有 bucket 的自定义域名。
 // 列 bucket 失败时返回 error(整个账号不可信);单个 bucket 的 ListCname 失败只是
 // 不计入 CoveredBuckets,不影响其它 bucket。
 func (s *Scanner) ScanAccount(ctx context.Context, account *ent.CloudAccount) (ScanResult, error) {
-	client := s.client(account.AccessKeyID, account.AccessKeySecret, "cn-hangzhou")
+	listClient := s.client(account.AccessKeyID, account.AccessKeySecret, "cn-hangzhou")
 
-	var result ScanResult
-	p := client.NewListBucketsPaginator(new(alioss.ListBucketsRequest))
+	var buckets []bucketEntry
+	p := listClient.NewListBucketsPaginator(new(alioss.ListBucketsRequest))
 	for p.HasNext() {
 		page, err := p.NextPage(ctx)
 		if err != nil {
@@ -92,32 +107,69 @@ func (s *Scanner) ScanAccount(ctx context.Context, account *ent.CloudAccount) (S
 		}
 		for _, bucket := range page.Buckets {
 			bucketName := alioss.ToString(bucket.Name)
-			result.Buckets = append(result.Buckets, bucketName)
 			location := alioss.ToString(bucket.Location)
 			region := strings.TrimPrefix(location, "oss-")
-
-			bucketDomains, listErr := s.listBucketCnames(ctx, account, bucketName, region)
-			if listErr != nil {
-				s.logger.Warn("获取 bucket CNAME 失败，本轮资源观测不完整",
-					zap.String("bucket", bucketName),
-					zap.String("region", region),
-					zap.Error(listErr),
-				)
-				continue
-			}
-			result.Domains = append(result.Domains, bucketDomains...)
-			result.CoveredBuckets = append(result.CoveredBuckets, bucketName)
+			buckets = append(buckets, bucketEntry{name: bucketName, region: region})
 		}
 	}
 	if err := ctx.Err(); err != nil {
 		return ScanResult{}, err
 	}
+
+	// 按 region 复用 OSS client，避免为每个 bucket 重复建立 TCP/TLS 连接池。
+	clientsByRegion := make(map[string]*alioss.Client)
+	clientsByRegion["cn-hangzhou"] = listClient
+	for _, b := range buckets {
+		if _, ok := clientsByRegion[b.region]; !ok {
+			clientsByRegion[b.region] = s.client(account.AccessKeyID, account.AccessKeySecret, b.region)
+		}
+	}
+
+	outcomes := make([]bucketCnameOutcome, len(buckets))
+	sem := make(chan struct{}, bucketCnameConcurrency)
+	var wg sync.WaitGroup
+	for i, b := range buckets {
+		select {
+		case <-ctx.Done():
+			wg.Wait()
+			return ScanResult{}, ctx.Err()
+		case sem <- struct{}{}:
+		}
+		wg.Add(1)
+		go func(idx int, entry bucketEntry, client *alioss.Client) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			domains, listErr := s.listBucketCnamesWithClient(ctx, client, account, entry.name, entry.region)
+			outcomes[idx] = bucketCnameOutcome{domains: domains, err: listErr}
+		}(i, b, clientsByRegion[b.region])
+	}
+	wg.Wait()
+	if err := ctx.Err(); err != nil {
+		return ScanResult{}, err
+	}
+
+	result := ScanResult{
+		Domains:        nil,
+		CoveredBuckets: make([]string, 0, len(buckets)),
+		Buckets:        make([]string, 0, len(buckets)),
+	}
+	for i, b := range buckets {
+		result.Buckets = append(result.Buckets, b.name)
+		if outcomes[i].err != nil {
+			s.logger.Warn("获取 bucket CNAME 失败，本轮资源观测不完整",
+				zap.String("bucket", b.name),
+				zap.String("region", b.region),
+				zap.Error(outcomes[i].err),
+			)
+			continue
+		}
+		result.Domains = append(result.Domains, outcomes[i].domains...)
+		result.CoveredBuckets = append(result.CoveredBuckets, b.name)
+	}
 	return result, nil
 }
 
-func (s *Scanner) listBucketCnames(ctx context.Context, account *ent.CloudAccount, bucket, region string) ([]DomainInfo, error) {
-	client := s.client(account.AccessKeyID, account.AccessKeySecret, region)
-
+func (s *Scanner) listBucketCnamesWithClient(ctx context.Context, client *alioss.Client, account *ent.CloudAccount, bucket, region string) ([]DomainInfo, error) {
 	result, err := client.ListCname(ctx, &alioss.ListCnameRequest{
 		Bucket:        new(bucket),
 		RequestCommon: noRequestCommon(),

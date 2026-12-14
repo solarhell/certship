@@ -114,7 +114,7 @@ var (
 		{Name: "id", Type: field.TypeString, Unique: true, Comment: "固定为 default，单行配置"},
 		{Name: "acme_account_key", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "ACME 账号私钥 PEM，首次注册后写入"},
 		{Name: "acme_registration", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "ACME 注册信息 JSON，首次注册后写入"},
-		{Name: "scan_interval", Type: field.TypeString, Comment: "扫描间隔，Go duration 格式", Default: "24h"},
+		{Name: "scan_interval", Type: field.TypeString, Comment: "扫描间隔，Go duration 格式", Default: "10m"},
 		{Name: "renew_before_days", Type: field.TypeInt, Comment: "证书到期前多少天续期", Default: 30},
 		{Name: "dns_resolvers", Type: field.TypeString, Comment: "做 zone 探测与 DNS-01 校验时使用的递归 DNS,逗号分隔的 host:port", Default: "223.5.5.5:53,119.29.29.29:53"},
 		{Name: "jwt_secret", Type: field.TypeString, Nullable: true, Comment: "JWT 签名密钥，首次启动时自动生成"},

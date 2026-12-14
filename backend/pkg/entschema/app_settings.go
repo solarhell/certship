@@ -31,7 +31,7 @@ func (AppSettings) Fields() []ent.Field {
 
 		field.String("scan_interval").
 			NotEmpty().
-			Default("24h").
+			Default("10m").
 			Validate(validDuration("scan_interval")).
 			Comment("扫描间隔，Go duration 格式"),
 		field.Int("renew_before_days").Min(1).Max(60).Default(30).Comment("证书到期前多少天续期"),

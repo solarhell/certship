@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -166,5 +168,61 @@ func TestFindCnameRequiresBucket(t *testing.T) {
 	scanner := oss.NewScanner(zap.NewNop())
 	if _, err := scanner.FindCname(t.Context(), testAccount(), "", "cn-hangzhou", "test.example.com"); err == nil || errors.Is(err, oss.ErrCnameNotFound) {
 		t.Fatalf("missing bucket must be a query error, got %v", err)
+	}
+}
+
+func TestScanAccountConcurrentBucketsPreserveOrder(t *testing.T) {
+	t.Parallel()
+	var inFlight, maxInFlight atomic.Int32
+	gate := make(chan struct{})
+	var openGate sync.Once
+	scanner := scannerFor(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/xml")
+		if isBucketList(r) {
+			_, _ = fmt.Fprint(w, `<ListAllMyBucketsResult><Buckets>`+
+				`<Bucket><Name>bucket-1</Name><Location>oss-cn-hangzhou</Location></Bucket>`+
+				`<Bucket><Name>bucket-2</Name><Location>oss-cn-hangzhou</Location></Bucket>`+
+				`<Bucket><Name>bucket-3</Name><Location>oss-cn-hongkong</Location></Bucket>`+
+				`</Buckets><IsTruncated>false</IsTruncated></ListAllMyBucketsResult>`)
+			return
+		}
+		cur := inFlight.Add(1)
+		recordMax(&maxInFlight, cur)
+		if cur >= 2 {
+			openGate.Do(func() { close(gate) })
+		}
+		select {
+		case <-gate:
+		case <-time.After(2 * time.Second):
+		}
+		inFlight.Add(-1)
+
+		bucket := strings.Trim(r.URL.Path, "/")
+		_, _ = fmt.Fprintf(w, `<ListCnameResult><Cname><Domain>%s.example.com</Domain><Status>Enabled</Status></Cname></ListCnameResult>`, bucket)
+	})
+	result, err := scanner.ScanAccount(t.Context(), testAccount())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if maxInFlight.Load() < 2 {
+		t.Fatalf("expected concurrent bucket ListCname calls, maxInFlight=%d", maxInFlight.Load())
+	}
+	want := []string{"bucket-1.example.com", "bucket-2.example.com", "bucket-3.example.com"}
+	if len(result.Domains) != len(want) {
+		t.Fatalf("got %d domains, want %d", len(result.Domains), len(want))
+	}
+	for i, w := range want {
+		if result.Domains[i].Domain != w {
+			t.Fatalf("domain[%d] = %s, want %s", i, result.Domains[i].Domain, w)
+		}
+	}
+}
+
+func recordMax(target *atomic.Int32, val int32) {
+	for {
+		prev := target.Load()
+		if val <= prev || target.CompareAndSwap(prev, val) {
+			return
+		}
 	}
 }

@@ -58,9 +58,9 @@ export default function Settings() {
             name="scanInterval"
             label="扫描间隔"
             rules={[{ required: true, message: "请输入扫描间隔" }]}
-            tooltip="Go duration 格式，例如 24h、12h30m"
+            tooltip="Go duration 格式，例如 10m、15m、1h"
           >
-            <Input placeholder="24h" />
+            <Input placeholder="10m" />
           </Form.Item>
           <Form.Item
             name="renewBeforeDays"

@@ -44,7 +44,11 @@ func Setup(executor TaskExecutor) *http.ServeMux {
 	certshipv1connect.RegisterAuditLogServiceHandler(rpcServer, auditlog.NewServer())
 	certshipv1connect.RegisterCertificateServiceHandler(rpcServer, certificate.NewServer())
 	certshipv1connect.RegisterCloudAccountServiceHandler(rpcServer, cloudaccount.NewServer())
-	certshipv1connect.RegisterAppSettingsServiceHandler(rpcServer, appsettings.NewServer())
+	var settingsOpts []appsettings.Option
+	if reloader, ok := executor.(interface{ ReloadSettings() }); ok {
+		settingsOpts = append(settingsOpts, appsettings.WithOnUpdate(reloader.ReloadSettings))
+	}
+	certshipv1connect.RegisterAppSettingsServiceHandler(rpcServer, appsettings.NewServer(settingsOpts...))
 	certshipv1connect.RegisterNotificationChannelServiceHandler(rpcServer, notificationchannel.NewServer())
 	certshipv1connect.RegisterRenewTaskServiceHandler(rpcServer, renewtask.NewServer(executor))
 	certshipv1connect.RegisterSystemServiceHandler(rpcServer, system.NewServer())

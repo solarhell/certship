@@ -232,6 +232,19 @@ type inventory struct {
 	order               []string
 }
 
+// accountObservation 是单个账号并发拉取 OSS、AliDNS、CDN 的原始结果，
+// 拉取完成后按 accounts 切片顺序串行合并进 inventory，保持归属与冲突判定确定性。
+type accountObservation struct {
+	account    *ent.CloudAccount
+	ossScan    oss.ScanResult
+	ossErr     error
+	dnsZones   []string
+	dnsErr     error
+	cdnDomains []cdnpkg.DomainInfo
+	cdnCerts   map[string]certObservation
+	cdnErr     error
+}
+
 // run 执行一轮发现,云端查询由 cloud 提供。
 func run(ctx context.Context, logger *zap.Logger, accounts []*ent.CloudAccount, cloud sources) Result {
 	inv := &inventory{
@@ -247,22 +260,57 @@ func run(ctx context.Context, logger *zap.Logger, accounts []*ent.CloudAccount, 
 	for _, account := range accounts {
 		inv.result.Coverage.accounts[account.Name] = struct{}{}
 	}
-	for _, account := range accounts {
-		select {
-		case <-ctx.Done():
-			return inv.result
-		default:
-		}
-		inv.addOSS(ctx, account)
-		inv.addDNSZones(ctx, account)
-		inv.addCDN(ctx, account)
+
+	observations := make([]accountObservation, len(accounts))
+	var wg sync.WaitGroup
+	for i, account := range accounts {
+		observations[i].account = account
+		wg.Add(1)
+		go func(obs *accountObservation) {
+			defer wg.Done()
+			if ctx.Err() != nil {
+				return
+			}
+			var inner sync.WaitGroup
+			inner.Add(3)
+			go func() {
+				defer inner.Done()
+				obs.ossScan, obs.ossErr = cloud.scanOSS(ctx, obs.account)
+			}()
+			go func() {
+				defer inner.Done()
+				if cloud.listDNSZones != nil {
+					obs.dnsZones, obs.dnsErr = cloud.listDNSZones(ctx, obs.account)
+				}
+			}()
+			go func() {
+				defer inner.Done()
+				cdnDomains, err := cloud.listCDN(obs.account.AccessKeyID, obs.account.AccessKeySecret)
+				obs.cdnErr = err
+				if err != nil {
+					return
+				}
+				obs.cdnDomains = cdnDomains
+				obs.cdnCerts = fetchCDNCerts(ctx, cloud.describeCert, obs.account, cdnDomains)
+			}()
+			inner.Wait()
+		}(&observations[i])
+	}
+	wg.Wait()
+	if ctx.Err() != nil {
+		return inv.result
+	}
+
+	for _, obs := range observations {
+		inv.mergeOSS(obs.account, obs.ossScan, obs.ossErr)
+		inv.mergeDNSZones(obs.account, obs.dnsZones, obs.dnsErr)
+		inv.mergeCDN(obs.account, obs.cdnDomains, obs.cdnCerts, obs.cdnErr)
 	}
 	return inv.finish(ctx)
 }
 
-// addOSS 合并单个账号的 OSS 自定义域名。
-func (inv *inventory) addOSS(ctx context.Context, account *ent.CloudAccount) {
-	scan, err := inv.cloud.scanOSS(ctx, account)
+// mergeOSS 合并单个账号的 OSS 自定义域名。
+func (inv *inventory) mergeOSS(account *ent.CloudAccount, scan oss.ScanResult, err error) {
 	if err != nil {
 		inv.logger.Error("扫描账号 OSS 失败,本轮 OSS 观测不完整",
 			zap.String("account", account.Name),
@@ -328,12 +376,11 @@ func (inv *inventory) addOSSDomain(account *ent.CloudAccount, d oss.DomainInfo) 
 	inv.order = append(inv.order, d.Domain)
 }
 
-// addDNSZones 记录单个账号在 AliDNS 下托管的 zone。
-func (inv *inventory) addDNSZones(ctx context.Context, account *ent.CloudAccount) {
+// mergeDNSZones 记录单个账号在 AliDNS 下托管的 zone。
+func (inv *inventory) mergeDNSZones(account *ent.CloudAccount, zones []string, err error) {
 	if inv.cloud.listDNSZones == nil {
 		return
 	}
-	zones, err := inv.cloud.listDNSZones(ctx, account)
 	if err != nil {
 		inv.dnsAccountsComplete = false
 		inv.logger.Warn("扫描账号 AliDNS 域名列表失败",
@@ -354,9 +401,8 @@ func (inv *inventory) addDNSZones(ctx context.Context, account *ent.CloudAccount
 	}
 }
 
-// addCDN 合并单个账号的 CDN 加速域名及其证书。
-func (inv *inventory) addCDN(ctx context.Context, account *ent.CloudAccount) {
-	cdnDomains, err := inv.cloud.listCDN(account.AccessKeyID, account.AccessKeySecret)
+// mergeCDN 合并单个账号的 CDN 加速域名及其证书。
+func (inv *inventory) mergeCDN(account *ent.CloudAccount, cdnDomains []cdnpkg.DomainInfo, certs map[string]certObservation, err error) {
 	if err != nil {
 		inv.logger.Error("扫描账号 CDN 失败,本轮 CDN 观测不完整",
 			zap.String("account", account.Name),
@@ -366,7 +412,6 @@ func (inv *inventory) addCDN(ctx context.Context, account *ent.CloudAccount) {
 	}
 	inv.result.Coverage.addCDNAccount(account.Name)
 
-	certs := fetchCDNCerts(ctx, inv.cloud.describeCert, account, cdnDomains)
 	for _, d := range cdnDomains {
 		inv.addCDNDomain(account, d, certs[d.Domain])
 	}

@@ -48,19 +48,38 @@ func WithTargetOptions(ossOpts []oss.ScannerOption, cdnOpts []cdnpkg.Option) Opt
 }
 
 type Daemon struct {
-	logger     *zap.Logger
-	inflight   sync.Map
-	discovery  []discovery.Option
-	ossOptions []oss.ScannerOption
-	cdnOptions []cdnpkg.Option
+	logger          *zap.Logger
+	inflight        sync.Map
+	discovery       []discovery.Option
+	ossOptions      []oss.ScannerOption
+	cdnOptions      []cdnpkg.Option
+	settingsChanged chan struct{}
 }
 
 func New(logger *zap.Logger, opts ...Option) *Daemon {
-	d := &Daemon{logger: logger, inflight: sync.Map{}, discovery: nil, ossOptions: nil, cdnOptions: nil}
+	d := &Daemon{
+		logger:          logger,
+		inflight:        sync.Map{},
+		discovery:       nil,
+		ossOptions:      nil,
+		cdnOptions:      nil,
+		settingsChanged: make(chan struct{}, 1),
+	}
 	for _, opt := range opts {
 		opt(d)
 	}
 	return d
+}
+
+// ReloadSettings 通知守护进程重新读取 scan_interval 并立即调整定时器，无需重启服务。
+func (d *Daemon) ReloadSettings() {
+	if d.settingsChanged == nil {
+		return
+	}
+	select {
+	case d.settingsChanged <- struct{}{}:
+	default:
+	}
 }
 
 func (d *Daemon) Run(ctx context.Context) error {
@@ -84,10 +103,34 @@ func (d *Daemon) Run(ctx context.Context) error {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
+	syncInterval := func() {
+		latest, getErr := database.GetAppSettings(ctx)
+		if getErr != nil {
+			d.logger.Warn("重新读取扫描间隔失败", zap.Error(getErr))
+			return
+		}
+		nextInterval, parseErr := database.ParseScanInterval(latest.ScanInterval)
+		if parseErr != nil {
+			d.logger.Warn("解析扫描间隔失败", zap.String("scan_interval", latest.ScanInterval), zap.Error(parseErr))
+			return
+		}
+		if nextInterval != interval {
+			d.logger.Info("扫描间隔已更新",
+				zap.Duration("old_interval", interval),
+				zap.Duration("new_interval", nextInterval),
+			)
+			interval = nextInterval
+			ticker.Reset(interval)
+		}
+	}
+
 	for {
 		select {
 		case <-ticker.C:
 			d.cycle(ctx)
+			syncInterval()
+		case <-d.settingsChanged:
+			syncInterval()
 		case <-ctx.Done():
 			d.logger.Info("certship 正在停止")
 			return nil
