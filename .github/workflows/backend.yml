@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
+        image: postgres:17@sha256:6525076e7f52379c00944325cbe0c01d649cc01a505e24d9873b2a5199cadb30
         env:
           POSTGRES_PASSWORD: postgres
         ports:
