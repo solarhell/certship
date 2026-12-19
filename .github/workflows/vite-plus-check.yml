@@ -1,0 +1,25 @@
+name: Vite+ Check
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "frontend/package.json"
+      - "frontend/pnpm-workspace.yaml"
+      - "frontend/pnpm-lock.yaml"
+      - "renovate.json"
+      - ".github/workflows/vite-plus-check.yml"
+  pull_request:
+    branches: [master]
+    paths:
+      - "frontend/package.json"
+      - "frontend/pnpm-workspace.yaml"
+      - "frontend/pnpm-lock.yaml"
+      - "renovate.json"
+      - ".github/workflows/vite-plus-check.yml"
+
+jobs:
+  check:
+    uses: solarhell/.github/.github/workflows/check-vite-plus.yml@master
+    with:
+      working-directory: "frontend"
