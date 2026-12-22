@@ -65,6 +65,8 @@ type AccountScanStatus struct {
 	OssOk         bool                   `protobuf:"varint,4,opt,name=oss_ok,json=ossOk,proto3" json:"oss_ok,omitempty"`
 	CdnOk         bool                   `protobuf:"varint,5,opt,name=cdn_ok,json=cdnOk,proto3" json:"cdn_ok,omitempty"`
 	DnsOk         bool                   `protobuf:"varint,6,opt,name=dns_ok,json=dnsOk,proto3" json:"dns_ok,omitempty"`
+	FcOk          bool                   `protobuf:"varint,7,opt,name=fc_ok,json=fcOk,proto3" json:"fc_ok,omitempty"`
+	FcRegions     []string               `protobuf:"bytes,8,rep,name=fc_regions,json=fcRegions,proto3" json:"fc_regions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -139,6 +141,20 @@ func (x *AccountScanStatus) GetDnsOk() bool {
 		return x.DnsOk
 	}
 	return false
+}
+
+func (x *AccountScanStatus) GetFcOk() bool {
+	if x != nil {
+		return x.FcOk
+	}
+	return false
+}
+
+func (x *AccountScanStatus) GetFcRegions() []string {
+	if x != nil {
+		return x.FcRegions
+	}
+	return nil
 }
 
 type GetSystemStatusResponse struct {
@@ -279,14 +295,17 @@ var File_certship_v1_system_proto protoreflect.FileDescriptor
 const file_certship_v1_system_proto_rawDesc = "" +
 	"\n" +
 	"\x18certship/v1/system.proto\x12\vcertship.v1\"\x18\n" +
-	"\x16GetSystemStatusRequest\"\x96\x01\n" +
+	"\x16GetSystemStatusRequest\"\xca\x01\n" +
 	"\x11AccountScanStatus\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
 	"\aenabled\x18\x03 \x01(\bR\aenabled\x12\x15\n" +
 	"\x06oss_ok\x18\x04 \x01(\bR\x05ossOk\x12\x15\n" +
 	"\x06cdn_ok\x18\x05 \x01(\bR\x05cdnOk\x12\x15\n" +
-	"\x06dns_ok\x18\x06 \x01(\bR\x05dnsOk\"\x95\x04\n" +
+	"\x06dns_ok\x18\x06 \x01(\bR\x05dnsOk\x12\x13\n" +
+	"\x05fc_ok\x18\a \x01(\bR\x04fcOk\x12\x1d\n" +
+	"\n" +
+	"fc_regions\x18\b \x03(\tR\tfcRegions\"\x95\x04\n" +
 	"\x17GetSystemStatusResponse\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x1d\n" +
 	"\n" +

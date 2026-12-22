@@ -299,6 +299,16 @@ func EnabledNEQ(v bool) predicate.CloudAccount {
 	return predicate.CloudAccount(sql.FieldNEQ(FieldEnabled, v))
 }
 
+// FcRegionsIsNil applies the IsNil predicate on the "fc_regions" field.
+func FcRegionsIsNil() predicate.CloudAccount {
+	return predicate.CloudAccount(sql.FieldIsNull(FieldFcRegions))
+}
+
+// FcRegionsNotNil applies the NotNil predicate on the "fc_regions" field.
+func FcRegionsNotNil() predicate.CloudAccount {
+	return predicate.CloudAccount(sql.FieldNotNull(FieldFcRegions))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.CloudAccount {
 	return predicate.CloudAccount(sql.FieldEQ(FieldCreatedAt, v))

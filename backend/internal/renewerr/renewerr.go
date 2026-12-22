@@ -140,6 +140,8 @@ func permanentDetailCode(err error) string {
 	switch {
 	case strings.Contains(msg, "CDN") || strings.Contains(msg, "online"):
 		return "cdn_domain_offline"
+	case strings.Contains(msg, "FC"):
+		return "fc_domain_not_found"
 	case strings.Contains(msg, "bucket") || strings.Contains(msg, "自定义域名"):
 		return "oss_cname_not_found"
 	case strings.Contains(msg, "暂停托管"):
@@ -246,17 +248,23 @@ func analyzeAliyunCode(code string) (Detail, bool) {
 			Code:            "cdn_domain_not_found",
 			SuggestedAction: "CDN 域名在当前云账号下已不存在，请刷新资源视图",
 		}, true
+	case "DomainNameNotFound":
+		return Detail{
+			Kind:            entdomain.ErrorKindPermanent,
+			Code:            "fc_domain_not_found",
+			SuggestedAction: "FC 自定义域名在当前云账号/地域下已不存在，请刷新资源视图",
+		}, true
 	case "InvalidAccessKeyId.NotFound", "SignatureDoesNotMatch":
 		return Detail{
 			Kind:            entdomain.ErrorKindPermanent,
 			Code:            "cloud_auth_failed",
 			SuggestedAction: "对应阿里云账号 AccessKey 无效，请在「云账号」中检查更新",
 		}, true
-	case "Forbidden", "Forbidden.NotAllowed", "Unauthorized":
+	case "Forbidden", "Forbidden.NotAllowed", "Unauthorized", "AccessDenied":
 		return Detail{
 			Kind:            entdomain.ErrorKindPermanent,
 			Code:            "cloud_forbidden",
-			SuggestedAction: "检查对应阿里云账号对 CDN/AliDNS 的 RAM 授权策略",
+			SuggestedAction: "检查对应阿里云账号对 CDN/FC/AliDNS 的 RAM 授权策略",
 		}, true
 	case "InvalidCertificate":
 		return Detail{

@@ -47,6 +47,7 @@ func seedFakeAliyun(t *testing.T, db *ent.Client) []certificate.Option {
 					{Domain: ossBare, CertEnd: time.Time{}},
 				}},
 				CDNDomains: nil,
+				FCDomains:  nil,
 				Zones:      []string{"wolo.test"},
 			},
 			"ak-b": {
@@ -55,7 +56,8 @@ func seedFakeAliyun(t *testing.T, db *ent.Client) []certificate.Option {
 					{Domain: cdnCross, Source: bucketA + ".oss-cn-hangzhou.aliyuncs.com", CertEnd: now.Add(90 * 24 * time.Hour)},
 					{Domain: extDNS, Source: "origin.other.test", CertEnd: now.Add(60 * 24 * time.Hour)},
 				},
-				Zones: nil,
+				FCDomains: nil,
+				Zones:     nil,
 			},
 		},
 		DNSZones: map[string][]string{
@@ -83,6 +85,7 @@ func seedFakeAliyun(t *testing.T, db *ent.Client) []certificate.Option {
 	return []certificate.Option{
 		certificate.WithDiscoveryOptions(endpoints.Discovery()...),
 		certificate.WithPreflightOptions(endpoints.OSS, endpoints.CDN),
+		certificate.WithFCOptions(endpoints.FC...),
 	}
 }
 

@@ -67,6 +67,7 @@ func cdnDomainInfo(domain string) discovery.DomainInfo {
 		Origin:          discovery.OriginCDN,
 		OSSAccount:      nil,
 		CDNAccount:      nil,
+		FCAccount:       nil,
 		DNSAccount:      nil,
 		DNSZone:         "",
 		DNSStatus:       "",
@@ -74,10 +75,12 @@ func cdnDomainInfo(domain string) discovery.DomainInfo {
 		OwnershipIssues: nil,
 		OSSBucket:       "",
 		OSSRegion:       "",
+		FCProtocol:      "",
 		CertKnown:       true,
 		Ambiguous:       false,
 		OSSCert:         nil,
 		CDNCert:         nil,
+		FCCert:          nil,
 	}
 }
 

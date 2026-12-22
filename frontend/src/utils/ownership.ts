@@ -12,7 +12,7 @@ export interface IssueMeta {
 export const OWNERSHIP_ISSUE_META: Record<string, IssueMeta> = {
   cross_account_dns: {
     label: "跨账号 DNS",
-    description: "部署账号（OSS/CDN）与权威 DNS 所在云账号不一致",
+    description: "部署账号（OSS/CDN/FC）与权威 DNS 所在云账号不一致",
     color: "warning",
     kind: "cross_account",
   },
@@ -92,6 +92,7 @@ export function getInvolvedAccounts(cert: CertificateItem): string[] {
     cert.accountName,
     cert.ossAccountName,
     cert.cdnAccountName,
+    cert.fcAccountName,
     cert.dnsAccountName,
   ].filter(Boolean);
   return Array.from(new Set(names));

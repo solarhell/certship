@@ -260,7 +260,7 @@ func writeConventions(b *strings.Builder) {
 	b.WriteString("- Cloud state (`ListCertificates`, `GetCertificate`, `GetSystemStatus`) carries `observedAt` (UTC RFC3339) and `fromCache` (30s in-memory cache). Pass `\"forceRefresh\": true` to bypass cache.\n")
 	b.WriteString("- `DiagnoseDomain` always performs a fresh read-only cloud & DNS/TLS check without consuming ACME/Let's Encrypt quota.\n")
 	b.WriteString("- `ownershipIssues` values:\n")
-	b.WriteString("  - `cross_account_dns`: Deploy account (OSS/CDN) and AliDNS Zone belong to different configured Aliyun accounts (auto-renewal still works).\n")
+	b.WriteString("  - `cross_account_dns`: Deploy account (OSS/CDN/FC) and AliDNS Zone belong to different configured Aliyun accounts (auto-renewal still works).\n")
 	b.WriteString("  - `cross_account_cdn_oss`: CDN domain and OSS origin bucket belong to different configured accounts.\n")
 	b.WriteString("  - `dns_external`: Authoritative NS points outside Aliyun DNS (e.g. Cloudflare) — blocks automated DNS-01.\n")
 	b.WriteString("  - `dns_account_missing`: Authoritative NS points to Aliyun DNS, but no configured account owns the zone.\n")
@@ -371,7 +371,7 @@ func BuildOpenAPI(baseURL string, allowed []middleware.ProcedurePolicy) ([]byte,
 		"info": map[string]any{
 			"title":        "CertShip API",
 			"version":      v.GitTag,
-			keyDescription: "Agent-first Connect RPC JSON API for Alibaba Cloud OSS/CDN/AliDNS SSL certificate automation and multi-account ownership diagnostics.",
+			keyDescription: "Agent-first Connect RPC JSON API for Alibaba Cloud OSS/CDN/FC/AliDNS SSL certificate automation and multi-account ownership diagnostics.",
 		},
 		"servers": []map[string]any{
 			{"url": baseURL},

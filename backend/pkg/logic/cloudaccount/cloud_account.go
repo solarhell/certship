@@ -2,12 +2,14 @@ package cloudaccount
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"connectrpc.com/connect/v2"
 	"go.uber.org/zap"
 
 	"github.com/solarhell/certship/internal/cloudstate"
+	fcpkg "github.com/solarhell/certship/internal/fc"
 	certshipv1 "github.com/solarhell/certship/pkg/api/certship/v1"
 	"github.com/solarhell/certship/pkg/api/certship/v1/certshipv1connect"
 	"github.com/solarhell/certship/pkg/database"
@@ -40,6 +42,7 @@ func (s *Server) ListCloudAccounts(ctx context.Context, _ *certshipv1.ListCloudA
 			AccessKeyId: a.AccessKeyID,
 			Enabled:     a.Enabled,
 			CreatedAt:   a.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+			FcRegions:   slices.Clone(a.FcRegions),
 		})
 	}
 
@@ -51,12 +54,20 @@ func (s *Server) CreateCloudAccount(ctx context.Context, req *certshipv1.CreateC
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "name、access_key_id、access_key_secret 不能为空")
 	}
 
-	a, err := database.GetClient().CloudAccount.Create().
+	fcRegions, err := fcpkg.NormalizeRegions(req.GetFcRegions())
+	if err != nil {
+		return nil, connect.Errorf(connect.CodeInvalidArgument, "%v", err)
+	}
+
+	create := database.GetClient().CloudAccount.Create().
 		SetName(req.GetName()).
 		SetAccessKeyID(req.GetAccessKeyId()).
 		SetAccessKeySecret(req.GetAccessKeySecret()).
-		SetEnabled(req.GetEnabled()).
-		Save(ctx)
+		SetEnabled(req.GetEnabled())
+	if fcRegions != nil {
+		create = create.SetFcRegions(fcRegions)
+	}
+	a, err := create.Save(ctx)
 	if err != nil {
 		s.logger.Error("创建云账号失败", zap.Error(err))
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
@@ -82,6 +93,16 @@ func (s *Server) UpdateCloudAccount(ctx context.Context, req *certshipv1.UpdateC
 	}
 	if req.Enabled != nil {
 		updater = updater.SetEnabled(req.GetEnabled())
+	}
+	if req.GetFcRegions() != nil {
+		fcRegions, normErr := fcpkg.NormalizeRegions(req.GetFcRegions().GetRegions())
+		if normErr != nil {
+			return nil, connect.Errorf(connect.CodeInvalidArgument, "%v", normErr)
+		}
+		if fcRegions == nil {
+			fcRegions = []string{}
+		}
+		updater = updater.SetFcRegions(fcRegions)
 	}
 
 	if err := updater.Exec(ctx); err != nil {

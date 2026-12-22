@@ -227,12 +227,16 @@ func init() {
 	cloudaccountDescEnabled := cloudaccountFields[4].Descriptor()
 	// cloudaccount.DefaultEnabled holds the default value on creation for the enabled field.
 	cloudaccount.DefaultEnabled = cloudaccountDescEnabled.Default.(bool)
+	// cloudaccountDescFcRegions is the schema descriptor for fc_regions field.
+	cloudaccountDescFcRegions := cloudaccountFields[5].Descriptor()
+	// cloudaccount.DefaultFcRegions holds the default value on creation for the fc_regions field.
+	cloudaccount.DefaultFcRegions = cloudaccountDescFcRegions.Default.([]string)
 	// cloudaccountDescCreatedAt is the schema descriptor for created_at field.
-	cloudaccountDescCreatedAt := cloudaccountFields[5].Descriptor()
+	cloudaccountDescCreatedAt := cloudaccountFields[6].Descriptor()
 	// cloudaccount.DefaultCreatedAt holds the default value on creation for the created_at field.
 	cloudaccount.DefaultCreatedAt = cloudaccountDescCreatedAt.Default.(func() time.Time)
 	// cloudaccountDescUpdatedAt is the schema descriptor for updated_at field.
-	cloudaccountDescUpdatedAt := cloudaccountFields[6].Descriptor()
+	cloudaccountDescUpdatedAt := cloudaccountFields[7].Descriptor()
 	// cloudaccount.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	cloudaccount.DefaultUpdatedAt = cloudaccountDescUpdatedAt.Default.(func() time.Time)
 	// cloudaccount.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

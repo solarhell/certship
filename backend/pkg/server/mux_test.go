@@ -461,6 +461,7 @@ func (e *e2eEnv) grantAdminAndCreateAccount(t *testing.T) {
 		AccessKeyId:     "LTAI5tMock",
 		AccessKeySecret: "TOP-SECRET-KEY-999",
 		Enabled:         false,
+		FcRegions:       nil,
 	}); err != nil {
 		t.Fatalf("CreateCloudAccount with admin scope failed: %v", err)
 	}

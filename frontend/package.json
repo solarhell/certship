@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",
-    "@buf/certship_api.bufbuild_es": "2.17.0-20261214111333-856a01dcd6b0.1",
+    "@buf/certship_api.bufbuild_es": "2.17.0-20261222044943-3ccfc6a6b8aa.1",
     "@bufbuild/protobuf": "^2.17.0",
     "@connectrpc/connect": "^2.4.1",
     "@connectrpc/connect-web": "^2.4.1",
@@ -36,6 +36,11 @@
     "packageManager": {
       "name": "pnpm",
       "version": "12.30.1",
+      "onFail": "download"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
       "onFail": "download"
     }
   }

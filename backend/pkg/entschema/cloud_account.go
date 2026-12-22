@@ -30,6 +30,7 @@ func (CloudAccount) Fields() []ent.Field {
 		field.String("access_key_id").NotEmpty().Comment("阿里云 Access Key ID"),
 		field.String("access_key_secret").NotEmpty().Comment("阿里云 Access Key Secret"),
 		field.Bool("enabled").Default(true).Comment("是否启用"),
+		field.Strings("fc_regions").Optional().Default([]string{}).Comment("启用 FC 3.0 扫描的地域列表，空表示不扫描 FC"),
 
 		field.Time("created_at").Immutable().Default(time.Now).Annotations(entsql.Default("CURRENT_TIMESTAMP")).Comment("创建时间"),
 		field.Time("updated_at").Default(time.Now).UpdateDefault(time.Now).Annotations(entsql.Default("CURRENT_TIMESTAMP")).Comment("更新时间"),

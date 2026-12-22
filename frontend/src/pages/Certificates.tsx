@@ -227,10 +227,12 @@ export default function Certificates() {
       const haystack = [
         c.domain,
         c.bucket,
+        c.region,
         c.dnsZone,
         c.accountName,
         c.ossAccountName,
         c.cdnAccountName,
+        c.fcAccountName,
         c.dnsAccountName,
       ]
         .join(" ")
@@ -266,11 +268,17 @@ export default function Certificates() {
       ),
     },
     {
-      title: "Bucket",
+      title: "Bucket / 地域",
       dataIndex: "bucket",
       width: 170,
       ellipsis: true,
-      render: (v: string) => v || <span style={{ color: "#999" }}>-</span>,
+      render: (v: string, record: CertificateItem) =>
+        v ||
+        (record.deployTarget === "fc" && record.region ? (
+          <span>{record.region}</span>
+        ) : (
+          <span style={{ color: "#999" }}>-</span>
+        )),
     },
     {
       title: "账号归属",
@@ -283,13 +291,21 @@ export default function Certificates() {
       dataIndex: "deployTarget",
       width: 70,
       align: "center",
-      render: (v: string, record: CertificateItem) => (
-        <Tooltip
-          title={`发现来源:${record.origin === "both" ? "OSS + CDN" : record.origin?.toUpperCase()}`}
-        >
-          <Tag color={v === "cdn" ? "orange" : "blue"}>{v === "cdn" ? "CDN" : "OSS"}</Tag>
-        </Tooltip>
-      ),
+      render: (v: string, record: CertificateItem) => {
+        const originText =
+          record.origin === "both"
+            ? "OSS + CDN"
+            : record.origin === "cdn_fc"
+              ? "CDN + FC"
+              : record.origin?.toUpperCase();
+        const color = v === "cdn" ? "orange" : v === "fc" ? "purple" : "blue";
+        const label = v === "cdn" ? "CDN" : v === "fc" ? "FC" : "OSS";
+        return (
+          <Tooltip title={`发现来源:${originText}`}>
+            <Tag color={color}>{label}</Tag>
+          </Tooltip>
+        );
+      },
     },
     {
       title: "状态",

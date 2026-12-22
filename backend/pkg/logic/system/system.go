@@ -2,6 +2,7 @@ package system
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -59,14 +60,17 @@ func (s *Server) GetSystemStatus(ctx context.Context, _ *certshipv1.GetSystemSta
 	for _, acc := range accounts {
 		ossOK := acc.Enabled && obs.Result.Coverage.HasOSS(acc.Name)
 		cdnOK := acc.Enabled && obs.Result.Coverage.HasCDN(acc.Name)
+		fcOK := acc.Enabled && obs.Result.Coverage.HasFC(acc.Name)
 		dnsOK := acc.Enabled && obs.Result.Coverage.HasDNS(acc.Name)
 		accountStatuses = append(accountStatuses, &certshipv1.AccountScanStatus{
-			Id:      acc.ID,
-			Name:    acc.Name,
-			Enabled: acc.Enabled,
-			OssOk:   ossOK,
-			CdnOk:   cdnOK,
-			DnsOk:   dnsOK,
+			Id:        acc.ID,
+			Name:      acc.Name,
+			Enabled:   acc.Enabled,
+			OssOk:     ossOK,
+			CdnOk:     cdnOK,
+			DnsOk:     dnsOK,
+			FcOk:      fcOK,
+			FcRegions: slices.Clone(acc.FcRegions),
 		})
 	}
 

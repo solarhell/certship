@@ -95,3 +95,72 @@ func TestCrossAccountCDNWinsRegardlessOfScanOrder(t *testing.T) {
 		})
 	}
 }
+
+func TestFCDomainDiscoveryAndFailureCoverage(t *testing.T) {
+	t.Parallel()
+	acc := account("a", "a", "a")
+	acc.FcRegions = []string{"cn-hangzhou"}
+
+	okCloud := singleAccount(withFC(fakeFCDomain{domain: "api.grelast.com", protocol: "HTTP"}))
+	res := okCloud.run(t, []*ent.CloudAccount{acc})
+	info, ok := res.Lookup("api.grelast.com")
+	if !ok || !res.Complete() || !res.Coverage.HasFC("a") ||
+		info.Origin != discovery.OriginFC || info.DeployTarget() != discovery.DeployTargetFC ||
+		info.Region != "cn-hangzhou" || info.FCAccount.ID != "a" || !info.CertKnown || info.CloudCert() != nil {
+		t.Fatalf("unexpected FC discovery result: complete=%v info=%+v", res.Complete(), info)
+	}
+
+	failCloud := singleAccount(failFC)
+	if failed := failCloud.run(t, []*ent.CloudAccount{acc}); failed.Complete() || failed.Coverage.HasFC("a") {
+		t.Fatalf("failed FC scan must mark coverage incomplete: %+v", failed)
+	}
+}
+
+func TestUnavailableCDNDoesNotAuthorizeFCDeploy(t *testing.T) {
+	t.Parallel()
+	acc := account("a", "a", "a")
+	acc.FcRegions = []string{"cn-hangzhou"}
+	res := singleAccount(withFC(fakeFCDomain{domain: "api.grelast.com", protocol: "HTTP"}), failCDN).run(t, []*ent.CloudAccount{acc})
+	info, ok := res.Lookup("api.grelast.com")
+	if !ok || res.Deployable(info) || res.Complete() {
+		t.Fatalf("CDN failure must block FC deployability: %+v", info)
+	}
+}
+
+func TestCrossAccountCDNWinsOverFCRegardlessOfScanOrder(t *testing.T) {
+	t.Parallel()
+	cloud := fakeCloud{accounts: map[string]fakeAccount{
+		"a": cloudAccount(withFC(fakeFCDomain{domain: "api.example.com", protocol: "HTTP"})),
+		"b": cloudAccount(withCDN(cdnDomain("api.example.com", "origin.example.com", true)), withCert(certValid)),
+	}, dnsZones: nil}
+	for _, order := range []string{"ab", "ba"} {
+		t.Run(order, func(t *testing.T) {
+			t.Parallel()
+			accA := account("a", "a", "a")
+			accA.FcRegions = []string{"cn-hangzhou"}
+			accB := account("b", "b", "b")
+			byKey := map[byte]*ent.CloudAccount{'a': accA, 'b': accB}
+			result := cloud.run(t, []*ent.CloudAccount{byKey[order[0]], byKey[order[1]]})
+			info, ok := result.Lookup("api.example.com")
+			if !ok || !result.Complete() || info.Account.ID != "b" || info.FCAccount.ID != "a" ||
+				info.Origin != discovery.OriginCDNFC || info.DeployTarget() != discovery.DeployTargetCDN || info.CloudCert() == nil {
+				t.Fatalf("wrong CDN+FC ownership: %+v", info)
+			}
+		})
+	}
+}
+
+func TestOSSAndFCConflictIsAmbiguous(t *testing.T) {
+	t.Parallel()
+	acc := account("a", "a", "a")
+	acc.FcRegions = []string{"cn-hangzhou"}
+	cloud := singleAccount(
+		withBuckets(bucket("site", "dup.example.com")),
+		withFC(fakeFCDomain{domain: "dup.example.com", protocol: "HTTP"}),
+	)
+	res := cloud.run(t, []*ent.CloudAccount{acc})
+	info, ok := res.Lookup("dup.example.com")
+	if !ok || !info.Ambiguous || res.Deployable(info) || res.Complete() {
+		t.Fatalf("OSS+FC conflict must be ambiguous: %+v", info)
+	}
+}

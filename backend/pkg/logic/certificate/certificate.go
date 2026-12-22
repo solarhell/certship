@@ -20,6 +20,7 @@ import (
 	cdnpkg "github.com/solarhell/certship/internal/cdn"
 	"github.com/solarhell/certship/internal/cloudstate"
 	"github.com/solarhell/certship/internal/discovery"
+	fcpkg "github.com/solarhell/certship/internal/fc"
 	"github.com/solarhell/certship/internal/management"
 	osspkg "github.com/solarhell/certship/internal/oss"
 	"github.com/solarhell/certship/internal/renewal"
@@ -49,8 +50,15 @@ func WithPreflightOptions(ossOpts []osspkg.ScannerOption, cdnOpts []cdnpkg.Optio
 	}
 }
 
+// WithFCOptions 把 FC 3.0 客户端参数传给 DiagnoseDomain 的目标侧预检。
+func WithFCOptions(opts ...fcpkg.Option) Option {
+	return func(s *Server) {
+		s.fcOptions = append(s.fcOptions, opts...)
+	}
+}
+
 func NewServer(opts ...Option) certshipv1connect.CertificateServiceHandler {
-	s := &Server{logger: zap.L().Named("certificate"), discovery: nil, ossOptions: nil, cdnOptions: nil}
+	s := &Server{logger: zap.L().Named("certificate"), discovery: nil, ossOptions: nil, cdnOptions: nil, fcOptions: nil}
 	for _, opt := range opts {
 		opt(s)
 	}
@@ -62,6 +70,7 @@ type Server struct {
 	discovery  []discovery.Option
 	ossOptions []osspkg.ScannerOption
 	cdnOptions []cdnpkg.Option
+	fcOptions  []fcpkg.Option
 }
 
 func (s *Server) ListCertificates(ctx context.Context, req *certshipv1.ListCertificatesRequest) (*certshipv1.ListCertificatesResponse, error) {
@@ -287,6 +296,8 @@ func diagnoseCloudBinding(res discovery.Result, info discovery.DomainInfo) *cert
 	msg := fmt.Sprintf("部署目标=%s，云账号=%s", info.DeployTarget(), acct)
 	if info.Bucket != "" {
 		msg += fmt.Sprintf("，Bucket=%s", info.Bucket)
+	} else if info.DeployTarget() == discovery.DeployTargetFC && info.Region != "" {
+		msg += fmt.Sprintf("，地域=%s", info.Region)
 	}
 	return newCheck(
 		checkCloudBinding,
@@ -337,6 +348,10 @@ func (s *Server) diagnoseTargetPreflight(ctx context.Context, info discovery.Dom
 		)
 	}
 
+	if info.DeployTarget() == discovery.DeployTargetFC {
+		return s.diagnoseFCPreflight(info)
+	}
+
 	cname, err := osspkg.NewScanner(s.logger, s.ossOptions...).FindCname(ctx, info.Account, info.Bucket, info.Region, info.Domain)
 	if err != nil && !errors.Is(err, osspkg.ErrCnameNotFound) {
 		detail := renewerr.Analyze(err)
@@ -373,6 +388,34 @@ func (s *Server) diagnoseTargetPreflight(ctx context.Context, info discovery.Dom
 		fmt.Sprintf("OSS CNAME 正常绑定在 bucket %s (%s)", info.Bucket, info.Region),
 		"",
 	)
+}
+
+func (s *Server) diagnoseFCPreflight(info discovery.DomainInfo) *certshipv1.DiagnosticCheck {
+	detail, found, err := fcpkg.NewManager(s.logger, s.fcOptions...).GetDomain(info.Account.AccessKeyID, info.Account.AccessKeySecret, info.Region, info.Domain)
+	if err != nil {
+		errDetail := renewerr.Analyze(err)
+		return newCheck(
+			checkTargetPreflight,
+			statusError,
+			errDetail.Code,
+			fmt.Sprintf("预检 FC 自定义域名失败: %v", err),
+			errDetail.SuggestedAction,
+		)
+	}
+	if !found {
+		return newCheck(
+			checkTargetPreflight,
+			statusError,
+			"fc_domain_not_found",
+			fmt.Sprintf("域名已不在账号 %s (%s) 的 FC 自定义域名列表内", info.Account.Name, info.Region),
+			"确认 FC 3.0 自定义域名绑定状态",
+		)
+	}
+	msg := fmt.Sprintf("FC 自定义域名正常绑定在账号 %s (%s)", info.Account.Name, info.Region)
+	if detail.Protocol != "" {
+		msg += fmt.Sprintf("，协议=%s", detail.Protocol)
+	}
+	return newCheck(checkTargetPreflight, statusOK, codeOK, msg, "")
 }
 
 func diagnoseDNSOwnership(info discovery.DomainInfo) *certshipv1.DiagnosticCheck {
@@ -801,6 +844,7 @@ func itemInvolvesAccount(item *certshipv1.CertificateItem, account string) bool 
 	return item.GetAccountName() == account ||
 		item.GetOssAccountName() == account ||
 		item.GetCdnAccountName() == account ||
+		item.GetFcAccountName() == account ||
 		item.GetDnsAccountName() == account
 }
 
@@ -831,6 +875,7 @@ func itemMatchesQuery(item *certshipv1.CertificateItem, q string) bool {
 		item.GetAccountName(),
 		item.GetOssAccountName(),
 		item.GetCdnAccountName(),
+		item.GetFcAccountName(),
 		item.GetDnsAccountName(),
 		item.GetDnsZone(),
 		item.GetErrorCode(),
@@ -902,6 +947,7 @@ func mapCertificateItem(info discovery.DomainInfo, state *ent.Domain) *certshipv
 		AriExplanationUrl: "",
 		AriCheckedAt:      "",
 		AriError:          "",
+		FcAccountName:     accountName(info.FCAccount),
 	}
 	now := time.Now()
 	plan := management.PlanFor(info, state, now)

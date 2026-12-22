@@ -21,6 +21,8 @@ const (
 	FieldAccessKeySecret = "access_key_secret"
 	// FieldEnabled holds the string denoting the enabled field in the database.
 	FieldEnabled = "enabled"
+	// FieldFcRegions holds the string denoting the fc_regions field in the database.
+	FieldFcRegions = "fc_regions"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -36,6 +38,7 @@ var Columns = []string{
 	FieldAccessKeyID,
 	FieldAccessKeySecret,
 	FieldEnabled,
+	FieldFcRegions,
 	FieldCreatedAt,
 	FieldUpdatedAt,
 }
@@ -59,6 +62,8 @@ var (
 	AccessKeySecretValidator func(string) error
 	// DefaultEnabled holds the default value on creation for the "enabled" field.
 	DefaultEnabled bool
+	// DefaultFcRegions holds the default value on creation for the "fc_regions" field.
+	DefaultFcRegions []string
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.

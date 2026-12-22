@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -26,6 +27,8 @@ type CloudAccount struct {
 	AccessKeySecret string `json:"access_key_secret,omitempty"`
 	// 是否启用
 	Enabled bool `json:"enabled,omitempty"`
+	// 启用 FC 3.0 扫描的地域列表，空表示不扫描 FC
+	FcRegions []string `json:"fc_regions,omitempty"`
 	// 创建时间
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// 更新时间
@@ -38,6 +41,8 @@ func (*CloudAccount) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case cloudaccount.FieldFcRegions:
+			values[i] = new([]byte)
 		case cloudaccount.FieldEnabled:
 			values[i] = new(sql.NullBool)
 		case cloudaccount.FieldID, cloudaccount.FieldName, cloudaccount.FieldAccessKeyID, cloudaccount.FieldAccessKeySecret:
@@ -88,6 +93,14 @@ func (_m *CloudAccount) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field enabled", values[i])
 			} else if value.Valid {
 				_m.Enabled = value.Bool
+			}
+		case cloudaccount.FieldFcRegions:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field fc_regions", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.FcRegions); err != nil {
+					return fmt.Errorf("unmarshal field fc_regions: %w", err)
+				}
 			}
 		case cloudaccount.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -148,6 +161,9 @@ func (_m *CloudAccount) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("enabled=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Enabled))
+	builder.WriteString(", ")
+	builder.WriteString("fc_regions=")
+	builder.WriteString(fmt.Sprintf("%v", _m.FcRegions))
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
