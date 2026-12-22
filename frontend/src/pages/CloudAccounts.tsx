@@ -110,10 +110,22 @@ export default function CloudAccounts() {
   };
 
   const handleSubmit = async () => {
+    let values: {
+      name: string;
+      accessKeyId: string;
+      accessKeySecret?: string;
+      enabled: boolean;
+      fcRegions?: string[];
+    };
     try {
-      const values = await form.validateFields();
-      const fcRegions: string[] = Array.isArray(values.fcRegions) ? values.fcRegions : [];
-      setConfirmLoading(true);
+      values = await form.validateFields();
+    } catch {
+      return;
+    }
+
+    const fcRegions: string[] = Array.isArray(values.fcRegions) ? values.fcRegions : [];
+    setConfirmLoading(true);
+    try {
       const client = createClient(CloudAccountService, transport);
       if (editing) {
         await client.updateCloudAccount(
@@ -136,7 +148,7 @@ export default function CloudAccounts() {
           create(CreateCloudAccountRequestSchema, {
             name: values.name,
             accessKeyId: values.accessKeyId,
-            accessKeySecret: values.accessKeySecret,
+            accessKeySecret: values.accessKeySecret ?? "",
             enabled: values.enabled,
             fcRegions,
           }),
@@ -151,8 +163,8 @@ export default function CloudAccounts() {
           void rescan(res.id, values.name);
         }
       }
-    } catch {
-      /* validation */
+    } catch (err) {
+      message.error(`${editing ? "更新" : "创建"}失败：${formatError(err)}`);
     } finally {
       setConfirmLoading(false);
     }

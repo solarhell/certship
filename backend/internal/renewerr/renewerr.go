@@ -138,10 +138,10 @@ func Analyze(err error) Detail {
 func permanentDetailCode(err error) string {
 	msg := err.Error()
 	switch {
-	case strings.Contains(msg, "CDN") || strings.Contains(msg, "online"):
-		return "cdn_domain_offline"
 	case strings.Contains(msg, "FC"):
 		return "fc_domain_not_found"
+	case strings.Contains(msg, "CDN") || strings.Contains(msg, "online"):
+		return "cdn_domain_offline"
 	case strings.Contains(msg, "bucket") || strings.Contains(msg, "自定义域名"):
 		return "oss_cname_not_found"
 	case strings.Contains(msg, "暂停托管"):
