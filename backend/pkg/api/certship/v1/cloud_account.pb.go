@@ -64,6 +64,7 @@ type CloudAccountItem struct {
 	AccessKeyId   string                 `protobuf:"bytes,3,opt,name=access_key_id,json=accessKeyId,proto3" json:"access_key_id,omitempty"`
 	Enabled       bool                   `protobuf:"varint,4,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	CreatedAt     string                 `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	FcRegions     []string               `protobuf:"bytes,6,rep,name=fc_regions,json=fcRegions,proto3" json:"fc_regions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -133,6 +134,13 @@ func (x *CloudAccountItem) GetCreatedAt() string {
 	return ""
 }
 
+func (x *CloudAccountItem) GetFcRegions() []string {
+	if x != nil {
+		return x.FcRegions
+	}
+	return nil
+}
+
 type ListCloudAccountsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Accounts      []*CloudAccountItem    `protobuf:"bytes,1,rep,name=accounts,proto3" json:"accounts,omitempty"`
@@ -183,6 +191,7 @@ type CreateCloudAccountRequest struct {
 	AccessKeyId     string                 `protobuf:"bytes,2,opt,name=access_key_id,json=accessKeyId,proto3" json:"access_key_id,omitempty"`
 	AccessKeySecret string                 `protobuf:"bytes,3,opt,name=access_key_secret,json=accessKeySecret,proto3" json:"access_key_secret,omitempty"`
 	Enabled         bool                   `protobuf:"varint,4,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	FcRegions       []string               `protobuf:"bytes,5,rep,name=fc_regions,json=fcRegions,proto3" json:"fc_regions,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -245,6 +254,13 @@ func (x *CreateCloudAccountRequest) GetEnabled() bool {
 	return false
 }
 
+func (x *CreateCloudAccountRequest) GetFcRegions() []string {
+	if x != nil {
+		return x.FcRegions
+	}
+	return nil
+}
+
 type CreateCloudAccountResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -289,6 +305,50 @@ func (x *CreateCloudAccountResponse) GetId() string {
 	return ""
 }
 
+type FcRegionsConfig struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Regions       []string               `protobuf:"bytes,1,rep,name=regions,proto3" json:"regions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FcRegionsConfig) Reset() {
+	*x = FcRegionsConfig{}
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FcRegionsConfig) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FcRegionsConfig) ProtoMessage() {}
+
+func (x *FcRegionsConfig) ProtoReflect() protoreflect.Message {
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FcRegionsConfig.ProtoReflect.Descriptor instead.
+func (*FcRegionsConfig) Descriptor() ([]byte, []int) {
+	return file_certship_v1_cloud_account_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *FcRegionsConfig) GetRegions() []string {
+	if x != nil {
+		return x.Regions
+	}
+	return nil
+}
+
 type UpdateCloudAccountRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -296,13 +356,14 @@ type UpdateCloudAccountRequest struct {
 	AccessKeyId     string                 `protobuf:"bytes,3,opt,name=access_key_id,json=accessKeyId,proto3" json:"access_key_id,omitempty"`
 	AccessKeySecret string                 `protobuf:"bytes,4,opt,name=access_key_secret,json=accessKeySecret,proto3" json:"access_key_secret,omitempty"`
 	Enabled         *bool                  `protobuf:"varint,5,opt,name=enabled,proto3,oneof" json:"enabled,omitempty"`
+	FcRegions       *FcRegionsConfig       `protobuf:"bytes,6,opt,name=fc_regions,json=fcRegions,proto3,oneof" json:"fc_regions,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UpdateCloudAccountRequest) Reset() {
 	*x = UpdateCloudAccountRequest{}
-	mi := &file_certship_v1_cloud_account_proto_msgTypes[5]
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -314,7 +375,7 @@ func (x *UpdateCloudAccountRequest) String() string {
 func (*UpdateCloudAccountRequest) ProtoMessage() {}
 
 func (x *UpdateCloudAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_certship_v1_cloud_account_proto_msgTypes[5]
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -327,7 +388,7 @@ func (x *UpdateCloudAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCloudAccountRequest.ProtoReflect.Descriptor instead.
 func (*UpdateCloudAccountRequest) Descriptor() ([]byte, []int) {
-	return file_certship_v1_cloud_account_proto_rawDescGZIP(), []int{5}
+	return file_certship_v1_cloud_account_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *UpdateCloudAccountRequest) GetId() string {
@@ -365,6 +426,13 @@ func (x *UpdateCloudAccountRequest) GetEnabled() bool {
 	return false
 }
 
+func (x *UpdateCloudAccountRequest) GetFcRegions() *FcRegionsConfig {
+	if x != nil {
+		return x.FcRegions
+	}
+	return nil
+}
+
 type UpdateCloudAccountResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -373,7 +441,7 @@ type UpdateCloudAccountResponse struct {
 
 func (x *UpdateCloudAccountResponse) Reset() {
 	*x = UpdateCloudAccountResponse{}
-	mi := &file_certship_v1_cloud_account_proto_msgTypes[6]
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -385,7 +453,7 @@ func (x *UpdateCloudAccountResponse) String() string {
 func (*UpdateCloudAccountResponse) ProtoMessage() {}
 
 func (x *UpdateCloudAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_certship_v1_cloud_account_proto_msgTypes[6]
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -398,7 +466,7 @@ func (x *UpdateCloudAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCloudAccountResponse.ProtoReflect.Descriptor instead.
 func (*UpdateCloudAccountResponse) Descriptor() ([]byte, []int) {
-	return file_certship_v1_cloud_account_proto_rawDescGZIP(), []int{6}
+	return file_certship_v1_cloud_account_proto_rawDescGZIP(), []int{7}
 }
 
 type DeleteCloudAccountRequest struct {
@@ -410,7 +478,7 @@ type DeleteCloudAccountRequest struct {
 
 func (x *DeleteCloudAccountRequest) Reset() {
 	*x = DeleteCloudAccountRequest{}
-	mi := &file_certship_v1_cloud_account_proto_msgTypes[7]
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -422,7 +490,7 @@ func (x *DeleteCloudAccountRequest) String() string {
 func (*DeleteCloudAccountRequest) ProtoMessage() {}
 
 func (x *DeleteCloudAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_certship_v1_cloud_account_proto_msgTypes[7]
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -435,7 +503,7 @@ func (x *DeleteCloudAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCloudAccountRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCloudAccountRequest) Descriptor() ([]byte, []int) {
-	return file_certship_v1_cloud_account_proto_rawDescGZIP(), []int{7}
+	return file_certship_v1_cloud_account_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *DeleteCloudAccountRequest) GetId() string {
@@ -453,7 +521,7 @@ type DeleteCloudAccountResponse struct {
 
 func (x *DeleteCloudAccountResponse) Reset() {
 	*x = DeleteCloudAccountResponse{}
-	mi := &file_certship_v1_cloud_account_proto_msgTypes[8]
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -465,7 +533,7 @@ func (x *DeleteCloudAccountResponse) String() string {
 func (*DeleteCloudAccountResponse) ProtoMessage() {}
 
 func (x *DeleteCloudAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_certship_v1_cloud_account_proto_msgTypes[8]
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -478,7 +546,7 @@ func (x *DeleteCloudAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCloudAccountResponse.ProtoReflect.Descriptor instead.
 func (*DeleteCloudAccountResponse) Descriptor() ([]byte, []int) {
-	return file_certship_v1_cloud_account_proto_rawDescGZIP(), []int{8}
+	return file_certship_v1_cloud_account_proto_rawDescGZIP(), []int{9}
 }
 
 type RescanCloudAccountRequest struct {
@@ -490,7 +558,7 @@ type RescanCloudAccountRequest struct {
 
 func (x *RescanCloudAccountRequest) Reset() {
 	*x = RescanCloudAccountRequest{}
-	mi := &file_certship_v1_cloud_account_proto_msgTypes[9]
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -502,7 +570,7 @@ func (x *RescanCloudAccountRequest) String() string {
 func (*RescanCloudAccountRequest) ProtoMessage() {}
 
 func (x *RescanCloudAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_certship_v1_cloud_account_proto_msgTypes[9]
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -515,7 +583,7 @@ func (x *RescanCloudAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RescanCloudAccountRequest.ProtoReflect.Descriptor instead.
 func (*RescanCloudAccountRequest) Descriptor() ([]byte, []int) {
-	return file_certship_v1_cloud_account_proto_rawDescGZIP(), []int{9}
+	return file_certship_v1_cloud_account_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *RescanCloudAccountRequest) GetId() string {
@@ -534,7 +602,7 @@ type RescanCloudAccountResponse struct {
 
 func (x *RescanCloudAccountResponse) Reset() {
 	*x = RescanCloudAccountResponse{}
-	mi := &file_certship_v1_cloud_account_proto_msgTypes[10]
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -546,7 +614,7 @@ func (x *RescanCloudAccountResponse) String() string {
 func (*RescanCloudAccountResponse) ProtoMessage() {}
 
 func (x *RescanCloudAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_certship_v1_cloud_account_proto_msgTypes[10]
+	mi := &file_certship_v1_cloud_account_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -559,7 +627,7 @@ func (x *RescanCloudAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RescanCloudAccountResponse.ProtoReflect.Descriptor instead.
 func (*RescanCloudAccountResponse) Descriptor() ([]byte, []int) {
-	return file_certship_v1_cloud_account_proto_rawDescGZIP(), []int{10}
+	return file_certship_v1_cloud_account_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RescanCloudAccountResponse) GetTotal() uint32 {
@@ -574,31 +642,40 @@ var File_certship_v1_cloud_account_proto protoreflect.FileDescriptor
 const file_certship_v1_cloud_account_proto_rawDesc = "" +
 	"\n" +
 	"\x1fcertship/v1/cloud_account.proto\x12\vcertship.v1\"\x1a\n" +
-	"\x18ListCloudAccountsRequest\"\x93\x01\n" +
+	"\x18ListCloudAccountsRequest\"\xb2\x01\n" +
 	"\x10CloudAccountItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
 	"\raccess_key_id\x18\x03 \x01(\tR\vaccessKeyId\x12\x18\n" +
 	"\aenabled\x18\x04 \x01(\bR\aenabled\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\tR\tcreatedAt\"V\n" +
+	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"fc_regions\x18\x06 \x03(\tR\tfcRegions\"V\n" +
 	"\x19ListCloudAccountsResponse\x129\n" +
-	"\baccounts\x18\x01 \x03(\v2\x1d.certship.v1.CloudAccountItemR\baccounts\"\x99\x01\n" +
+	"\baccounts\x18\x01 \x03(\v2\x1d.certship.v1.CloudAccountItemR\baccounts\"\xb8\x01\n" +
 	"\x19CreateCloudAccountRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\"\n" +
 	"\raccess_key_id\x18\x02 \x01(\tR\vaccessKeyId\x12*\n" +
 	"\x11access_key_secret\x18\x03 \x01(\tR\x0faccessKeySecret\x12\x18\n" +
-	"\aenabled\x18\x04 \x01(\bR\aenabled\",\n" +
+	"\aenabled\x18\x04 \x01(\bR\aenabled\x12\x1d\n" +
+	"\n" +
+	"fc_regions\x18\x05 \x03(\tR\tfcRegions\",\n" +
 	"\x1aCreateCloudAccountResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xba\x01\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"+\n" +
+	"\x0fFcRegionsConfig\x12\x18\n" +
+	"\aregions\x18\x01 \x03(\tR\aregions\"\x8b\x02\n" +
 	"\x19UpdateCloudAccountRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
 	"\raccess_key_id\x18\x03 \x01(\tR\vaccessKeyId\x12*\n" +
 	"\x11access_key_secret\x18\x04 \x01(\tR\x0faccessKeySecret\x12\x1d\n" +
-	"\aenabled\x18\x05 \x01(\bH\x00R\aenabled\x88\x01\x01B\n" +
+	"\aenabled\x18\x05 \x01(\bH\x00R\aenabled\x88\x01\x01\x12@\n" +
 	"\n" +
-	"\b_enabled\"\x1c\n" +
+	"fc_regions\x18\x06 \x01(\v2\x1c.certship.v1.FcRegionsConfigH\x01R\tfcRegions\x88\x01\x01B\n" +
+	"\n" +
+	"\b_enabledB\r\n" +
+	"\v_fc_regions\"\x1c\n" +
 	"\x1aUpdateCloudAccountResponse\"+\n" +
 	"\x19DeleteCloudAccountRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x1c\n" +
@@ -626,37 +703,39 @@ func file_certship_v1_cloud_account_proto_rawDescGZIP() []byte {
 	return file_certship_v1_cloud_account_proto_rawDescData
 }
 
-var file_certship_v1_cloud_account_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_certship_v1_cloud_account_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_certship_v1_cloud_account_proto_goTypes = []any{
 	(*ListCloudAccountsRequest)(nil),   // 0: certship.v1.ListCloudAccountsRequest
 	(*CloudAccountItem)(nil),           // 1: certship.v1.CloudAccountItem
 	(*ListCloudAccountsResponse)(nil),  // 2: certship.v1.ListCloudAccountsResponse
 	(*CreateCloudAccountRequest)(nil),  // 3: certship.v1.CreateCloudAccountRequest
 	(*CreateCloudAccountResponse)(nil), // 4: certship.v1.CreateCloudAccountResponse
-	(*UpdateCloudAccountRequest)(nil),  // 5: certship.v1.UpdateCloudAccountRequest
-	(*UpdateCloudAccountResponse)(nil), // 6: certship.v1.UpdateCloudAccountResponse
-	(*DeleteCloudAccountRequest)(nil),  // 7: certship.v1.DeleteCloudAccountRequest
-	(*DeleteCloudAccountResponse)(nil), // 8: certship.v1.DeleteCloudAccountResponse
-	(*RescanCloudAccountRequest)(nil),  // 9: certship.v1.RescanCloudAccountRequest
-	(*RescanCloudAccountResponse)(nil), // 10: certship.v1.RescanCloudAccountResponse
+	(*FcRegionsConfig)(nil),            // 5: certship.v1.FcRegionsConfig
+	(*UpdateCloudAccountRequest)(nil),  // 6: certship.v1.UpdateCloudAccountRequest
+	(*UpdateCloudAccountResponse)(nil), // 7: certship.v1.UpdateCloudAccountResponse
+	(*DeleteCloudAccountRequest)(nil),  // 8: certship.v1.DeleteCloudAccountRequest
+	(*DeleteCloudAccountResponse)(nil), // 9: certship.v1.DeleteCloudAccountResponse
+	(*RescanCloudAccountRequest)(nil),  // 10: certship.v1.RescanCloudAccountRequest
+	(*RescanCloudAccountResponse)(nil), // 11: certship.v1.RescanCloudAccountResponse
 }
 var file_certship_v1_cloud_account_proto_depIdxs = []int32{
 	1,  // 0: certship.v1.ListCloudAccountsResponse.accounts:type_name -> certship.v1.CloudAccountItem
-	0,  // 1: certship.v1.CloudAccountService.ListCloudAccounts:input_type -> certship.v1.ListCloudAccountsRequest
-	3,  // 2: certship.v1.CloudAccountService.CreateCloudAccount:input_type -> certship.v1.CreateCloudAccountRequest
-	5,  // 3: certship.v1.CloudAccountService.UpdateCloudAccount:input_type -> certship.v1.UpdateCloudAccountRequest
-	7,  // 4: certship.v1.CloudAccountService.DeleteCloudAccount:input_type -> certship.v1.DeleteCloudAccountRequest
-	9,  // 5: certship.v1.CloudAccountService.RescanCloudAccount:input_type -> certship.v1.RescanCloudAccountRequest
-	2,  // 6: certship.v1.CloudAccountService.ListCloudAccounts:output_type -> certship.v1.ListCloudAccountsResponse
-	4,  // 7: certship.v1.CloudAccountService.CreateCloudAccount:output_type -> certship.v1.CreateCloudAccountResponse
-	6,  // 8: certship.v1.CloudAccountService.UpdateCloudAccount:output_type -> certship.v1.UpdateCloudAccountResponse
-	8,  // 9: certship.v1.CloudAccountService.DeleteCloudAccount:output_type -> certship.v1.DeleteCloudAccountResponse
-	10, // 10: certship.v1.CloudAccountService.RescanCloudAccount:output_type -> certship.v1.RescanCloudAccountResponse
-	6,  // [6:11] is the sub-list for method output_type
-	1,  // [1:6] is the sub-list for method input_type
-	1,  // [1:1] is the sub-list for extension type_name
-	1,  // [1:1] is the sub-list for extension extendee
-	0,  // [0:1] is the sub-list for field type_name
+	5,  // 1: certship.v1.UpdateCloudAccountRequest.fc_regions:type_name -> certship.v1.FcRegionsConfig
+	0,  // 2: certship.v1.CloudAccountService.ListCloudAccounts:input_type -> certship.v1.ListCloudAccountsRequest
+	3,  // 3: certship.v1.CloudAccountService.CreateCloudAccount:input_type -> certship.v1.CreateCloudAccountRequest
+	6,  // 4: certship.v1.CloudAccountService.UpdateCloudAccount:input_type -> certship.v1.UpdateCloudAccountRequest
+	8,  // 5: certship.v1.CloudAccountService.DeleteCloudAccount:input_type -> certship.v1.DeleteCloudAccountRequest
+	10, // 6: certship.v1.CloudAccountService.RescanCloudAccount:input_type -> certship.v1.RescanCloudAccountRequest
+	2,  // 7: certship.v1.CloudAccountService.ListCloudAccounts:output_type -> certship.v1.ListCloudAccountsResponse
+	4,  // 8: certship.v1.CloudAccountService.CreateCloudAccount:output_type -> certship.v1.CreateCloudAccountResponse
+	7,  // 9: certship.v1.CloudAccountService.UpdateCloudAccount:output_type -> certship.v1.UpdateCloudAccountResponse
+	9,  // 10: certship.v1.CloudAccountService.DeleteCloudAccount:output_type -> certship.v1.DeleteCloudAccountResponse
+	11, // 11: certship.v1.CloudAccountService.RescanCloudAccount:output_type -> certship.v1.RescanCloudAccountResponse
+	7,  // [7:12] is the sub-list for method output_type
+	2,  // [2:7] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_certship_v1_cloud_account_proto_init() }
@@ -664,14 +743,14 @@ func file_certship_v1_cloud_account_proto_init() {
 	if File_certship_v1_cloud_account_proto != nil {
 		return
 	}
-	file_certship_v1_cloud_account_proto_msgTypes[5].OneofWrappers = []any{}
+	file_certship_v1_cloud_account_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_certship_v1_cloud_account_proto_rawDesc), len(file_certship_v1_cloud_account_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

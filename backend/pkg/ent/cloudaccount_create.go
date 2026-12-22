@@ -52,6 +52,12 @@ func (_c *CloudAccountCreate) SetNillableEnabled(v *bool) *CloudAccountCreate {
 	return _c
 }
 
+// SetFcRegions sets the "fc_regions" field.
+func (_c *CloudAccountCreate) SetFcRegions(v []string) *CloudAccountCreate {
+	_c.mutation.SetFcRegions(v)
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *CloudAccountCreate) SetCreatedAt(v time.Time) *CloudAccountCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -132,6 +138,10 @@ func (_c *CloudAccountCreate) defaults() {
 	if _, ok := _c.mutation.Enabled(); !ok {
 		v := cloudaccount.DefaultEnabled
 		_c.mutation.SetEnabled(v)
+	}
+	if _, ok := _c.mutation.FcRegions(); !ok {
+		v := cloudaccount.DefaultFcRegions
+		_c.mutation.SetFcRegions(v)
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := cloudaccount.DefaultCreatedAt()
@@ -237,6 +247,10 @@ func (_c *CloudAccountCreate) createSpec() (*CloudAccount, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Enabled(); ok {
 		_spec.SetField(cloudaccount.FieldEnabled, field.TypeBool, value)
 		_node.Enabled = value
+	}
+	if value, ok := _c.mutation.FcRegions(); ok {
+		_spec.SetField(cloudaccount.FieldFcRegions, field.TypeJSON, value)
+		_node.FcRegions = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(cloudaccount.FieldCreatedAt, field.TypeTime, value)

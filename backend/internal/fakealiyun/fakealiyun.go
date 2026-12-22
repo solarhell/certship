@@ -5,8 +5,10 @@ package fakealiyun
 
 import (
 	"crypto/x509"
+	json "encoding/json/v2"
 	"encoding/pem"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -22,6 +24,7 @@ import (
 	"github.com/solarhell/certship/internal/alidns"
 	"github.com/solarhell/certship/internal/cdn"
 	"github.com/solarhell/certship/internal/discovery"
+	"github.com/solarhell/certship/internal/fc"
 	"github.com/solarhell/certship/internal/oss"
 )
 
@@ -41,10 +44,18 @@ type CDNDomain struct {
 	CertEnd time.Time
 }
 
+// FCDomain 是 FC 3.0 上的一个自定义域名；CertPEM 为空表示未绑定证书。
+type FCDomain struct {
+	Domain   string
+	Protocol string
+	CertPEM  string
+}
+
 // Account 是按 AccessKeyID 区分的一个阿里云账号在各云 API 上的现状。
 type Account struct {
 	Buckets    map[string][]Cname // bucket -> 自定义域名
 	CDNDomains []CDNDomain
+	FCDomains  []FCDomain
 	Zones      []string // AliDNS 托管的 zone
 }
 
@@ -57,6 +68,8 @@ type Cloud struct {
 	deployed []string
 	// certs 记录经 SetCdnDomainSSLCertificate 部署的证书有效期,之后的查询以它为准。
 	certs map[string][2]time.Time
+	// fcCerts 记录经 UpdateCustomDomain 部署的 FC 证书 PEM 与协议。
+	fcCerts map[string]FCDomain
 	// dnsDown 为 true 时 AliDNS 接口一律报错,模拟 DNS 账号不可用。
 	dnsDown bool
 }
@@ -79,6 +92,7 @@ type Endpoints struct {
 	Resolver string // 权威 DNS 地址，填入设置里的递归 DNS
 	OSS      []oss.ScannerOption
 	CDN      []cdn.Option
+	FC       []fc.Option
 	AliDNS   []alidns.Option
 }
 
@@ -87,6 +101,7 @@ func (e Endpoints) Discovery() []discovery.Option {
 	return []discovery.Option{
 		discovery.WithOSSOptions(e.OSS...),
 		discovery.WithCDNOptions(e.CDN...),
+		discovery.WithFCOptions(e.FC...),
 		discovery.WithAliDNSOptions(e.AliDNS...),
 	}
 }
@@ -106,6 +121,7 @@ func (c *Cloud) Start(t *testing.T) Endpoints {
 		Resolver: StartDNS(t, c.DNSZones),
 		OSS:      []oss.ScannerOption{oss.WithEndpoint(ossServer.URL, ossClient)},
 		CDN:      []cdn.Option{cdn.WithEndpoint(apiURL, apiClient)},
+		FC:       []fc.Option{fc.WithEndpoint(apiURL, apiClient)},
 		AliDNS:   []alidns.Option{alidns.WithEndpoint(apiURL, apiClient)},
 	}
 }
@@ -123,6 +139,7 @@ func (c *Cloud) ResetDeployed() {
 	defer c.mu.Unlock()
 	c.deployed = nil
 	c.certs = nil
+	c.fcCerts = nil
 }
 
 // account 返回 accessKeyID 对应账号现状的快照。
@@ -131,6 +148,7 @@ func (c *Cloud) account(accessKeyID string) Account {
 	defer c.mu.Unlock()
 	acc := c.Accounts[accessKeyID]
 	acc.CDNDomains = slices.Clone(acc.CDNDomains)
+	acc.FCDomains = slices.Clone(acc.FCDomains)
 	return acc
 }
 
@@ -292,9 +310,108 @@ func (c *Cloud) serveOpenAPI(w http.ResponseWriter, r *http.Request) {
 	case "SetCdnDomainSSLCertificate":
 		c.recordDeploy(r.FormValue("DomainName"), r.FormValue("SSLPub"))
 		_, _ = w.Write([]byte(`{"RequestId":"r"}`))
+	case "ListCustomDomains":
+		c.serveFCList(w, acc)
+	case "GetCustomDomain":
+		c.serveFCGet(w, r, acc)
+	case "UpdateCustomDomain":
+		c.serveFCUpdate(w, r, acc)
 	default:
 		writeUnsupported(w)
 	}
+}
+
+func (c *Cloud) fcState(d FCDomain) FCDomain {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if updated, ok := c.fcCerts[d.Domain]; ok {
+		return updated
+	}
+	return d
+}
+
+func fcDomainPayload(d FCDomain) map[string]any {
+	proto := d.Protocol
+	if proto == "" {
+		proto = "HTTP"
+	}
+	item := map[string]any{
+		"domainName": d.Domain,
+		"protocol":   proto,
+		"routeConfig": map[string]any{
+			"routes": []map[string]any{{"path": "/*", "functionName": "fn"}},
+		},
+	}
+	if d.CertPEM != "" {
+		item["certConfig"] = map[string]any{
+			"certName":    "cert-" + d.Domain,
+			"certificate": d.CertPEM,
+		}
+	}
+	return item
+}
+
+func (c *Cloud) serveFCList(w http.ResponseWriter, acc Account) {
+	items := make([]map[string]any, 0, len(acc.FCDomains))
+	for _, d := range acc.FCDomains {
+		items = append(items, fcDomainPayload(c.fcState(d)))
+	}
+	body, _ := json.Marshal(map[string]any{"customDomains": items})
+	_, _ = w.Write(body)
+}
+
+func fcPathDomain(r *http.Request) string {
+	return strings.TrimPrefix(r.URL.Path, "/2023-03-30/custom-domains/")
+}
+
+func (c *Cloud) serveFCGet(w http.ResponseWriter, r *http.Request, acc Account) {
+	domain := fcPathDomain(r)
+	for _, d := range acc.FCDomains {
+		if d.Domain == domain {
+			body, _ := json.Marshal(fcDomainPayload(c.fcState(d)))
+			_, _ = w.Write(body)
+			return
+		}
+	}
+	w.WriteHeader(http.StatusNotFound)
+	_, _ = w.Write([]byte(`{"RequestId":"r","Code":"DomainNameNotFound","Message":"not found"}`))
+}
+
+func (c *Cloud) serveFCUpdate(w http.ResponseWriter, r *http.Request, acc Account) {
+	domain := fcPathDomain(r)
+	found := false
+	for _, d := range acc.FCDomains {
+		if d.Domain == domain {
+			found = true
+			break
+		}
+	}
+	if !found {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"RequestId":"r","Code":"DomainNameNotFound","Message":"not found"}`))
+		return
+	}
+	raw, _ := io.ReadAll(r.Body)
+	var payload struct {
+		Protocol   string `json:"protocol"`
+		CertConfig *struct {
+			Certificate string `json:"certificate"`
+		} `json:"certConfig"`
+	}
+	_ = json.Unmarshal(raw, &payload)
+	certPEM := ""
+	if payload.CertConfig != nil {
+		certPEM = payload.CertConfig.Certificate
+	}
+	c.mu.Lock()
+	if c.fcCerts == nil {
+		c.fcCerts = make(map[string]FCDomain)
+	}
+	c.fcCerts[domain] = FCDomain{Domain: domain, Protocol: payload.Protocol, CertPEM: certPEM}
+	c.deployed = append(c.deployed, domain)
+	c.mu.Unlock()
+	body, _ := json.Marshal(fcDomainPayload(FCDomain{Domain: domain, Protocol: payload.Protocol, CertPEM: certPEM}))
+	_, _ = w.Write(body)
 }
 
 // StartDNS 启动一个只认 zones 的权威 DNS：zone 顶点应答 SOA 与 NS，其余名字返回 NXDOMAIN。

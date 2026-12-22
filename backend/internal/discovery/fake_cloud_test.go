@@ -15,6 +15,7 @@ import (
 	"github.com/solarhell/certship/internal/cdn"
 	"github.com/solarhell/certship/internal/discovery"
 	"github.com/solarhell/certship/internal/fakealiyun"
+	"github.com/solarhell/certship/internal/fc"
 	"github.com/solarhell/certship/internal/oss"
 	"github.com/solarhell/certship/pkg/ent"
 )
@@ -45,12 +46,20 @@ type fakeCDNDomain struct {
 	sslOn  bool
 }
 
+// fakeFCDomain 是假 FC 3.0 上的一个自定义域名。
+type fakeFCDomain struct {
+	domain   string
+	protocol string
+}
+
 // fakeAccount 是按 AccessKeyID 区分的一个阿里云账号在各云 API 上的现状。
 type fakeAccount struct {
 	bucketListFails bool
 	buckets         []fakeBucket
 	cdnFails        bool
 	cdnDomains      []fakeCDNDomain
+	fcFails         bool
+	fcDomains       []fakeFCDomain
 	cert            certMode
 	zonesFail       bool
 	zones           []string
@@ -63,6 +72,8 @@ func cloudAccount(opts ...func(*fakeAccount)) fakeAccount {
 		buckets:         nil,
 		cdnFails:        false,
 		cdnDomains:      nil,
+		fcFails:         false,
+		fcDomains:       nil,
 		cert:            certNone,
 		zonesFail:       false,
 		zones:           nil,
@@ -91,6 +102,10 @@ func withCDN(domains ...fakeCDNDomain) func(*fakeAccount) {
 	return func(a *fakeAccount) { a.cdnDomains = domains }
 }
 
+func withFC(domains ...fakeFCDomain) func(*fakeAccount) {
+	return func(a *fakeAccount) { a.fcDomains = domains }
+}
+
 func withCert(mode certMode) func(*fakeAccount) {
 	return func(a *fakeAccount) { a.cert = mode }
 }
@@ -102,6 +117,8 @@ func withZones(zones ...string) func(*fakeAccount) {
 func failBucketList(a *fakeAccount) { a.bucketListFails = true }
 
 func failCDN(a *fakeAccount) { a.cdnFails = true }
+
+func failFC(a *fakeAccount) { a.fcFails = true }
 
 func failZones(a *fakeAccount) { a.zonesFail = true }
 
@@ -142,6 +159,7 @@ func (c fakeCloud) run(t *testing.T, accounts []*ent.CloudAccount) discovery.Res
 	return discovery.Run(t.Context(), zap.NewNop(), accounts, []string{resolver},
 		discovery.WithOSSOptions(oss.WithEndpoint(ossServer.URL, ossClient)),
 		discovery.WithCDNOptions(cdn.WithEndpoint(apiURL, apiClient)),
+		discovery.WithFCOptions(fc.WithEndpoint(apiURL, apiClient)),
 		discovery.WithAliDNSOptions(alidns.WithEndpoint(apiURL, apiClient)),
 	)
 }
@@ -229,6 +247,20 @@ func (c fakeCloud) serveOpenAPI(w http.ResponseWriter, r *http.Request) {
 			len(items), strings.Join(items, ","))
 	case "DescribeDomainCertificateInfo":
 		c.serveCert(w, acc.cert)
+	case "ListCustomDomains":
+		if acc.fcFails {
+			writeAPIError(w, http.StatusForbidden, "AccessDenied")
+			return
+		}
+		items := make([]string, 0, len(acc.fcDomains))
+		for _, d := range acc.fcDomains {
+			proto := d.protocol
+			if proto == "" {
+				proto = "HTTP"
+			}
+			items = append(items, fmt.Sprintf(`{"domainName":%q,"protocol":%q}`, d.domain, proto))
+		}
+		_, _ = fmt.Fprintf(w, `{"customDomains":[%s]}`, strings.Join(items, ","))
 	default:
 		writeAPIError(w, http.StatusBadRequest, "UnexpectedAction."+action)
 	}

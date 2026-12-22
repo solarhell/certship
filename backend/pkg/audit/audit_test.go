@@ -16,6 +16,7 @@ func TestExtractMetadataRedactsSecrets(t *testing.T) {
 		AccessKeyId:     "LTAI5tTestKey",
 		AccessKeySecret: "super-secret-value-12345",
 		Enabled:         true,
+		FcRegions:       nil,
 	})
 	if resource != "阿里云 测试" {
 		t.Fatalf("resource = %q, want %q", resource, "阿里云 测试")

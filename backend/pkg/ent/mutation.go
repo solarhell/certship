@@ -4032,6 +4032,8 @@ type CloudAccountMutation struct {
 	access_key_id     *string
 	access_key_secret *string
 	enabled           *bool
+	fc_regions        *[]string
+	appendfc_regions  []string
 	created_at        *time.Time
 	updated_at        *time.Time
 	clearedFields     map[string]struct{}
@@ -4288,6 +4290,71 @@ func (m *CloudAccountMutation) ResetEnabled() {
 	m.enabled = nil
 }
 
+// SetFcRegions sets the "fc_regions" field.
+func (m *CloudAccountMutation) SetFcRegions(s []string) {
+	m.fc_regions = &s
+	m.appendfc_regions = nil
+}
+
+// FcRegions returns the value of the "fc_regions" field in the mutation.
+func (m *CloudAccountMutation) FcRegions() (r []string, exists bool) {
+	v := m.fc_regions
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFcRegions returns the old "fc_regions" field's value of the CloudAccount entity.
+// If the CloudAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CloudAccountMutation) OldFcRegions(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFcRegions is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFcRegions requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFcRegions: %w", err)
+	}
+	return oldValue.FcRegions, nil
+}
+
+// AppendFcRegions adds s to the "fc_regions" field.
+func (m *CloudAccountMutation) AppendFcRegions(s []string) {
+	m.appendfc_regions = append(m.appendfc_regions, s...)
+}
+
+// AppendedFcRegions returns the list of values that were appended to the "fc_regions" field in this mutation.
+func (m *CloudAccountMutation) AppendedFcRegions() ([]string, bool) {
+	if len(m.appendfc_regions) == 0 {
+		return nil, false
+	}
+	return m.appendfc_regions, true
+}
+
+// ClearFcRegions clears the value of the "fc_regions" field.
+func (m *CloudAccountMutation) ClearFcRegions() {
+	m.fc_regions = nil
+	m.appendfc_regions = nil
+	m.clearedFields[cloudaccount.FieldFcRegions] = struct{}{}
+}
+
+// FcRegionsCleared returns if the "fc_regions" field was cleared in this mutation.
+func (m *CloudAccountMutation) FcRegionsCleared() bool {
+	_, ok := m.clearedFields[cloudaccount.FieldFcRegions]
+	return ok
+}
+
+// ResetFcRegions resets all changes to the "fc_regions" field.
+func (m *CloudAccountMutation) ResetFcRegions() {
+	m.fc_regions = nil
+	m.appendfc_regions = nil
+	delete(m.clearedFields, cloudaccount.FieldFcRegions)
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *CloudAccountMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
@@ -4394,7 +4461,7 @@ func (m *CloudAccountMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CloudAccountMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 7)
 	if m.name != nil {
 		fields = append(fields, cloudaccount.FieldName)
 	}
@@ -4406,6 +4473,9 @@ func (m *CloudAccountMutation) Fields() []string {
 	}
 	if m.enabled != nil {
 		fields = append(fields, cloudaccount.FieldEnabled)
+	}
+	if m.fc_regions != nil {
+		fields = append(fields, cloudaccount.FieldFcRegions)
 	}
 	if m.created_at != nil {
 		fields = append(fields, cloudaccount.FieldCreatedAt)
@@ -4429,6 +4499,8 @@ func (m *CloudAccountMutation) Field(name string) (ent.Value, bool) {
 		return m.AccessKeySecret()
 	case cloudaccount.FieldEnabled:
 		return m.Enabled()
+	case cloudaccount.FieldFcRegions:
+		return m.FcRegions()
 	case cloudaccount.FieldCreatedAt:
 		return m.CreatedAt()
 	case cloudaccount.FieldUpdatedAt:
@@ -4450,6 +4522,8 @@ func (m *CloudAccountMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldAccessKeySecret(ctx)
 	case cloudaccount.FieldEnabled:
 		return m.OldEnabled(ctx)
+	case cloudaccount.FieldFcRegions:
+		return m.OldFcRegions(ctx)
 	case cloudaccount.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	case cloudaccount.FieldUpdatedAt:
@@ -4490,6 +4564,13 @@ func (m *CloudAccountMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetEnabled(v)
+		return nil
+	case cloudaccount.FieldFcRegions:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFcRegions(v)
 		return nil
 	case cloudaccount.FieldCreatedAt:
 		v, ok := value.(time.Time)
@@ -4534,7 +4615,11 @@ func (m *CloudAccountMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *CloudAccountMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(cloudaccount.FieldFcRegions) {
+		fields = append(fields, cloudaccount.FieldFcRegions)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -4547,6 +4632,11 @@ func (m *CloudAccountMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *CloudAccountMutation) ClearField(name string) error {
+	switch name {
+	case cloudaccount.FieldFcRegions:
+		m.ClearFcRegions()
+		return nil
+	}
 	return fmt.Errorf("unknown CloudAccount nullable field %s", name)
 }
 
@@ -4565,6 +4655,9 @@ func (m *CloudAccountMutation) ResetField(name string) error {
 		return nil
 	case cloudaccount.FieldEnabled:
 		m.ResetEnabled()
+		return nil
+	case cloudaccount.FieldFcRegions:
+		m.ResetFcRegions()
 		return nil
 	case cloudaccount.FieldCreatedAt:
 		m.ResetCreatedAt()

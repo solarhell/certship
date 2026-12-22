@@ -33,6 +33,7 @@ func testAccount() *ent.CloudAccount {
 		AccessKeyID:     "test",
 		AccessKeySecret: "test",
 		Enabled:         true,
+		FcRegions:       nil,
 		CreatedAt:       time.Time{},
 		UpdatedAt:       time.Time{},
 	}

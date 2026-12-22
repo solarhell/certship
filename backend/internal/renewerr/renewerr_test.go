@@ -238,6 +238,14 @@ func TestAnalyzeStructuredCodes(t *testing.T) {
 			"acme_permanent_error",
 		},
 		{"CDN offline", teaError("InvalidDomain.Offline", 400), entdomain.ErrorKindPermanent, "cdn_domain_offline"},
+		{"FC domain not found", teaError("DomainNameNotFound", 404), entdomain.ErrorKindPermanent, "fc_domain_not_found"},
+		{"FC access denied", teaError("AccessDenied", 403), entdomain.ErrorKindPermanent, "cloud_forbidden"},
+		{
+			"FC preflight permanent",
+			renewerr.Permanent("域名 api.example.com 已不在 FC (cn-hangzhou) 自定义域名列表中"),
+			entdomain.ErrorKindPermanent,
+			"fc_domain_not_found",
+		},
 	}
 
 	for _, tc := range cases {

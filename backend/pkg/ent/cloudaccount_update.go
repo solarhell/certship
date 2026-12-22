@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/solarhell/certship/pkg/ent/cloudaccount"
 	"github.com/solarhell/certship/pkg/ent/predicate"
@@ -81,6 +82,24 @@ func (_u *CloudAccountUpdate) SetNillableEnabled(v *bool) *CloudAccountUpdate {
 	if v != nil {
 		_u.SetEnabled(*v)
 	}
+	return _u
+}
+
+// SetFcRegions sets the "fc_regions" field.
+func (_u *CloudAccountUpdate) SetFcRegions(v []string) *CloudAccountUpdate {
+	_u.mutation.SetFcRegions(v)
+	return _u
+}
+
+// AppendFcRegions appends value to the "fc_regions" field.
+func (_u *CloudAccountUpdate) AppendFcRegions(v []string) *CloudAccountUpdate {
+	_u.mutation.AppendFcRegions(v)
+	return _u
+}
+
+// ClearFcRegions clears the value of the "fc_regions" field.
+func (_u *CloudAccountUpdate) ClearFcRegions() *CloudAccountUpdate {
+	_u.mutation.ClearFcRegions()
 	return _u
 }
 
@@ -175,6 +194,17 @@ func (_u *CloudAccountUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.Enabled(); ok {
 		_spec.SetField(cloudaccount.FieldEnabled, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.FcRegions(); ok {
+		_spec.SetField(cloudaccount.FieldFcRegions, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedFcRegions(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, cloudaccount.FieldFcRegions, value)
+		})
+	}
+	if _u.mutation.FcRegionsCleared() {
+		_spec.ClearField(cloudaccount.FieldFcRegions, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cloudaccount.FieldUpdatedAt, field.TypeTime, value)
 	}
@@ -251,6 +281,24 @@ func (_u *CloudAccountUpdateOne) SetNillableEnabled(v *bool) *CloudAccountUpdate
 	if v != nil {
 		_u.SetEnabled(*v)
 	}
+	return _u
+}
+
+// SetFcRegions sets the "fc_regions" field.
+func (_u *CloudAccountUpdateOne) SetFcRegions(v []string) *CloudAccountUpdateOne {
+	_u.mutation.SetFcRegions(v)
+	return _u
+}
+
+// AppendFcRegions appends value to the "fc_regions" field.
+func (_u *CloudAccountUpdateOne) AppendFcRegions(v []string) *CloudAccountUpdateOne {
+	_u.mutation.AppendFcRegions(v)
+	return _u
+}
+
+// ClearFcRegions clears the value of the "fc_regions" field.
+func (_u *CloudAccountUpdateOne) ClearFcRegions() *CloudAccountUpdateOne {
+	_u.mutation.ClearFcRegions()
 	return _u
 }
 
@@ -374,6 +422,17 @@ func (_u *CloudAccountUpdateOne) sqlSave(ctx context.Context) (_node *CloudAccou
 	}
 	if value, ok := _u.mutation.Enabled(); ok {
 		_spec.SetField(cloudaccount.FieldEnabled, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.FcRegions(); ok {
+		_spec.SetField(cloudaccount.FieldFcRegions, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedFcRegions(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, cloudaccount.FieldFcRegions, value)
+		})
+	}
+	if _u.mutation.FcRegionsCleared() {
+		_spec.ClearField(cloudaccount.FieldFcRegions, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cloudaccount.FieldUpdatedAt, field.TypeTime, value)

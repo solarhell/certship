@@ -264,8 +264,8 @@ func resourcePolicies() []ProcedurePolicy {
 			Access:             AccessAdmin,
 			IsWrite:            true,
 			Summary:            "添加阿里云账号配置",
-			Description:        "需要 admin 权限，请求中的 accessKeySecret 在审计日志中会自动脱敏。",
-			ExampleRequestJSON: `{"name":"阿里云 示例","accessKeyId":"LTAI...","accessKeySecret":"...","enabled":true}`,
+			Description:        "需要 admin 权限，请求中的 accessKeySecret 在审计日志中会自动脱敏；可选填 fcRegions 开启指定地域的 FC 3.0 自定义域名扫描。",
+			ExampleRequestJSON: `{"name":"阿里云 示例","accessKeyId":"LTAI...","accessKeySecret":"...","enabled":true,"fcRegions":["cn-hangzhou"]}`,
 		},
 		{
 			Procedure:          certshipv1connect.CloudAccountServiceUpdateCloudAccountProcedure,
@@ -274,8 +274,8 @@ func resourcePolicies() []ProcedurePolicy {
 			Access:             AccessAdmin,
 			IsWrite:            true,
 			Summary:            "更新阿里云账号配置",
-			Description:        descAdminRequired,
-			ExampleRequestJSON: `{"id":"...","name":"阿里云 示例","enabled":true}`,
+			Description:        "需要 admin 权限；如需修改 FC 3.0 扫描地域请传入 fcRegions: {\"regions\": [...]}（不传则保持原值）。",
+			ExampleRequestJSON: `{"id":"...","name":"阿里云 示例","enabled":true,"fcRegions":{"regions":["cn-hangzhou"]}}`,
 		},
 		{
 			Procedure:          certshipv1connect.CloudAccountServiceDeleteCloudAccountProcedure,

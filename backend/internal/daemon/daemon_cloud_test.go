@@ -57,7 +57,8 @@ func seedFakeAliyun(t *testing.T, db *ent.Client) (*fakealiyun.Cloud, []daemon.O
 					cdnDomain(soonDomain, time.Time{}),
 					cdnDomain(corruptDomain, time.Time{}),
 				},
-				Zones: []string{"wolo.test"},
+				FCDomains: nil,
+				Zones:     []string{"wolo.test"},
 			},
 		},
 		DNSZones: map[string][]string{
@@ -111,6 +112,7 @@ func seedFakeAliyun(t *testing.T, db *ent.Client) (*fakealiyun.Cloud, []daemon.O
 	return cloud, []daemon.Option{
 		daemon.WithDiscoveryOptions(endpoints.Discovery()...),
 		daemon.WithTargetOptions(endpoints.OSS, endpoints.CDN),
+		daemon.WithFCOptions(endpoints.FC...),
 		daemon.WithAliDNSOptions(endpoints.AliDNS...),
 	}
 }

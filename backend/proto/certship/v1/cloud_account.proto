@@ -20,6 +20,7 @@ message CloudAccountItem {
   string access_key_id = 3;
   bool enabled = 4;
   string created_at = 5;
+  repeated string fc_regions = 6;
 }
 
 message ListCloudAccountsResponse {
@@ -31,10 +32,15 @@ message CreateCloudAccountRequest {
   string access_key_id = 2;
   string access_key_secret = 3;
   bool enabled = 4;
+  repeated string fc_regions = 5;
 }
 
 message CreateCloudAccountResponse {
   string id = 1;
+}
+
+message FcRegionsConfig {
+  repeated string regions = 1;
 }
 
 message UpdateCloudAccountRequest {
@@ -43,6 +49,7 @@ message UpdateCloudAccountRequest {
   string access_key_id = 3;
   string access_key_secret = 4;
   optional bool enabled = 5;
+  optional FcRegionsConfig fc_regions = 6;
 }
 
 message UpdateCloudAccountResponse {}

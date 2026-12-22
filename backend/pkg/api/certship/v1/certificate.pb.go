@@ -166,7 +166,7 @@ type CertificateItem struct {
 	ErrorMessage  string                 `protobuf:"bytes,9,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
 	DeployTarget  string                 `protobuf:"bytes,10,opt,name=deploy_target,json=deployTarget,proto3" json:"deploy_target,omitempty"`
 	BlockedReason string                 `protobuf:"bytes,11,opt,name=blocked_reason,json=blockedReason,proto3" json:"blocked_reason,omitempty"`
-	// oss / cdn / both,域名的发现来源
+	// oss / cdn / fc / both / cdn_fc,域名的发现来源
 	Origin string `protobuf:"bytes,13,opt,name=origin,proto3" json:"origin,omitempty"`
 	// 是否仍由 certship 托管签发续期
 	Managed bool `protobuf:"varint,15,opt,name=managed,proto3" json:"managed,omitempty"`
@@ -206,8 +206,10 @@ type CertificateItem struct {
 	// CA 对续期建议的说明链接，通常在吊销或事故时出现
 	AriExplanationUrl string `protobuf:"bytes,32,opt,name=ari_explanation_url,json=ariExplanationUrl,proto3" json:"ari_explanation_url,omitempty"`
 	// 最近一次成功获取 ARI 的时间与最近一次查询错误
-	AriCheckedAt  string `protobuf:"bytes,33,opt,name=ari_checked_at,json=ariCheckedAt,proto3" json:"ari_checked_at,omitempty"`
-	AriError      string `protobuf:"bytes,34,opt,name=ari_error,json=ariError,proto3" json:"ari_error,omitempty"`
+	AriCheckedAt string `protobuf:"bytes,33,opt,name=ari_checked_at,json=ariCheckedAt,proto3" json:"ari_checked_at,omitempty"`
+	AriError     string `protobuf:"bytes,34,opt,name=ari_error,json=ariError,proto3" json:"ari_error,omitempty"`
+	// FC 3.0 所在云账号名称（域名在 FC 自定义域名列表时非空）
+	FcAccountName string `protobuf:"bytes,35,opt,name=fc_account_name,json=fcAccountName,proto3" json:"fc_account_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -462,6 +464,13 @@ func (x *CertificateItem) GetAriCheckedAt() string {
 func (x *CertificateItem) GetAriError() string {
 	if x != nil {
 		return x.AriError
+	}
+	return ""
+}
+
+func (x *CertificateItem) GetFcAccountName() string {
+	if x != nil {
+		return x.FcAccountName
 	}
 	return ""
 }
@@ -1236,7 +1245,7 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\x0e_force_refreshB\t\n" +
 	"\a_statusB\x0f\n" +
 	"\r_blocked_onlyB\x10\n" +
-	"\x0e_unissued_only\"\xdc\b\n" +
+	"\x0e_unissued_only\"\x84\t\n" +
 	"\x0fCertificateItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06domain\x18\x02 \x01(\tR\x06domain\x12\x16\n" +
@@ -1276,7 +1285,8 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\x0eari_window_end\x18\x1f \x01(\tR\fariWindowEnd\x12.\n" +
 	"\x13ari_explanation_url\x18  \x01(\tR\x11ariExplanationUrl\x12$\n" +
 	"\x0eari_checked_at\x18! \x01(\tR\fariCheckedAt\x12\x1b\n" +
-	"\tari_error\x18\" \x01(\tR\bariErrorJ\x04\b\f\x10\rJ\x04\b\x0e\x10\x0fR\bpresenceR\flast_seen_at\"p\n" +
+	"\tari_error\x18\" \x01(\tR\bariError\x12&\n" +
+	"\x0ffc_account_name\x18# \x01(\tR\rfcAccountNameJ\x04\b\f\x10\rJ\x04\b\x0e\x10\x0fR\bpresenceR\flast_seen_at\"p\n" +
 	"\x1cSetCertificateManagedRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\amanaged\x18\x02 \x01(\bR\amanaged\x12\x1b\n" +

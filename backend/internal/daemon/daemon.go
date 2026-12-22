@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	cdnpkg "github.com/solarhell/certship/internal/cdn"
 	"github.com/solarhell/certship/internal/cloudstate"
 	"github.com/solarhell/certship/internal/discovery"
+	fcpkg "github.com/solarhell/certship/internal/fc"
 	"github.com/solarhell/certship/internal/management"
 	"github.com/solarhell/certship/internal/oss"
 	"github.com/solarhell/certship/internal/renewal"
@@ -58,12 +60,18 @@ func WithTargetOptions(ossOpts []oss.ScannerOption, cdnOpts []cdnpkg.Option) Opt
 	}
 }
 
+// WithFCOptions 设置部署与预检时创建 FC 3.0 客户端的选项。
+func WithFCOptions(opts ...fcpkg.Option) Option {
+	return func(d *Daemon) { d.fcOptions = append(d.fcOptions, opts...) }
+}
+
 type Daemon struct {
 	logger          *zap.Logger
 	inflight        sync.Map
 	discovery       []discovery.Option
 	ossOptions      []oss.ScannerOption
 	cdnOptions      []cdnpkg.Option
+	fcOptions       []fcpkg.Option
 	acmeOptions     []acme.Option
 	alidnsOptions   []alidnsutil.Option
 	settingsChanged chan struct{}
@@ -76,6 +84,7 @@ func New(logger *zap.Logger, opts ...Option) *Daemon {
 		discovery:       nil,
 		ossOptions:      nil,
 		cdnOptions:      nil,
+		fcOptions:       nil,
 		acmeOptions:     nil,
 		alidnsOptions:   nil,
 		settingsChanged: make(chan struct{}, 1),
@@ -688,17 +697,53 @@ func (d *Daemon) preflight(ctx context.Context, info discovery.DomainInfo, tl *t
 	if !current.Enabled || current.AccessKeyID != account.AccessKeyID || current.AccessKeySecret != account.AccessKeySecret {
 		return fmt.Errorf("云账号配置已变更，请重新扫描后重试")
 	}
-	if info.DeployTarget() == discovery.DeployTargetCDN {
-		online, checkErr := cdnpkg.NewManager(d.logger, d.cdnOptions...).CheckOnline(account.AccessKeyID, account.AccessKeySecret, info.Domain)
-		if checkErr != nil {
-			return fmt.Errorf("预检 CDN 域名 %s 失败: %w", info.Domain, checkErr)
-		}
-		if !online {
-			return renewerr.Permanent("域名 %s 已不是账号 %s 下 online 的 CDN 加速域名", info.Domain, account.Name)
-		}
-		tl.appendf("✓ 预检通过: %s 在 CDN 上处于 online", info.Domain)
-		return nil
+	switch info.DeployTarget() {
+	case discovery.DeployTargetCDN:
+		return d.preflightCDN(account, info, tl)
+	case discovery.DeployTargetFC:
+		return d.preflightFC(account, current, info, tl)
+	case discovery.DeployTargetOSS:
+		return d.preflightOSS(ctx, account, info, tl)
+	default:
+		return d.preflightOSS(ctx, account, info, tl)
 	}
+}
+
+func (d *Daemon) preflightCDN(account *ent.CloudAccount, info discovery.DomainInfo, tl *taskLog) error {
+	online, checkErr := cdnpkg.NewManager(d.logger, d.cdnOptions...).CheckOnline(account.AccessKeyID, account.AccessKeySecret, info.Domain)
+	if checkErr != nil {
+		return fmt.Errorf("预检 CDN 域名 %s 失败: %w", info.Domain, checkErr)
+	}
+	if !online {
+		return renewerr.Permanent("域名 %s 已不是账号 %s 下 online 的 CDN 加速域名", info.Domain, account.Name)
+	}
+	tl.appendf("✓ 预检通过: %s 在 CDN 上处于 online", info.Domain)
+	return nil
+}
+
+func (d *Daemon) preflightFC(account, current *ent.CloudAccount, info discovery.DomainInfo, tl *taskLog) error {
+	if !slices.Contains(current.FcRegions, info.Region) {
+		return fmt.Errorf("云账号 FC 地域配置已变更，请重新扫描后重试")
+	}
+	online, checkErr := cdnpkg.NewManager(d.logger, d.cdnOptions...).CheckOnline(account.AccessKeyID, account.AccessKeySecret, info.Domain)
+	if checkErr != nil {
+		return fmt.Errorf("确认 FC 域名未迁往 CDN: %w", checkErr)
+	}
+	if online {
+		return fmt.Errorf("域名 %s 已迁往 CDN，请重新扫描后重试", info.Domain)
+	}
+	_, found, getErr := fcpkg.NewManager(d.logger, d.fcOptions...).GetDomain(account.AccessKeyID, account.AccessKeySecret, info.Region, info.Domain)
+	if getErr != nil {
+		return fmt.Errorf("预检 FC 域名 %s (%s) 失败: %w", info.Domain, info.Region, getErr)
+	}
+	if !found {
+		return renewerr.Permanent("域名 %s 已不在 FC (%s) 自定义域名列表中", info.Domain, info.Region)
+	}
+	tl.appendf("✓ 预检通过: %s 仍绑定在 FC (%s)", info.Domain, info.Region)
+	return nil
+}
+
+func (d *Daemon) preflightOSS(ctx context.Context, account *ent.CloudAccount, info discovery.DomainInfo, tl *taskLog) error {
 	online, err := cdnpkg.NewManager(d.logger, d.cdnOptions...).CheckOnline(account.AccessKeyID, account.AccessKeySecret, info.Domain)
 	if err != nil {
 		return fmt.Errorf("确认 OSS 域名未迁往 CDN: %w", err)
@@ -822,8 +867,13 @@ func replacedCertID(dom *ent.Domain, now time.Time) string {
 
 // deploy 把证书部署到域名的目标侧
 func (d *Daemon) deploy(ctx context.Context, info discovery.DomainInfo, certPEM, keyPEM string, tl *taskLog) error {
-	if info.DeployTarget() == discovery.DeployTargetCDN {
+	switch info.DeployTarget() {
+	case discovery.DeployTargetCDN:
 		return d.deployCDN(ctx, info, certPEM, keyPEM, tl)
+	case discovery.DeployTargetFC:
+		return d.deployFC(info, certPEM, keyPEM, tl)
+	case discovery.DeployTargetOSS:
+	default:
 	}
 
 	tl.appendf("绑定证书到 OSS 自定义域名 %s...", info.Domain)
@@ -832,6 +882,17 @@ func (d *Daemon) deploy(ctx context.Context, info discovery.DomainInfo, certPEM,
 		return fmt.Errorf("绑定证书到 OSS %s 失败: %w", info.Domain, err)
 	}
 	tl.appendf("✓ OSS 证书绑定成功: %s (bucket: %s)", info.Domain, info.Bucket)
+	return nil
+}
+
+// deployFC 把证书部署到 FC 3.0 自定义域名。
+func (d *Daemon) deployFC(info discovery.DomainInfo, certPEM, keyPEM string, tl *taskLog) error {
+	account := info.Account
+	tl.appendf("部署证书到 FC 自定义域名 %s (%s)...", info.Domain, info.Region)
+	if err := fcpkg.NewManager(d.logger, d.fcOptions...).DeployCert(account.AccessKeyID, account.AccessKeySecret, info.Region, info.Domain, certPEM, keyPEM); err != nil {
+		return fmt.Errorf("部署证书到 FC %s (%s) 失败: %w", info.Domain, info.Region, err)
+	}
+	tl.appendf("✓ FC 证书部署成功: %s (%s)", info.Domain, info.Region)
 	return nil
 }
 

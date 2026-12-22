@@ -168,6 +168,7 @@ var (
 		{Name: "access_key_id", Type: field.TypeString, Comment: "阿里云 Access Key ID"},
 		{Name: "access_key_secret", Type: field.TypeString, Comment: "阿里云 Access Key Secret"},
 		{Name: "enabled", Type: field.TypeBool, Comment: "是否启用", Default: true},
+		{Name: "fc_regions", Type: field.TypeJSON, Nullable: true, Comment: "启用 FC 3.0 扫描的地域列表，空表示不扫描 FC"},
 		{Name: "created_at", Type: field.TypeTime, Comment: "创建时间", Default: "CURRENT_TIMESTAMP"},
 		{Name: "updated_at", Type: field.TypeTime, Comment: "更新时间", Default: "CURRENT_TIMESTAMP"},
 	}

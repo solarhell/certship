@@ -43,7 +43,7 @@ message CertificateItem {
 
   reserved 12, 14;
   reserved "presence", "last_seen_at";
-  // oss / cdn / both,域名的发现来源
+  // oss / cdn / fc / both / cdn_fc,域名的发现来源
   string origin = 13;
   // 是否仍由 certship 托管签发续期
   bool managed = 15;
@@ -87,6 +87,8 @@ message CertificateItem {
   // 最近一次成功获取 ARI 的时间与最近一次查询错误
   string ari_checked_at = 33;
   string ari_error = 34;
+  // FC 3.0 所在云账号名称（域名在 FC 自定义域名列表时非空）
+  string fc_account_name = 35;
 }
 
 message SetCertificateManagedRequest {

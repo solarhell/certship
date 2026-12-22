@@ -17,6 +17,8 @@ message AccountScanStatus {
   bool oss_ok = 4;
   bool cdn_ok = 5;
   bool dns_ok = 6;
+  bool fc_ok = 7;
+  repeated string fc_regions = 8;
 }
 
 message GetSystemStatusResponse {
