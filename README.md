@@ -1,14 +1,14 @@
 # certship
 
-自动为阿里云 OSS / CDN 自定义域名签发并续期 SSL 证书的服务，带 Web 管理界面。
+自动为阿里云 OSS / CDN / 函数计算 FC 3.0 自定义域名签发并续期 SSL 证书的服务，带 Web 管理界面。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 ## 特性
 
-- **自动发现**：并列扫描 OSS bucket 的自定义域名与 CDN 加速域名，合并成一份云上现状
+- **自动发现**：并列扫描 OSS bucket 自定义域名、CDN 加速域名与按账号配置的 FC 3.0 地域自定义域名，合并成一份云上现状
 - **自动签发**：通过 Let's Encrypt + 阿里云 DNS（AliDNS）DNS-01 校验签发证书
-- **自动部署**：签发后自动上传到阿里云 OSS 自定义域名 / CDN（域名出现在 CDN 上就部署到 CDN，bucket 视为回源源站）
+- **自动部署**：签发后自动上传到阿里云 OSS 自定义域名 / CDN / FC 3.0 自定义域名（域名出现在 CDN 上就部署到 CDN，bucket / FC 视为回源源站；FC 采用 Read-Modify-Write 更新证书并完整保留路由、TLS、WAF、CORS、鉴权配置）
 - **自动续期**：内置调度器定时扫描，优先遵循 CA 的 ARI（RFC 9773）续期建议，否则按证书寿命比例续期，证书有效期缩短到 45 天也不用改配置
 - **证书 profile**：可选 Let's Encrypt `classic` 或 `tlsserver`（45 天证书），续期订单声明替换旧证书（不计入签发配额）
 - **云端资源为准**：每次刷新都从阿里云获取当前资源，已删除的 bucket / 域名自动退出列表和续期范围
@@ -85,6 +85,7 @@ CA 把窗口明显提前（通常是计划吊销）时，会推送飞书通知�
   - **OSS**：管理 Bucket 自定义域名及证书
   - **CDN**：管理加速域名及证书
   - **数字证书管理服务（CAS / `yundun-cert`）**：OSS `PutCname` 绑定证书时内部需要托管证书权限
+  - **函数计算 FC 3.0**（可选，仅账号配置了 `fcRegions` 时需要）：读写自定义域名（`fc:ListCustomDomains`、`fc:GetCustomDomain`、`fc:UpdateCustomDomain`）
 
 最小权限自定义 RAM 策略示例：
 
@@ -129,6 +130,15 @@ CA 把窗口明显提前（通常是计划吊销）时，会推送飞书通知�
         "yundun-cert:CreateSSLCertificate",
         "yundun-cert:DescribeSSLCertificatePublicKeyDetail",
         "yundun-cert:DescribeSSLCertificatePrivateKey"
+      ],
+      "Resource": ["*"]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "fc:ListCustomDomains",
+        "fc:GetCustomDomain",
+        "fc:UpdateCustomDomain"
       ],
       "Resource": ["*"]
     }
@@ -236,11 +246,11 @@ backend/
   internal/
     apiserver/         # HTTP/Connect-RPC server
     daemon/            # 续期调度 daemon 与审计日志清理
-    discovery/         # OSS / CDN / AliDNS 跨账号扫描与归属错配判定
+    discovery/         # OSS / CDN / FC / AliDNS 跨账号扫描与归属错配判定
     renewerr/          # 结构化错误码与退避分流
     acme/              # Let's Encrypt 集成
     alidns/            # 阿里云 DNS 操作与权威 NS 探测
-    oss/, cdn/         # 阿里云 OSS / CDN 部署
+    oss/, cdn/, fc/    # 阿里云 OSS / CDN / FC 3.0 扫描与部署
     notify/            # 飞书通知
     config/            # 配置加载
   pkg/

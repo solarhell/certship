@@ -164,3 +164,28 @@ func TestOSSAndFCConflictIsAmbiguous(t *testing.T) {
 		t.Fatalf("OSS+FC conflict must be ambiguous: %+v", info)
 	}
 }
+
+func TestDuplicateFCWithCDNRemainsAmbiguousRegardlessOfScanOrder(t *testing.T) {
+	t.Parallel()
+	cloud := fakeCloud{accounts: map[string]fakeAccount{
+		"a": cloudAccount(withFC(fakeFCDomain{domain: "dup.example.com", protocol: "HTTP"})),
+		"b": cloudAccount(withFC(fakeFCDomain{domain: "dup.example.com", protocol: "HTTP"})),
+		"c": cloudAccount(withCDN(cdnDomain("dup.example.com", "origin.example.com", true)), withCert(certValid)),
+	}, dnsZones: nil}
+	for _, order := range []string{"abc", "cab", "acb"} {
+		t.Run(order, func(t *testing.T) {
+			t.Parallel()
+			accA := account("a", "a", "a")
+			accA.FcRegions = []string{"cn-hangzhou"}
+			accB := account("b", "b", "b")
+			accB.FcRegions = []string{"cn-hangzhou"}
+			accC := account("c", "c", "c")
+			byKey := map[byte]*ent.CloudAccount{'a': accA, 'b': accB, 'c': accC}
+			res := cloud.run(t, []*ent.CloudAccount{byKey[order[0]], byKey[order[1]], byKey[order[2]]})
+			info, ok := res.Lookup("dup.example.com")
+			if !ok || !info.Ambiguous || res.Deployable(info) || res.Complete() {
+				t.Fatalf("order %s must preserve duplicate FC conflict: %+v", order, info)
+			}
+		})
+	}
+}

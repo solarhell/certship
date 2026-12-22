@@ -246,6 +246,12 @@ func TestAnalyzeStructuredCodes(t *testing.T) {
 			entdomain.ErrorKindPermanent,
 			"fc_domain_not_found",
 		},
+		{
+			"FC preflight permanent with online in hostname",
+			renewerr.Permanent("域名 online.example.com 已不在 FC (cn-hangzhou) 自定义域名列表中"),
+			entdomain.ErrorKindPermanent,
+			"fc_domain_not_found",
+		},
 	}
 
 	for _, tc := range cases {

@@ -560,7 +560,6 @@ func (inv *inventory) addCDNDomain(account *ent.CloudAccount, d cdnpkg.DomainInf
 		}
 		existing.Account = account
 		existing.CDNAccount = account
-		existing.Ambiguous = false
 		existing.CDNCert = cert.cert
 		existing.CertKnown = cert.known
 		existing.Bucket, existing.Region = d.SourceBucket, d.SourceRegion
