@@ -8,6 +8,7 @@ import {
   ExclamationCircleOutlined,
   CloudOutlined,
   DatabaseOutlined,
+  ThunderboltOutlined,
   WarningOutlined,
 } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
@@ -56,7 +57,8 @@ export default function Dashboard() {
   const pending = live.filter((c) => c.status === "pending").length;
   const error = live.filter((c) => c.status === "error").length;
   const cdnCount = live.filter((c) => c.deployTarget === "cdn").length;
-  const ossCount = live.filter((c) => c.deployTarget !== "cdn").length;
+  const ossCount = live.filter((c) => c.deployTarget === "oss").length;
+  const fcCount = live.filter((c) => c.deployTarget === "fc").length;
   const mismatched = live.filter(hasOwnershipMismatch);
   const mismatchCount = mismatched.length;
 
@@ -72,10 +74,17 @@ export default function Dashboard() {
       dataIndex: "deployTarget",
       width: 80,
       render: (v: string) => (
-        <Tag color={v === "cdn" ? "orange" : "blue"}>{v === "cdn" ? "CDN" : "OSS"}</Tag>
+        <Tag color={v === "cdn" ? "orange" : v === "fc" ? "purple" : "blue"}>
+          {v === "cdn" ? "CDN" : v === "fc" ? "FC" : "OSS"}
+        </Tag>
       ),
     },
-    { title: "Bucket", dataIndex: "bucket" },
+    {
+      title: "Bucket / 地域",
+      dataIndex: "bucket",
+      render: (v: string, record: CertificateItem) =>
+        v || (record.deployTarget === "fc" ? record.region : "-") || "-",
+    },
     {
       title: "账号归属",
       key: "ownership",
@@ -176,6 +185,18 @@ export default function Dashboard() {
             />
           </Card>
         </Col>
+        {fcCount > 0 && (
+          <Col xs={12} sm={6}>
+            <Card>
+              <Statistic
+                title="FC 3.0"
+                value={fcCount}
+                prefix={<ThunderboltOutlined />}
+                valueStyle={{ color: "#722ed1" }}
+              />
+            </Card>
+          </Col>
+        )}
         <Col xs={12} sm={6}>
           <Card
             hoverable
@@ -208,15 +229,18 @@ export default function Dashboard() {
                 dataIndex: "deployTarget",
                 width: 80,
                 render: (v: string) => (
-                  <Tag color={v === "cdn" ? "orange" : "blue"}>{v === "cdn" ? "CDN" : "OSS"}</Tag>
+                  <Tag color={v === "cdn" ? "orange" : v === "fc" ? "purple" : "blue"}>
+                    {v === "cdn" ? "CDN" : v === "fc" ? "FC" : "OSS"}
+                  </Tag>
                 ),
               },
               {
-                title: "Bucket",
+                title: "Bucket / 地域",
                 dataIndex: "bucket",
                 width: 170,
                 ellipsis: true,
-                render: (v: string) => v || "-",
+                render: (v: string, record: CertificateItem) =>
+                  v || (record.deployTarget === "fc" ? record.region : "-") || "-",
               },
               {
                 title: "账号归属",

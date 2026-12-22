@@ -1,5 +1,18 @@
 import { useEffect, useState } from "react";
-import { Table, Button, Popconfirm, Switch, App, Card, Modal, Form, Input } from "antd";
+import {
+  Table,
+  Button,
+  Popconfirm,
+  Switch,
+  App,
+  Card,
+  Modal,
+  Form,
+  Input,
+  Select,
+  Space,
+  Tag,
+} from "antd";
 import { PlusOutlined, ReloadOutlined, SyncOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
@@ -10,12 +23,23 @@ import {
   ListCloudAccountsRequestSchema,
   CreateCloudAccountRequestSchema,
   UpdateCloudAccountRequestSchema,
+  FcRegionsConfigSchema,
   DeleteCloudAccountRequestSchema,
   RescanCloudAccountRequestSchema,
   type CloudAccountItem,
 } from "@buf/certship_api.bufbuild_es/certship/v1/cloud_account_pb";
 import { transport } from "@/api/transport";
 import { formatError } from "@/utils/error";
+
+const COMMON_FC_REGIONS = [
+  { label: "华东1（杭州）cn-hangzhou", value: "cn-hangzhou" },
+  { label: "华东2（上海）cn-shanghai", value: "cn-shanghai" },
+  { label: "华北2（北京）cn-beijing", value: "cn-beijing" },
+  { label: "华南1（深圳）cn-shenzhen", value: "cn-shenzhen" },
+  { label: "中国香港 cn-hongkong", value: "cn-hongkong" },
+  { label: "新加坡 ap-southeast-1", value: "ap-southeast-1" },
+  { label: "美国（硅谷）us-west-1", value: "us-west-1" },
+];
 
 export default function CloudAccounts() {
   const { message } = App.useApp();
@@ -78,8 +102,9 @@ export default function CloudAccounts() {
             accessKeyId: record.accessKeyId,
             accessKeySecret: "",
             enabled: record.enabled,
+            fcRegions: [...record.fcRegions],
           }
-        : { enabled: true },
+        : { enabled: true, fcRegions: [] },
     );
     setModalOpen(true);
   };
@@ -87,11 +112,19 @@ export default function CloudAccounts() {
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields();
+      const fcRegions: string[] = Array.isArray(values.fcRegions) ? values.fcRegions : [];
       setConfirmLoading(true);
       const client = createClient(CloudAccountService, transport);
       if (editing) {
         await client.updateCloudAccount(
-          create(UpdateCloudAccountRequestSchema, { id: editing.id, ...values }),
+          create(UpdateCloudAccountRequestSchema, {
+            id: editing.id,
+            name: values.name,
+            accessKeyId: values.accessKeyId,
+            accessKeySecret: values.accessKeySecret ?? "",
+            enabled: values.enabled,
+            fcRegions: create(FcRegionsConfigSchema, { regions: fcRegions }),
+          }),
         );
         message.success("更新成功");
         setModalOpen(false);
@@ -100,7 +133,13 @@ export default function CloudAccounts() {
         triggerRefresh();
       } else {
         const res = await client.createCloudAccount(
-          create(CreateCloudAccountRequestSchema, values),
+          create(CreateCloudAccountRequestSchema, {
+            name: values.name,
+            accessKeyId: values.accessKeyId,
+            accessKeySecret: values.accessKeySecret,
+            enabled: values.enabled,
+            fcRegions,
+          }),
         );
         message.success("创建成功");
         setModalOpen(false);
@@ -129,6 +168,23 @@ export default function CloudAccounts() {
   const columns: ColumnsType<CloudAccountItem> = [
     { title: "名称", dataIndex: "name", ellipsis: true },
     { title: "Access Key ID", dataIndex: "accessKeyId", ellipsis: true },
+    {
+      title: "FC 3.0 地域",
+      dataIndex: "fcRegions",
+      width: 200,
+      render: (regions: string[]) =>
+        regions?.length ? (
+          <Space size={[4, 4]} wrap>
+            {regions.map((r) => (
+              <Tag key={r} color="purple" style={{ margin: 0 }}>
+                {r}
+              </Tag>
+            ))}
+          </Space>
+        ) : (
+          <span style={{ color: "#999" }}>-</span>
+        ),
+    },
     {
       title: "启用",
       dataIndex: "enabled",
@@ -215,6 +271,18 @@ export default function CloudAccounts() {
           </Form.Item>
           <Form.Item name="enabled" label="启用" valuePropName="checked">
             <Switch />
+          </Form.Item>
+          <Form.Item
+            name="fcRegions"
+            label="FC 3.0 扫描地域"
+            extra="留空表示不扫描函数计算 FC；可选择常用地域或直接输入地域 ID"
+          >
+            <Select
+              mode="tags"
+              allowClear
+              placeholder="例如 cn-hangzhou"
+              options={COMMON_FC_REGIONS}
+            />
           </Form.Item>
         </Form>
       </Modal>
