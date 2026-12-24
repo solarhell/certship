@@ -1,4 +1,6 @@
 version: v2
 modules:
   - path: proto
-    name: buf.build/certship/api
+lint:
+  use:
+    - STANDARD

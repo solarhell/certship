@@ -2,8 +2,6 @@ syntax = "proto3";
 
 package certship.v1;
 
-option go_package = "github.com/solarhell/certship/pkg/api/certship/v1;certshipv1";
-
 service CloudAccountService {
   rpc ListCloudAccounts(ListCloudAccountsRequest) returns (ListCloudAccountsResponse);
   rpc CreateCloudAccount(CreateCloudAccountRequest) returns (CreateCloudAccountResponse);

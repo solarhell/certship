@@ -851,7 +851,8 @@ const file_certship_v1_api_key_proto_rawDesc = "" +
 	"\fUpdateApiKey\x12 .certship.v1.UpdateApiKeyRequest\x1a!.certship.v1.UpdateApiKeyResponse\x12S\n" +
 	"\fRotateApiKey\x12 .certship.v1.RotateApiKeyRequest\x1a!.certship.v1.RotateApiKeyResponse\x12S\n" +
 	"\fRevokeApiKey\x12 .certship.v1.RevokeApiKeyRequest\x1a!.certship.v1.RevokeApiKeyResponse\x12S\n" +
-	"\fDeleteApiKey\x12 .certship.v1.DeleteApiKeyRequest\x1a!.certship.v1.DeleteApiKeyResponseB>Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1b\x06proto3"
+	"\fDeleteApiKey\x12 .certship.v1.DeleteApiKeyRequest\x1a!.certship.v1.DeleteApiKeyResponseB\xa9\x01\n" +
+	"\x0fcom.certship.v1B\vApiKeyProtoP\x01Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1\xa2\x02\x03CXX\xaa\x02\vCertship.V1\xca\x02\vCertship\\V1\xe2\x02\x17Certship\\V1\\GPBMetadata\xea\x02\fCertship::V1b\x06proto3"
 
 var (
 	file_certship_v1_api_key_proto_rawDescOnce sync.Once

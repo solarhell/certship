@@ -640,7 +640,8 @@ const file_certship_v1_renew_task_proto_rawDesc = "" +
 	"\x10RenewTaskService\x12Y\n" +
 	"\x0eListRenewTasks\x12\".certship.v1.ListRenewTasksRequest\x1a#.certship.v1.ListRenewTasksResponse\x12S\n" +
 	"\fGetRenewTask\x12 .certship.v1.GetRenewTaskRequest\x1a!.certship.v1.GetRenewTaskResponse\x12\\\n" +
-	"\x0fCreateRenewTask\x12#.certship.v1.CreateRenewTaskRequest\x1a$.certship.v1.CreateRenewTaskResponseB>Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1b\x06proto3"
+	"\x0fCreateRenewTask\x12#.certship.v1.CreateRenewTaskRequest\x1a$.certship.v1.CreateRenewTaskResponseB\xac\x01\n" +
+	"\x0fcom.certship.v1B\x0eRenewTaskProtoP\x01Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1\xa2\x02\x03CXX\xaa\x02\vCertship.V1\xca\x02\vCertship\\V1\xe2\x02\x17Certship\\V1\\GPBMetadata\xea\x02\fCertship::V1b\x06proto3"
 
 var (
 	file_certship_v1_renew_task_proto_rawDescOnce sync.Once

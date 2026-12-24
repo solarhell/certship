@@ -1,6 +1,6 @@
 import { Space, Tag, Tooltip, Typography } from "antd";
 import { WarningOutlined } from "@ant-design/icons";
-import type { CertificateItem } from "@buf/certship_api.bufbuild_es/certship/v1/certificate_pb";
+import type { CertificateItem } from "@/gen/certship/v1/certificate_pb";
 import { formatDNSLabel, getIssueMeta } from "@/utils/ownership";
 
 interface OwnershipCellProps {

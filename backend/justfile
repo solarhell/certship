@@ -16,10 +16,20 @@ build:
     GOOS=linux GOARCH=amd64 go build -ldflags "$ldflags" -o ./dist/certship-linux-amd64 ./cmd/certship
     GOOS=darwin GOARCH=arm64 go build -ldflags "$ldflags" -o ./dist/certship-darwin-arm64 ./cmd/certship
 
-# Regenerate protobuf code with buf and tidy module dependencies.
+# Regenerate protobuf code with local Buf v2 plugins (Go + Web) and tidy module dependencies.
 proto:
+    buf format -w
+    buf lint
     buf generate
     go mod tidy -v
+
+# Check protobuf formatting, lint rules, and zero drift for Go and Web generated code.
+proto-check:
+    buf format --diff --exit-code
+    buf lint
+    buf generate
+    git diff --exit-code -- pkg/api ../frontend/src/gen
+    test -z "$(git status --porcelain -- pkg/api ../frontend/src/gen)"
 
 # Regenerate Ent code and tidy module dependencies.
 ent:

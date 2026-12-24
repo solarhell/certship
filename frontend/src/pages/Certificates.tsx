@@ -39,11 +39,8 @@ import {
   SetCertificateManagedRequestSchema,
   type CertificateItem,
   type DiagnoseDomainResponse,
-} from "@buf/certship_api.bufbuild_es/certship/v1/certificate_pb";
-import {
-  RenewTaskService,
-  CreateRenewTaskRequestSchema,
-} from "@buf/certship_api.bufbuild_es/certship/v1/renew_task_pb";
+} from "@/gen/certship/v1/certificate_pb";
+import { RenewTaskService, CreateRenewTaskRequestSchema } from "@/gen/certship/v1/renew_task_pb";
 import { transport } from "@/api/transport";
 import { useAutoRefresh, REFRESH_OPTIONS } from "@/hooks/useAutoRefresh";
 import OwnershipCell from "@/components/OwnershipCell";

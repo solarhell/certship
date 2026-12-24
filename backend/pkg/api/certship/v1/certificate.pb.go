@@ -1365,7 +1365,8 @@ const file_certship_v1_certificate_proto_rawDesc = "" +
 	"\x10ListCertificates\x12$.certship.v1.ListCertificatesRequest\x1a%.certship.v1.ListCertificatesResponse\x12Y\n" +
 	"\x0eGetCertificate\x12\".certship.v1.GetCertificateRequest\x1a#.certship.v1.GetCertificateResponse\x12Y\n" +
 	"\x0eDiagnoseDomain\x12\".certship.v1.DiagnoseDomainRequest\x1a#.certship.v1.DiagnoseDomainResponse\x12n\n" +
-	"\x15SetCertificateManaged\x12).certship.v1.SetCertificateManagedRequest\x1a*.certship.v1.SetCertificateManagedResponseB>Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1b\x06proto3"
+	"\x15SetCertificateManaged\x12).certship.v1.SetCertificateManagedRequest\x1a*.certship.v1.SetCertificateManagedResponseB\xae\x01\n" +
+	"\x0fcom.certship.v1B\x10CertificateProtoP\x01Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1\xa2\x02\x03CXX\xaa\x02\vCertship.V1\xca\x02\vCertship\\V1\xe2\x02\x17Certship\\V1\\GPBMetadata\xea\x02\fCertship::V1b\x06proto3"
 
 var (
 	file_certship_v1_certificate_proto_rawDescOnce sync.Once

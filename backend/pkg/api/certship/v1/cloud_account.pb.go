@@ -689,7 +689,8 @@ const file_certship_v1_cloud_account_proto_rawDesc = "" +
 	"\x12CreateCloudAccount\x12&.certship.v1.CreateCloudAccountRequest\x1a'.certship.v1.CreateCloudAccountResponse\x12e\n" +
 	"\x12UpdateCloudAccount\x12&.certship.v1.UpdateCloudAccountRequest\x1a'.certship.v1.UpdateCloudAccountResponse\x12e\n" +
 	"\x12DeleteCloudAccount\x12&.certship.v1.DeleteCloudAccountRequest\x1a'.certship.v1.DeleteCloudAccountResponse\x12e\n" +
-	"\x12RescanCloudAccount\x12&.certship.v1.RescanCloudAccountRequest\x1a'.certship.v1.RescanCloudAccountResponseB>Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1b\x06proto3"
+	"\x12RescanCloudAccount\x12&.certship.v1.RescanCloudAccountRequest\x1a'.certship.v1.RescanCloudAccountResponseB\xaf\x01\n" +
+	"\x0fcom.certship.v1B\x11CloudAccountProtoP\x01Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1\xa2\x02\x03CXX\xaa\x02\vCertship.V1\xca\x02\vCertship\\V1\xe2\x02\x17Certship\\V1\\GPBMetadata\xea\x02\fCertship::V1b\x06proto3"
 
 var (
 	file_certship_v1_cloud_account_proto_rawDescOnce sync.Once

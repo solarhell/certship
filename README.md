@@ -261,7 +261,7 @@ backend/
     logic/             # RPC handler 实现（auth/apikey/auditlog/certificate/cloudaccount/renewtask/system/...）
     module/            # 通用模块（apikey, password, jwt 等）
     server/middleware/ # 统一鉴权、RPC Scope 策略与审计拦截器
-  proto/               # protobuf 定义（同步到 buf.build/certship/api）
+  proto/               # protobuf 定义（Buf v2 本地插件生成 Go 与前端 TS 代码，零 BSR 依赖）
 frontend/
   src/                 # React 应用（Vite+ / Ant Design 6 / ConnectRPC）
 ```
@@ -274,7 +274,7 @@ ACME 注册信息使用 Lego v5 格式，账号记录损坏或缺少私钥时直
 
 ## 开发
 
-RPC 后端使用 [Connect Go v2](https://connectrpc.com/docs/go/migrating-to-v2/)。Proto 接口依赖 BSR 生成，`backend/buf.gen.yaml` 中的远程插件不固定版本。
+RPC 后端使用 [Connect Go v2](https://connectrpc.com/docs/go/migrating-to-v2/)。Proto 代码生成统一采用 Buf v2 本地插件（零 BSR 推送与远程插件）：Go 插件由 `backend/go.mod` 的 `tool` 指令锁定，前端插件由 `frontend/package.json` 的 `@bufbuild/protoc-gen-es` 锁定，修改 `.proto` 后执行 `cd backend && just proto` 同步刷新 `backend/pkg/api/` 与 `frontend/src/gen/`。
 
 ```bash
 # 后端 lint（go vet + golangci-lint，规则为 solarhell/golangci-config 统一配置，勿改 backend/.golangci.yml）

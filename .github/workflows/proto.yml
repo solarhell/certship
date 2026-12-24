@@ -1,0 +1,63 @@
+name: Proto
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "backend/proto/**"
+      - "backend/buf*.yaml"
+      - "backend/pkg/api/**"
+      - "backend/go.mod"
+      - "backend/go.sum"
+      - "frontend/src/gen/**"
+      - "frontend/package.json"
+      - "frontend/pnpm-lock.yaml"
+      - ".github/workflows/proto.yml"
+  pull_request:
+    branches: [master]
+    paths:
+      - "backend/proto/**"
+      - "backend/buf*.yaml"
+      - "backend/pkg/api/**"
+      - "backend/go.mod"
+      - "backend/go.sum"
+      - "frontend/src/gen/**"
+      - "frontend/package.json"
+      - "frontend/pnpm-lock.yaml"
+      - ".github/workflows/proto.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  proto-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - uses: voidzero-dev/setup-vp@v1
+        with:
+          cache: true
+
+      - name: Install Buf
+        uses: bufbuild/buf-action@v1
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: vp install --frozen-lockfile
+
+      - name: Lint and verify zero drift
+        working-directory: backend
+        run: |
+          buf format --diff --exit-code
+          buf lint
+          buf generate --template buf.gen.go.yaml
+          buf generate --template buf.gen.web.yaml
+          git diff --exit-code -- pkg/api ../frontend/src/gen
+          test -z "$(git status --porcelain -- pkg/api ../frontend/src/gen)"

@@ -221,7 +221,8 @@ const file_certship_v1_auth_proto_rawDesc = "" +
 	"\x16ChangePasswordResponse2\xa8\x01\n" +
 	"\vAuthService\x12>\n" +
 	"\x05Login\x12\x19.certship.v1.LoginRequest\x1a\x1a.certship.v1.LoginResponse\x12Y\n" +
-	"\x0eChangePassword\x12\".certship.v1.ChangePasswordRequest\x1a#.certship.v1.ChangePasswordResponseB>Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1b\x06proto3"
+	"\x0eChangePassword\x12\".certship.v1.ChangePasswordRequest\x1a#.certship.v1.ChangePasswordResponseB\xa7\x01\n" +
+	"\x0fcom.certship.v1B\tAuthProtoP\x01Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1\xa2\x02\x03CXX\xaa\x02\vCertship.V1\xca\x02\vCertship\\V1\xe2\x02\x17Certship\\V1\\GPBMetadata\xea\x02\fCertship::V1b\x06proto3"
 
 var (
 	file_certship_v1_auth_proto_rawDescOnce sync.Once

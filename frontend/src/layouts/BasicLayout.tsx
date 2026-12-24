@@ -18,10 +18,7 @@ import {
 } from "@ant-design/icons";
 import { createClient } from "@connectrpc/connect";
 import { create } from "@bufbuild/protobuf";
-import {
-  AuthService,
-  ChangePasswordRequestSchema,
-} from "@buf/certship_api.bufbuild_es/certship/v1/auth_pb";
+import { AuthService, ChangePasswordRequestSchema } from "@/gen/certship/v1/auth_pb";
 import { transport } from "@/api/transport";
 import { useAuth } from "@/auth/useAuth";
 

@@ -1,4 +1,4 @@
-import type { CertificateItem } from "@buf/certship_api.bufbuild_es/certship/v1/certificate_pb";
+import type { CertificateItem } from "@/gen/certship/v1/certificate_pb";
 
 export type OwnershipFilter = "aligned" | "mismatch" | "cross_account" | "dns_unmanaged";
 

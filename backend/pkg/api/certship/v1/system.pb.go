@@ -325,7 +325,8 @@ const file_certship_v1_system_proto_rawDesc = "" +
 	"\x14active_api_key_count\x18\v \x01(\rR\x11activeApiKeyCount\x12:\n" +
 	"\baccounts\x18\f \x03(\v2\x1e.certship.v1.AccountScanStatusR\baccountsJ\x04\b\b\x10\tR\x13expiring_soon_count2m\n" +
 	"\rSystemService\x12\\\n" +
-	"\x0fGetSystemStatus\x12#.certship.v1.GetSystemStatusRequest\x1a$.certship.v1.GetSystemStatusResponseB>Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1b\x06proto3"
+	"\x0fGetSystemStatus\x12#.certship.v1.GetSystemStatusRequest\x1a$.certship.v1.GetSystemStatusResponseB\xa9\x01\n" +
+	"\x0fcom.certship.v1B\vSystemProtoP\x01Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1\xa2\x02\x03CXX\xaa\x02\vCertship.V1\xca\x02\vCertship\\V1\xe2\x02\x17Certship\\V1\\GPBMetadata\xea\x02\fCertship::V1b\x06proto3"
 
 var (
 	file_certship_v1_system_proto_rawDescOnce sync.Once

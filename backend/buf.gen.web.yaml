@@ -1,0 +1,11 @@
+version: v2
+clean: true
+managed:
+  enabled: true
+plugins:
+  - local: ["pnpm", "--dir", "../frontend", "exec", "protoc-gen-es"]
+    out: ../frontend/src/gen
+    include_imports: true
+    opt:
+      - target=js+dts
+      - import_extension=js
