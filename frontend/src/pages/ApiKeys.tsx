@@ -44,7 +44,7 @@ import {
   RotateApiKeyRequestSchema,
   UpdateApiKeyRequestSchema,
   type ApiKeyItem,
-} from "@buf/certship_api.bufbuild_es/certship/v1/api_key_pb";
+} from "@/gen/certship/v1/api_key_pb";
 import { transport } from "@/api/transport";
 import AuditLogTable from "@/components/AuditLogTable";
 import { formatError } from "@/utils/error";

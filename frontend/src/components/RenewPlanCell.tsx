@@ -1,6 +1,6 @@
 import { Space, Tag, Tooltip, Typography } from "antd";
 import dayjs from "dayjs";
-import type { CertificateItem } from "@buf/certship_api.bufbuild_es/certship/v1/certificate_pb";
+import type { CertificateItem } from "@/gen/certship/v1/certificate_pb";
 import { renewBasisMeta, renewDueWithin } from "@/utils/renewal";
 
 /** 证书的计划续期时间与依据；悬停显示 ARI 窗口、CA 说明与最近一次 ARI 查询错误。 */

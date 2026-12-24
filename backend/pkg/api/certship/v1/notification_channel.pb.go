@@ -522,7 +522,8 @@ const file_certship_v1_notification_channel_proto_rawDesc = "" +
 	"\x18ListNotificationChannels\x12,.certship.v1.ListNotificationChannelsRequest\x1a-.certship.v1.ListNotificationChannelsResponse\x12z\n" +
 	"\x19CreateNotificationChannel\x12-.certship.v1.CreateNotificationChannelRequest\x1a..certship.v1.CreateNotificationChannelResponse\x12z\n" +
 	"\x19UpdateNotificationChannel\x12-.certship.v1.UpdateNotificationChannelRequest\x1a..certship.v1.UpdateNotificationChannelResponse\x12z\n" +
-	"\x19DeleteNotificationChannel\x12-.certship.v1.DeleteNotificationChannelRequest\x1a..certship.v1.DeleteNotificationChannelResponseB>Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1b\x06proto3"
+	"\x19DeleteNotificationChannel\x12-.certship.v1.DeleteNotificationChannelRequest\x1a..certship.v1.DeleteNotificationChannelResponseB\xb6\x01\n" +
+	"\x0fcom.certship.v1B\x18NotificationChannelProtoP\x01Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1\xa2\x02\x03CXX\xaa\x02\vCertship.V1\xca\x02\vCertship\\V1\xe2\x02\x17Certship\\V1\\GPBMetadata\xea\x02\fCertship::V1b\x06proto3"
 
 var (
 	file_certship_v1_notification_channel_proto_rawDescOnce sync.Once

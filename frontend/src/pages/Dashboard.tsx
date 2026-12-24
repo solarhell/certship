@@ -14,10 +14,7 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import { createClient } from "@connectrpc/connect";
-import {
-  CertificateService,
-  type CertificateItem,
-} from "@buf/certship_api.bufbuild_es/certship/v1/certificate_pb";
+import { CertificateService, type CertificateItem } from "@/gen/certship/v1/certificate_pb";
 import { transport } from "@/api/transport";
 import OwnershipCell from "@/components/OwnershipCell";
 import { fetchAllCertificates } from "@/utils/certificates";

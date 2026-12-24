@@ -27,7 +27,7 @@ import {
   DeleteCloudAccountRequestSchema,
   RescanCloudAccountRequestSchema,
   type CloudAccountItem,
-} from "@buf/certship_api.bufbuild_es/certship/v1/cloud_account_pb";
+} from "@/gen/certship/v1/cloud_account_pb";
 import { transport } from "@/api/transport";
 import { formatError } from "@/utils/error";
 

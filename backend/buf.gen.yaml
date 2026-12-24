@@ -1,10 +1,22 @@
 version: v2
+clean: true
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/solarhell/certship/pkg/api
 plugins:
-  - remote: buf.build/protocolbuffers/go
+  - local: ["go", "tool", "protoc-gen-go"]
     out: pkg/api
     opt:
       - paths=source_relative
-  - remote: buf.build/connectrpc/go
+  - local: ["go", "tool", "protoc-gen-connect-go"]
     out: pkg/api
     opt:
       - paths=source_relative
+  - local: ["pnpm", "--dir", "../frontend", "exec", "protoc-gen-es"]
+    out: ../frontend/src/gen
+    include_imports: true
+    opt:
+      - target=js+dts
+      - import_extension=js

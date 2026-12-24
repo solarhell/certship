@@ -22,8 +22,8 @@ import {
   AuditLogService,
   ListAuditLogsRequestSchema,
   type AuditLogItem,
-} from "@buf/certship_api.bufbuild_es/certship/v1/audit_log_pb";
-import type { ApiKeyItem } from "@buf/certship_api.bufbuild_es/certship/v1/api_key_pb";
+} from "@/gen/certship/v1/audit_log_pb";
+import type { ApiKeyItem } from "@/gen/certship/v1/api_key_pb";
 import { transport } from "@/api/transport";
 import { formatError } from "@/utils/error";
 

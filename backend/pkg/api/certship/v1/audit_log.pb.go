@@ -441,7 +441,8 @@ const file_certship_v1_audit_log_proto_rawDesc = "" +
 	"totalCountB\x0e\n" +
 	"\f_next_cursor2i\n" +
 	"\x0fAuditLogService\x12V\n" +
-	"\rListAuditLogs\x12!.certship.v1.ListAuditLogsRequest\x1a\".certship.v1.ListAuditLogsResponseB>Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1b\x06proto3"
+	"\rListAuditLogs\x12!.certship.v1.ListAuditLogsRequest\x1a\".certship.v1.ListAuditLogsResponseB\xab\x01\n" +
+	"\x0fcom.certship.v1B\rAuditLogProtoP\x01Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1\xa2\x02\x03CXX\xaa\x02\vCertship.V1\xca\x02\vCertship\\V1\xe2\x02\x17Certship\\V1\\GPBMetadata\xea\x02\fCertship::V1b\x06proto3"
 
 var (
 	file_certship_v1_audit_log_proto_rawDescOnce sync.Once

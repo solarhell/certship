@@ -1,7 +1,7 @@
 import { useState, useCallback, type ReactNode } from "react";
 import { createClient } from "@connectrpc/connect";
 import { create } from "@bufbuild/protobuf";
-import { AuthService, LoginRequestSchema } from "@buf/certship_api.bufbuild_es/certship/v1/auth_pb";
+import { AuthService, LoginRequestSchema } from "@/gen/certship/v1/auth_pb";
 import { transport } from "@/api/transport";
 import { AuthContext } from "@/auth/useAuth";
 

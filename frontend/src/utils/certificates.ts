@@ -4,7 +4,7 @@ import {
   CertificateService,
   ListCertificatesRequestSchema,
   type CertificateItem,
-} from "@buf/certship_api.bufbuild_es/certship/v1/certificate_pb";
+} from "@/gen/certship/v1/certificate_pb";
 
 const PAGE_LIMIT = BigInt(100);
 

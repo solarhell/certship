@@ -313,7 +313,8 @@ const file_certship_v1_app_settings_proto_rawDesc = "" +
 	"\x19UpdateAppSettingsResponse2\xd3\x01\n" +
 	"\x12AppSettingsService\x12Y\n" +
 	"\x0eGetAppSettings\x12\".certship.v1.GetAppSettingsRequest\x1a#.certship.v1.GetAppSettingsResponse\x12b\n" +
-	"\x11UpdateAppSettings\x12%.certship.v1.UpdateAppSettingsRequest\x1a&.certship.v1.UpdateAppSettingsResponseB>Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1b\x06proto3"
+	"\x11UpdateAppSettings\x12%.certship.v1.UpdateAppSettingsRequest\x1a&.certship.v1.UpdateAppSettingsResponseB\xae\x01\n" +
+	"\x0fcom.certship.v1B\x10AppSettingsProtoP\x01Z<github.com/solarhell/certship/pkg/api/certship/v1;certshipv1\xa2\x02\x03CXX\xaa\x02\vCertship.V1\xca\x02\vCertship\\V1\xe2\x02\x17Certship\\V1\\GPBMetadata\xea\x02\fCertship::V1b\x06proto3"
 
 var (
 	file_certship_v1_app_settings_proto_rawDescOnce sync.Once

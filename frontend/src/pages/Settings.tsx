@@ -7,7 +7,7 @@ import {
   AppSettingsService,
   GetAppSettingsRequestSchema,
   UpdateAppSettingsRequestSchema,
-} from "@buf/certship_api.bufbuild_es/certship/v1/app_settings_pb";
+} from "@/gen/certship/v1/app_settings_pb";
 import { transport } from "@/api/transport";
 import { formatError } from "@/utils/error";
 

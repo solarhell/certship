@@ -10,7 +10,7 @@ export default defineConfig({
     },
   },
   lint: {
-    ignorePatterns: ["dist/**"],
+    ignorePatterns: ["dist/**", "src/gen/**"],
     plugins: ["react", "typescript", "oxc"],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
@@ -24,6 +24,7 @@ export default defineConfig({
     },
   },
   fmt: {
+    ignorePatterns: ["src/gen/**"],
     singleQuote: false,
   },
   server: {
