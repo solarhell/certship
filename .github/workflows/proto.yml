@@ -44,6 +44,8 @@ jobs:
       - uses: voidzero-dev/setup-vp@v1
         with:
           cache: true
+          working-directory: frontend
+          run-install: false
 
       - name: Install Buf
         uses: bufbuild/buf-action@v1
