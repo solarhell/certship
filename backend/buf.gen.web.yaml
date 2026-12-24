@@ -2,6 +2,9 @@ version: v2
 clean: true
 managed:
   enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/solarhell/certship/pkg/api
 plugins:
   - local: ["pnpm", "--dir", "../frontend", "exec", "protoc-gen-es"]
     out: ../frontend/src/gen
