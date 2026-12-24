@@ -49,6 +49,8 @@ jobs:
 
       - name: Install Buf
         uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
 
       - name: Install frontend dependencies
         working-directory: frontend
