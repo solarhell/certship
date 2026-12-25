@@ -9,10 +9,10 @@ require (
 	github.com/alexedwards/argon2id v1.0.0
 	github.com/alibabacloud-go/cdn-20180510/v10 v10.2.0
 	github.com/alibabacloud-go/darabonba-openapi/v2 v2.2.7
-	github.com/alibabacloud-go/fc-20230330/v4 v4.8.4
+	github.com/alibabacloud-go/fc-20230330/v4 v4.8.5
 	github.com/alibabacloud-go/tea v1.5.4
 	github.com/aliyun/alibabacloud-oss-go-sdk-v2 v1.6.2
-	github.com/dromara/carbon/v2 v2.7.2
+	github.com/dromara/carbon/v2 v2.7.3
 	github.com/go-acme/alidns-20150109/v5 v5.6.2
 	github.com/go-acme/lego/v5 v5.10.3
 	github.com/go-lark/lark/v2 v2.0.1
