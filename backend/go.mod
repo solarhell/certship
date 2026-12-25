@@ -17,7 +17,7 @@ require (
 	github.com/go-acme/lego/v5 v5.10.3
 	github.com/go-lark/lark/v2 v2.0.1
 	github.com/golang-jwt/jwt/v5 v5.4.0
-	github.com/jackc/pgx/v5 v5.13.0
+	github.com/jackc/pgx/v5 v5.14.0
 	github.com/knadh/koanf/parsers/toml/v2 v2.2.2
 	github.com/knadh/koanf/providers/file v1.2.1
 	github.com/knadh/koanf/v2 v2.4.1
