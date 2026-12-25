@@ -245,6 +245,34 @@ linters:
           msg: "测试时间逻辑用 synctest.Test 与 synctest.Sleep"
         - pattern: '^httptest\.New(TLS|Unstarted)?Server$'
           msg: "HTTP 测试用 httptest.NewTestServer（内存网络，配合 synctest）"
+        # JSON 严格契约：禁止 encoding/json/v2 与 jsontext 的全局宽松解析与历史 v1 序列化兼容选项。
+        - pattern: '^json\.MatchCaseInsensitiveNames$'
+          pkg: '^encoding/json/v2$'
+          msg: "禁止全局忽略 JSON 字段名大小写；在结构体 struct tag 里显式声明真实字段名"
+        - pattern: '^json\.StringifyNumbers$'
+          pkg: '^encoding/json/v2$'
+          msg: "禁止全局数字字符串互转；确需兼容的单个字段显式使用 ,string tag 或专用类型"
+        - pattern: '^json\.OmitZeroStructFields$'
+          pkg: '^encoding/json/v2$'
+          msg: "禁止全局隐式省略零值结构体字段；在具体字段 struct tag 上显式写 omitzero"
+        - pattern: '^json\.FormatNilMapAsNull$'
+          pkg: '^encoding/json/v2$'
+          msg: "禁止回退 v1 的 nil map -> null 兼容格式；使用 encoding/json/v2 默认行为"
+        - pattern: '^json\.FormatNilSliceAsNull$'
+          pkg: '^encoding/json/v2$'
+          msg: "禁止回退 v1 的 nil slice -> null 兼容格式；使用 encoding/json/v2 默认行为"
+        - pattern: '^jsontext\.AllowDuplicateNames$'
+          pkg: '^encoding/json/jsontext$'
+          msg: "禁止放行 JSON 重复键，保持 RFC 8259 严格语义"
+        - pattern: '^jsontext\.AllowInvalidUTF8$'
+          pkg: '^encoding/json/jsontext$'
+          msg: "禁止静默替换非法 UTF-8；如需规范化请显式使用 strings.ToValidUTF8"
+        - pattern: '^jsontext\.EscapeForHTML$'
+          pkg: '^encoding/json/jsontext$'
+          msg: "禁止回退 v1 的 HTML 字符转义兼容格式；使用 encoding/json/v2 默认 RFC 8259 编码"
+        - pattern: '^jsontext\.EscapeForJS$'
+          pkg: '^encoding/json/jsontext$'
+          msg: "禁止回退 v1 的 JS 换行符转义兼容格式；使用 encoding/json/v2 默认 RFC 8259 编码"
 
     funcorder:
       struct-method: false
